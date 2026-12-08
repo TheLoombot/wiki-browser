@@ -16,11 +16,11 @@ Open http://localhost:8000.
 
 ## Use
 - Scroll (or swipe, or arrow keys / j k) to move through the category.
-- Tap a card to open the article. Close with × or Esc.
+- Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
 - Tap a link in the article to open that page as a card in one of its categories.
 - Browser back returns to the previous feed.
-- Drag left (or two-finger trackpad swipe, or the ← key) to open the panel: search, and the card's other categories. Drag right, ×, or Esc to close.
-- With the panel closed, drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed.
+- Tap the category label (top left), or press `/`, to open the explore panel: search, and the card's other categories. Close it with ×, Esc, a tap on the card below, or a drag up.
+- Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.
@@ -28,7 +28,7 @@ Open http://localhost:8000.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
-- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/gestures.js`, `src/app.js`: UI, right panel, gestures and back stack.
+- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/gestures.js`, `src/sheet-drag.js`, `src/app.js`: UI, sheets, gestures and back stack.
 
 ## First run: browser checks (spec section 9)
 Open `checks.html` (e.g. http://localhost:8000/checks.html) and click Run checks; it tests CORS, the `Api-User-Agent` header, caching, image widths, the starting categories and more. Or by hand in devtools Network and Console:

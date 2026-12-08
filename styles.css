@@ -34,7 +34,7 @@
 
 html, body {
   margin: 0;
-  /* Stops Safari's swipe-to-navigate from fighting the panel gesture. */
+  /* Stops Safari's swipe-to-navigate from fighting the swipe-back gesture. */
   overscroll-behavior: none;
   height: 100%;
   background: var(--bg);
@@ -54,17 +54,16 @@ body.modal-open { overflow: hidden; }
   overflow: hidden;
 }
 
-/* Screens sit side by side, like the cards do vertically: the feed moves left exactly
-   as far as the panel moves in from the right (--panel: 0 to 1). No parallax. */
+/* Feeds sit side by side, like the cards do vertically; swipe back moves them 1:1. */
 .feed-wrap {
   position: absolute;
   inset: 0;
-  transform: translateX(calc(var(--panel) * -100%));
   transition: transform 320ms var(--ease);
 }
 .feed-wrap[hidden] { display: none; }
 #stage.dragging .feed-wrap,
-#stage.dragging .panel { transition: none; }
+#stage.dragging .panel,
+#stage.dragging .panel-scrim { transition: none; }
 
 /* Swipe back (--back: 0 to 1): the previous feed sits just off the left edge and
    both feeds move right together, 1:1 with the finger. */
@@ -87,23 +86,28 @@ body.modal-open { overflow: hidden; }
 }
 .feed::-webkit-scrollbar { display: none; }
 
+/* Category label: a button that opens the explore panel. */
 .feed-label {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: 16px;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   max-width: calc(100% - 32px);
-  padding: 4px 10px;
+  padding: 5px 12px;
+  border: 0;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.45);
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
+  cursor: pointer;
 }
-.feed-label:empty { display: none; }
+.feed-label span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.feed-label:hover, .feed-label:focus-visible { background: rgba(0, 0, 0, 0.65); color: #fff; }
+.feed-label[hidden] { display: none; }
 
 .feed-status {
   position: absolute;
@@ -204,24 +208,59 @@ button {
 }
 .toast[hidden] { display: none; }
 
-/* Right panel */
-.panel {
+/* Explore panel: drops down from the top over the card (--panel: 0 closed, 1 open). */
+.panel-scrim {
   position: absolute;
   inset: 0;
+  z-index: 4;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: var(--panel);
+  transition: opacity 320ms var(--ease);
+  pointer-events: none;
+}
+.panel-scrim.open { pointer-events: auto; }
+
+.panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
+  max-height: 80%;
+  overflow: hidden;
+  border-radius: 0 0 16px 16px;
   background: var(--panel-bg);
   color: var(--panel-fg);
-  transform: translateX(calc((1 - var(--panel)) * 100%));
+  transform: translateY(calc((var(--panel) - 1) * 100%));
   transition: transform 320ms var(--ease);
-  touch-action: pan-y;
 }
 .panel header {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  touch-action: none; /* a drag up on the header closes the panel */
+}
+/* Handle at the bottom edge: hints that the panel can be pulled up. */
+.panel-handle {
+  position: relative;
+  flex: none;
+  height: 24px;
+  touch-action: none;
+}
+.panel-handle::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--panel-muted);
+  opacity: 0.5;
 }
 .panel h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; }
 .panel-close {
@@ -251,6 +290,7 @@ button {
 }
 .panel-categories {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 8px 0 32px;

@@ -170,23 +170,22 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Tap a card: the article opens in a modal; dismiss returns to the same card; an internal link opens that page as a card with working scroll both ways; back returns to the previous feed at the same card.
 - No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
 
-## 11. Right panel and swipe back (built 2026-12-08)
-Horizontal gestures, in addition to vertical scrolling. They behave like swiping between cards vertically: the screens sit side by side and move together, 1:1 with the finger, with no parallax, shadow or dimming. They snap on release (a quick flick, or past halfway, commits).
-
+## 11. Explore panel and swipe back (built 2026-12-08)
 **Swipe back (drag right)**
-- With the panel closed, dragging right moves the current feed off to the right and the previous feed in from the left, side by side. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
+- Horizontal drags behave like swiping between cards vertically: the screens sit side by side and move together, 1:1 with the finger, with no parallax, shadow or dimming. They snap on release (a quick flick, or past halfway, commits).
+- With no overlay open, dragging right moves the current feed off to the right and the previous feed in from the left. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
 - On the first feed (nothing to go back to): nothing happens.
 - Equivalents: two-finger trackpad swipe, → key. The trackpad swipe follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
 
-**Right panel (drag left)**
-- Dragging left pulls the panel in from the right edge, with the feed moving left alongside it. Dragging right, ×, Esc, the → key or browser back close it. A two-finger trackpad swipe and the ← key open it. The panel has its own history entry.
+**Explore panel (tap the category label)**
+- The category label at the top left is a button with a chevron (also on search feeds and lone-article feeds). Tapping it, or pressing `/` (which also focuses the search box), opens the panel.
+- The panel drops down from the top over the card as a sheet; the card stays visible below it under a scrim. Close: tap the card below, drag the header or bottom handle up (touch), ×, Esc or browser back. The panel has its own history entry.
 - Contents: a search box, and the current card's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts).
 - Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. Pushes onto the back stack like a followed link.
 - Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (pushes onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.
-- Not yet decided: tapping outside the panel (the panel is full width, so currently n/a).
 
 **Gesture notes**
-- Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. The article modal is outside the gesture area.
+- Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. Horizontal gestures are off while the article sheet or the panel is open.
 - A drag that ends over a card does not also open the article.
 
 ## 12. Future: forward navigation, label-opened panel, article sheet (discussed 2026-12-08, not built)
@@ -197,7 +196,7 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 - With nothing to go forward to: a small rubber-band (the content nudges left a few pixels and springs back).
 - Keyboard: ← becomes forward; a new key opens the panel (suggested: `/` for search).
 
-**Panel opens from the category label**
+**Panel opens from the category label** (built 2026-12-08)
 - The label at the top left becomes a tappable button (with a chevron). It stays tappable on search feeds and lone-article feeds, since search lives in the panel.
 - The panel drops down from the label as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents unchanged (search, the card's other categories with counts).
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
@@ -211,10 +210,10 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08)
 Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
-- Feed: ↓ or `j` next card, ↑ or `k` previous card; ← opens the panel; → goes back to the previous feed. Enter or Space on a focused card opens the article.
+- Feed: ↓ or `j` next card, ↑ or `k` previous card; `/` opens the panel with the search box focused; → goes back to the previous feed. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
-- Panel: Esc or → closes it (→ is ignored while typing in the search box).
-- Open questions for the review: the ← and → meanings will change with forward navigation (12); a key to open the panel; whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
+- Panel: Esc closes it.
+- Open questions for the review: ← will become forward (12); whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
 
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:

@@ -1,5 +1,7 @@
-// Right panel: search, and the current card's other categories (spec section 11).
+// Explore panel: search, and the current card's other categories (spec sections 11, 12).
+// It drops down from the top over the card, which stays visible below it under a scrim.
 import { pageWithCategories, categoryCounts } from './wiki.js';
+import { attachSheetDrag } from './sheet-drag.js';
 
 export class PanelView {
   // getContext() returns { card, category } for the card on screen.
@@ -11,6 +13,11 @@ export class PanelView {
     this.isOpen = false;
     this.key = null;
     this.token = 0;
+
+    // Tapping the card below the panel closes it.
+    this.scrim = document.createElement('div');
+    this.scrim.className = 'panel-scrim';
+    this.scrim.addEventListener('click', onRequestClose);
 
     this.el = document.createElement('aside');
     this.el.className = 'panel';
@@ -53,8 +60,28 @@ export class PanelView {
     this.status.className = 'panel-status';
     section.append(this.heading, this.status, this.list);
 
-    this.el.append(header, form, section);
-    stage.append(this.el);
+    const handle = document.createElement('div');
+    handle.className = 'panel-handle';
+
+    this.el.append(header, form, section, handle);
+    stage.append(this.scrim, this.el);
+
+    // Drag up (from the header or the handle) to close.
+    attachSheetDrag(this.el, {
+      dir: -1,
+      handle: 'header, .panel-handle',
+      onMove: (distance) => this.setProgress(1 - distance / (this.el.offsetHeight || 1), true),
+      onRelease: (commit, distance) => {
+        // Finish from where the finger left it.
+        this.setProgress(1 - distance / (this.el.offsetHeight || 1), false);
+        if (commit) onRequestClose();
+        else this.setProgress(1);
+      },
+    });
+  }
+
+  focusSearch() {
+    this.input.focus({ preventScroll: true });
   }
 
   // progress: 0 closed, 1 open. While dragging, transitions are off so it follows the finger.
@@ -67,12 +94,14 @@ export class PanelView {
     this.prepare();
     this.isOpen = true;
     this.el.inert = false;
+    this.scrim.classList.add('open');
     this.setProgress(1);
   }
 
   hide() {
     this.isOpen = false;
     this.el.inert = true;
+    this.scrim.classList.remove('open');
     this.input.blur();
     this.setProgress(0);
   }

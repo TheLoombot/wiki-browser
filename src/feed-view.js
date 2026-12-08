@@ -13,8 +13,9 @@ const EDGE_TEXT = {
 };
 
 export class FeedView {
-  // load: () => Promise<Feed>; onOpen(title) opens the article view.
-  constructor(container, { load, onOpen }) {
+  // load: () => Promise<Feed>; onOpen(title) opens the article view;
+  // onLabel() is the tap on the category label at the top left (opens the panel).
+  constructor(container, { load, onOpen, onLabel }) {
     this.onOpen = onOpen;
     this.feed = null;
     this.cardEls = new Map();
@@ -25,8 +26,11 @@ export class FeedView {
     this.root = document.createElement('section');
     this.root.className = 'feed-wrap';
     this.root.hidden = true;
-    this.label = document.createElement('div');
+    this.label = document.createElement('button');
+    this.label.type = 'button';
     this.label.className = 'feed-label';
+    this.label.hidden = true;
+    this.label.addEventListener('click', onLabel);
     this.status = document.createElement('div');
     this.status.className = 'feed-status';
     this.el = document.createElement('div');
@@ -56,7 +60,10 @@ export class FeedView {
   mount(feed) {
     this.feed = feed;
     this.status.hidden = true;
-    this.label.textContent = feed.label;
+    this.label.hidden = !feed.label;
+    this.label.setAttribute('aria-label', `${feed.label}: explore`);
+    this.label.replaceChildren(textEl('span', feed.label), textEl('span', '▾'));
+    this.label.lastChild.setAttribute('aria-hidden', 'true');
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
     this.observer = new IntersectionObserver((entries) => this.onIntersect(entries), {

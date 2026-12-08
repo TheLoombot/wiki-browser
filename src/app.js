@@ -1,5 +1,5 @@
-// Wires feeds, the article modal, the right panel and the back stack together
-// (spec sections 5.6, 11).
+// Wires feeds, the article sheet, the explore panel and the back stack together
+// (spec sections 5.6, 11, 12).
 import { CONFIG } from './config.js';
 import * as wiki from './wiki.js';
 import { onStatus } from './api.js';
@@ -80,17 +80,14 @@ function resetBackDrag() {
 }
 
 attachGestures(stage, {
-  panel,
-  canOpenPanel: () => !article.isOpen && Boolean(views[depth]?.feed?.current),
-  openPanel,
-  closePanel: () => history.back(),
+  blocked: () => article.isOpen || panel.isOpen,
   back: backGesture,
 });
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
 
 function makeView(load) {
-  return new FeedView(stage, { load, onOpen: openArticle });
+  return new FeedView(stage, { load, onOpen: openArticle, onLabel: openPanel });
 }
 
 function openArticle(title) {
@@ -99,7 +96,7 @@ function openArticle(title) {
 }
 
 function openPanel() {
-  if (panel.isOpen) return;
+  if (panel.isOpen || article.isOpen || !views[depth]?.feed?.current) return;
   panel.show();
   history.pushState({ depth, modal: null, panel: true }, '');
 }
@@ -146,8 +143,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (panel.isOpen) {
-    const typing = e.target.closest?.('input, textarea');
-    if (e.key === 'Escape' || (!typing && e.key === 'ArrowRight')) history.back();
+    if (e.key === 'Escape') history.back();
     return;
   }
   if (e.key === 'ArrowDown' || e.key === 'j') {
@@ -156,10 +152,10 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowUp' || e.key === 'k') {
     e.preventDefault();
     views[depth]?.step(-1);
-  } else if (e.key === 'ArrowLeft' && views[depth]?.feed?.current) {
-    // Mirrors the gesture: the panel comes in from the right as content moves left.
+  } else if (e.key === '/' && views[depth]?.feed?.current) {
     e.preventDefault();
     openPanel();
+    panel.focusSearch();
   } else if (e.key === 'ArrowRight' && backGesture.can()) {
     e.preventDefault();
     history.back();
