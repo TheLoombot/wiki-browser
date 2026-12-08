@@ -1,7 +1,6 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 
-// 'end' is only reached by an article shown alone, or before the first search
-// result; category feeds wrap (see feed.js).
+// 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
   category: {
     fwd: { end: 'End of category', limit: 'End of feed' },

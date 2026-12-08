@@ -4,9 +4,8 @@ export const CONFIG = {
   apiUrl: 'https://en.wikipedia.org/w/api.php',
 
   // Browsers can't set User-Agent, so Wikimedia asks browser code to send Api-User-Agent.
-  // The contact value is still open (spec section 3). If the CORS preflight for this
-  // custom header fails in the browser checks, set sendApiUserAgent to false.
-  apiUserAgent: 'WikiCardsPOC/0.1 (contact: TBD)',
+  // If the CORS preflight for this custom header fails in the browser checks, set sendApiUserAgent to false.
+  apiUserAgent: 'WikiCardsPOC/0.1 (https://github.com/TheLoombot/wiki-browser)',
   sendApiUserAgent: true,
 
   cacheSeconds: 3600,

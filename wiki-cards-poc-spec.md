@@ -1,6 +1,6 @@
 # Wiki Cards POC: spec
 
-Status: draft v4 (2026-12-07). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+Status: draft v5 (2026-12-08), synced to the build. Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
 A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article in a modal; tapping an article link there opens that article as a card in a new feed. The browser calls the MediaWiki Action API directly.
@@ -29,7 +29,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 ## 3. Platform and request rules
 - Static site, any stack; all calls from the browser to `https://en.wikipedia.org/w/api.php`.
 - Every call includes `format=json&formatversion=2&origin=*`. `origin=*` gives anonymous CORS **[verify]**.
-- Identify the app with header `Api-User-Agent: WikiCardsPOC/0.1 (<contact URL or email>)`. Browsers cannot set `User-Agent`. **[verify]** that this custom header's CORS preflight passes; **[open]** contact value.
+- Identify the app with header `Api-User-Agent: WikiCardsPOC/0.1 (https://github.com/TheLoombot/wiki-browser)`. Browsers cannot set `User-Agent`. **[verify]** that this custom header's CORS preflight passes (`checks.html`); if not, set `sendApiUserAgent: false`.
 - Caching: rely on HTTP cache headers only. Add `maxage=<s>&smaxage=<s>` (verified to exist) so responses come back cacheable. Default 3600 s **[default]**. **[verify]** the returned `Cache-Control`.
 - Requests go through one sequential queue (no parallel calls).
 - On HTTP 429 (Too Many Requests): wait for `Retry-After` (or 5 s, doubling up to 60 s **[default]**), then retry, at most 5 times **[default]**. During a wait the next card or article shows a "Wikipedia is busy, retrying…" state. After the last retry: "Wikipedia is busy, try again" with a retry button. Log every 429 to the console with its timestamp.
@@ -55,16 +55,22 @@ Card layout:
 ## 5. Behaviour
 
 ### 5.1 Calls
-**A. Card batch (members of category C, in one direction)**
+**A. Card batch (members of category C, in one direction), as built: two calls**
+1. List members in sort-key order (also gives each member's sort key for later neighbour loading):
 ```
-action=query&generator=categorymembers&gcmtitle=Category:C
-&gcmnamespace=0&gcmtype=page&gcmlimit=20
-&gcmdir=asc|desc  [&gcmstarthexsortkey=K | &gcmstartsortkeyprefix=S]
-&prop=pageimages|description&pithumbsize=500&piprop=thumbnail|name&pilicense=any
+action=query&list=categorymembers&cmtitle=Category:C
+&cmnamespace=0&cmtype=page&cmprop=ids|title|sortkey&cmlimit=20
+&cmdir=asc|desc  [&cmstarthexsortkey=K | &cmstartsortkeyprefix=S | continue]
 ```
-- `gcmnamespace=0` keeps out Portal:, Template:, Draft: etc. (`cmtype=page` alone does not).
-- Do not add `prop=categories` here: its continuation spans the whole batch.
-- Generator results are not returned in member order. Re-sort each batch by its member order **[verify]** (option: run `list=categorymembers` with `cmprop=ids|title|sortkey` first, then fetch props by pageids).
+2. Fetch card data for those pages, by page id, and return the cards in the order of step 1:
+```
+action=query&pageids=1|2|3&prop=pageimages|description
+&pithumbsize=W&piprop=thumbnail|name&pilicense=any
+```
+- Why two calls: `generator=categorymembers` returns pages in no guaranteed order, which breaks the next/previous order. Step 2 costs one extra call per batch.
+- `cmnamespace=0` keeps out Portal:, Template:, Draft: etc. (`cmtype=page` alone does not).
+- `prop=categories` is not used here: its continuation spans the whole batch.
+- Pages deleted between steps 1 and 2 are skipped.
 
 **B. Categories and sort keys (one page; only for 5.4)**
 `titles=P&redirects=1&prop=categories&clshow=!hidden&clprop=sortkey&cllimit=max`
@@ -92,7 +98,7 @@ action=query&generator=categorymembers&gcmtitle=Category:C
 4. Load neighbours: call A with `gcmstarthexsortkey=K`, once `asc` and once `desc`. Remove P from both results.
 5. Ties: several pages can share K. Order ties by pageid. **[verify]** whether a hand-built `gcmcontinue=page|K|<pageid>` gives an exact position.
 6. Fallback if K is missing or P is not found: scan C from the start in batches of 500 (`list=categorymembers`), at most 4 calls (2,000 members) **[default]**. If still not found, pick another of P's categories at random. Try at most 3 categories in total **[default]**, then show P alone.
-7. P has no visible categories: show P alone with no scroll.
+7. P has no visible categories, or was not found in the categories tried: show P alone. Scrolling either way repeats its card, like a one-page category (the same wrap-around rule as 5.2).
 
 ### 5.5 Article view (modal)
 - Tap anywhere on a card: open a modal that covers the card and shows the full article.
@@ -146,7 +152,7 @@ Verified (2026-12-07, API paraminfo and sample query):
 - [x] `maxage`, `smaxage`, `origin` parameters exist.
 - [x] `pithumbsize=500` returns a 500 px thumbnail on `thumb.wikimedia.org`.
 
-To verify **in a browser** (devtools, from the app's real origin):
+To verify **in a browser**: open `checks.html` on the running app (it runs most of these and has a rate-limit probe), or use devtools:
 - [ ] CORS response headers with `origin=*`.
 - [ ] `Api-User-Agent` header: preflight passes.
 - [ ] `Cache-Control` returned with `maxage`/`smaxage`; repeat call served from the browser cache.
@@ -164,33 +170,24 @@ To verify **in a browser** (devtools, from the app's real origin):
 - Tap a card: the article opens in a modal; dismiss returns to the same card; an internal link opens that page as a card with working scroll both ways; back returns to the previous feed at the same card.
 - No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
 
-## 11. Future ideas (not in POC; noted 2026-12-07)
-Ideas to come back to. Not specified yet; notes on what each would reuse.
+## 11. Right panel and swipe back (built 2026-12-08)
+Horizontal gestures, in addition to vertical scrolling. Content follows the finger and snaps on release (a quick flick, or past halfway, commits).
 
-**Swipe left: back**
-- Swipe left returns to the category and card that led to the current feed.
-- Same action as the back stack (5.6) and browser back; this only adds a gesture.
-- Animation: smooth, TikTok style, horizontal: the previous feed slides in from the left as the current one slides out, following the finger, with a snap to complete or cancel.
-- To decide: what swipe left does on the first feed (nothing, or a hint).
+**Swipe back (drag right)**
+- With the panel closed, dragging right slides the current feed off to the right and the previous feed in from the left. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
+- On the first feed (nothing to go back to): nothing happens.
+- Equivalents: trackpad two-finger swipe right, → key.
 
-**Swipe right: side panel** (built 2026-12-07; choices made in the build, to confirm)
-- Direction: the panel comes in from the right edge and follows the finger dragging left (TikTok style). Trackpad two-finger swipe and the ← key also open it; drag right, ×, Esc or browser back close it. The panel has its own history entry.
-- Category list shows each category's page count (one `prop=categoryinfo` call). The current feed's category is left out.
-- If the card can't be located in the chosen category (beyond the scan cap), that category opens at a random position instead.
-- Search: `list=search`, namespace 0, 20 results per batch; the feed starts at the first result and wraps to the first after the last. Nothing before the first result ("Start of results").
-
-- Swipe right opens a panel over the current card with:
-  - A search tool. Results show as a card feed (decided), same cards as a category feed.
-  - All of the current card's other visible categories.
-- Panel opens with the same smooth horizontal slide, from the right.
-- Categories list: reuses call B (5.1) for the current card. Tapping a category opens that category's feed of page cards, positioned at the current card (confirmed). This reuses the locate step of 5.4 with the chosen category instead of a random one, and pushes onto the back stack like a followed link.
-- Search results feed: cards in search-result order, scrolled vertically like a category feed; pushes onto the back stack. To decide: wrap at the end of results, and how many results to load.
-- Search: likely the Action API's search (`list=search` or `generator=prefixsearch`) **[verify]**; counts against the same rate limit.
-- To decide: whether tapping a category shows a page count first, and how the panel closes (swipe back, tap outside).
+**Right panel (drag left)**
+- Dragging left pulls the panel in from the right edge over the current card; the feed drifts left underneath. Dragging right, ×, Esc, the → key or browser back close it. Trackpad two-finger swipe left and the ← key open it. The panel has its own history entry.
+- Contents: a search box, and the current card's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts).
+- Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. Pushes onto the back stack like a followed link.
+- Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (pushes onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.
+- Not yet decided: tapping outside the panel (the panel is full width, so currently n/a).
 
 **Gesture notes**
-- Horizontal swipes must not conflict with vertical scrolling, or with the article modal (which has its own scrolling and wide tables).
-- Desktop needs equivalents (e.g. arrow keys left/right, or buttons).
+- Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. The article modal is outside the gesture area.
+- A drag that ends over a card does not also open the article.
 
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:

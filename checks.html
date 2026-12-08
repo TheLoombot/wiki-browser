@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiki Cards checks</title>
+  <style>
+    :root { color-scheme: light dark; --pass: #1a7f37; --fail: #cf222e; --info: #6e7781; }
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 20px; }
+    button { font: inherit; padding: 8px 16px; margin-right: 8px; border-radius: 6px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 6px 0; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+    .tag { display: inline-block; min-width: 3.5em; font-weight: 700; }
+    .pass .tag { color: var(--pass); } .fail .tag { color: var(--fail); } .info .tag { color: var(--info); }
+    code { font-size: 13px; overflow-wrap: anywhere; }
+    .detail { color: var(--info); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Wiki Cards: browser checks</h1>
+  <p>Runs the browser-side checks from spec section 9 against the live Wikipedia API, from this page's origin
+     (<code id="origin"></code>). Then copy the results back.</p>
+  <p>
+    <button id="run">Run checks</button>
+    <button id="probe">Probe rate limit (up to 300 calls)</button>
+    <button id="copy" disabled>Copy results</button>
+  </p>
+  <ul id="out"></ul>
+
+  <script type="module">
+    import { CONFIG } from './src/config.js';
+    import { buildUrl } from './src/api.js';
+
+    const out = document.getElementById('out');
+    const results = [];
+    document.getElementById('origin').textContent = location.origin;
+
+    function log(kind, text, detail = '') {
+      results.push(`${kind.toUpperCase()}  ${text}${detail ? '\n        ' + detail.replace(/\n/g, '\n        ') : ''}`);
+      const li = document.createElement('li');
+      li.className = kind;
+      const tag = Object.assign(document.createElement('span'), { className: 'tag', textContent: kind.toUpperCase() });
+      li.append(tag, ' ', text);
+      if (detail) li.append(Object.assign(document.createElement('div'), { className: 'detail', textContent: detail }));
+      out.append(li);
+      document.getElementById('copy').disabled = false;
+    }
+
+    const get = (params, { header = false } = {}) =>
+      fetch(buildUrl(params), { headers: header ? { 'Api-User-Agent': CONFIG.apiUserAgent } : {} });
+    const json = async (res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`)));
+    const step = async (name, fn) => {
+      try { await fn(); } catch (err) { log('fail', name, String(err.message || err)); }
+    };
+
+    async function run() {
+      document.getElementById('run').disabled = true;
+      log('info', `Origin ${location.origin}, Api-User-Agent: ${CONFIG.apiUserAgent}`);
+
+      await step('CORS without custom header', async () => {
+        const res = await get({ action: 'query', meta: 'siteinfo' });
+        log(res.ok ? 'pass' : 'fail', `CORS with origin=* (no custom header): HTTP ${res.status}`);
+      });
+
+      await step('CORS with Api-User-Agent header', async () => {
+        const res = await get({ action: 'query', meta: 'siteinfo' }, { header: true });
+        log(res.ok ? 'pass' : 'fail',
+          `Api-User-Agent header allowed by the preflight: HTTP ${res.status}`,
+          res.ok ? '' : 'If this fails, set sendApiUserAgent: false in src/config.js');
+      });
+
+      await step('Cache headers', async () => {
+        const params = { action: 'query', meta: 'siteinfo', siprop: 'general' };
+        const first = await get(params);
+        const t0 = performance.now();
+        const second = await get(params);
+        const ms = Math.round(performance.now() - t0);
+        const entries = performance.getEntriesByName(buildUrl(params).href);
+        const sizes = entries.map((e) => e.transferSize).join(', ');
+        log('info', `Cache-Control: ${first.headers.get('cache-control') ?? '(none readable)'}`,
+          `Age: ${first.headers.get('age') ?? '(none)'}\nSecond identical call took ${ms} ms; transferSize per call: ${sizes || 'n/a'} (0 means served from the browser cache)`);
+        await second.arrayBuffer();
+      });
+
+      await step('Thumbnail widths', async () => {
+        for (const w of [500, 960, 1280, 777]) {
+          const data = await get({ action: 'query', titles: 'Albert Einstein', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: w, pilicense: 'any' }).then(json);
+          const t = data.query.pages[0].thumbnail;
+          log(t && t.width === w ? 'pass' : 'info', `pithumbsize=${w} returned width ${t?.width ?? 'none'}`, t?.source ?? '');
+        }
+      });
+
+      await step('Start key inclusive', async () => {
+        const base = { action: 'query', list: 'categorymembers', cmtitle: 'Category:Chemical elements', cmnamespace: 0, cmtype: 'page', cmprop: 'ids|title|sortkey' };
+        const a = (await get({ ...base, cmlimit: 4, cmdir: 'asc' }).then(json)).query.categorymembers;
+        const key = a[1].sortkey;
+        const up = (await get({ ...base, cmlimit: 2, cmdir: 'asc', cmstarthexsortkey: key }).then(json)).query.categorymembers;
+        const down = (await get({ ...base, cmlimit: 2, cmdir: 'desc', cmstarthexsortkey: key }).then(json)).query.categorymembers;
+        log('info', `Start key at "${a[1].title}": asc starts with "${up[0].title}", desc starts with "${down[0].title}"`,
+          up[0].pageid === a[1].pageid && down[0].pageid === a[1].pageid ? 'Inclusive both ways (the app de-duplicates anyway).' : 'Not inclusive in at least one direction: check the feed for gaps next to the start card.');
+      });
+
+      await step('Starting categories', async () => {
+        const titles = CONFIG.startCategories;
+        const data = await get({ action: 'query', titles: titles.join('|'), prop: 'categoryinfo' }).then(json);
+        const byTitle = new Map(data.query.pages.map((p) => [p.title, p]));
+        for (const t of titles) {
+          const p = byTitle.get(t);
+          const pages = p?.categoryinfo?.pages;
+          const kind = p && !p.missing && pages > 0 ? 'pass' : 'fail';
+          log(kind, `${t}: ${p?.missing ? 'MISSING' : `${pages ?? 0} pages, ${p?.categoryinfo?.subcats ?? 0} subcategories`}`);
+        }
+      });
+
+      await step('Article HTML', async () => {
+        const res = await get({ action: 'parse', page: 'Albert Einstein', prop: 'text', disableeditsection: 1, disabletoc: 1 });
+        const data = await json(res);
+        const html = data.parse.text;
+        const internal = (html.match(/href="\/wiki\/[^"#:]+/g) || []).length;
+        const red = (html.match(/class="new"/g) || []).length;
+        log('pass', `action=parse over CORS: ${(html.length / 1024).toFixed(0)} KB of HTML`,
+          `${internal} internal article links (/wiki/Title), ${red} red links with class "new"`);
+      });
+
+      await step('Search', async () => {
+        const data = await get({ action: 'query', list: 'search', srsearch: 'volcano', srnamespace: 0, srlimit: 3 }).then(json);
+        log('pass', `list=search: ${data.query.search.map((r) => r.title).join(', ')}`);
+      });
+
+      log('info', 'Done.');
+      document.getElementById('run').disabled = false;
+    }
+
+    async function probe() {
+      const button = document.getElementById('probe');
+      button.disabled = true;
+      let ok = 0;
+      const started = performance.now();
+      for (let i = 0; i < 300; i++) {
+        let res;
+        try {
+          res = await fetch(buildUrl({ action: 'query', meta: 'siteinfo', _probe: `${Date.now()}-${i}` }));
+        } catch (err) {
+          log('fail', `Call ${i + 1}: network/CORS error (a 429 from the edge can look like this)`, String(err.message || err));
+          break;
+        }
+        if (!res.ok) {
+          log('fail', `Call ${i + 1}: HTTP ${res.status}`, `Retry-After: ${res.headers.get('retry-after') ?? '(not readable)'}`);
+          break;
+        }
+        await res.arrayBuffer();
+        ok++;
+      }
+      const secs = ((performance.now() - started) / 1000).toFixed(1);
+      log('info', `Rate-limit probe: ${ok} successful calls in ${secs} s${ok === 300 ? ' (no limit hit)' : ''}`);
+      button.disabled = false;
+    }
+
+    document.getElementById('run').addEventListener('click', run);
+    document.getElementById('probe').addEventListener('click', probe);
+    document.getElementById('copy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(results.join('\n'));
+      document.getElementById('copy').textContent = 'Copied';
+    });
+  </script>
+</body>
+</html>

@@ -7,7 +7,7 @@ import { Feed, SearchFeed } from './feed.js';
 import { FeedView } from './feed-view.js';
 import { ArticleView } from './article-view.js';
 import { PanelView } from './panel-view.js';
-import { attachPanelGestures } from './gestures.js';
+import { attachGestures } from './gestures.js';
 
 const stage = document.getElementById('stage');
 const toast = document.getElementById('toast');
@@ -36,10 +36,55 @@ const panel = new PanelView(stage, {
   onRequestClose: () => history.back(),
 });
 
-attachPanelGestures(stage, panel, {
-  canOpen: () => !article.isOpen && Boolean(views[depth]?.feed?.current),
-  open: openPanel,
-  close: () => history.back(),
+// Swipe back: the previous feed slides in from the left under the current one.
+// While dragging, the feeds are positioned by CSS from --back (0 to 1).
+const BACK_MS = 320;
+let backPreview = null;
+
+const backGesture = {
+  can: () => depth > 0 && !article.isOpen && !panel.isOpen && Boolean(views[depth - 1]?.feed),
+  start() {
+    backPreview = views[depth - 1];
+    backPreview.show();
+    backPreview.root.classList.add('back-in');
+    views[depth].root.classList.add('back-out');
+  },
+  setProgress(progress, dragging) {
+    stage.classList.toggle('dragging', dragging);
+    stage.style.setProperty('--back', String(Math.min(1, Math.max(0, progress))));
+  },
+  // Finish the slide, then let browser history do the real switch (popstate).
+  commit() {
+    this.setProgress(1, false);
+    setTimeout(() => history.back(), BACK_MS);
+  },
+  cancel() {
+    this.setProgress(0, false);
+    const preview = backPreview;
+    setTimeout(() => {
+      if (backPreview === preview) {
+        preview.hide();
+        resetBackDrag();
+      }
+    }, BACK_MS);
+  },
+};
+
+function resetBackDrag() {
+  backPreview = null;
+  for (const view of views) view?.root.classList.remove('back-in', 'back-out');
+  // No animation while snapping the variable back.
+  stage.classList.add('dragging');
+  stage.style.setProperty('--back', '0');
+  requestAnimationFrame(() => stage.classList.remove('dragging'));
+}
+
+attachGestures(stage, {
+  panel,
+  canOpenPanel: () => !article.isOpen && Boolean(views[depth]?.feed?.current),
+  openPanel,
+  closePanel: () => history.back(),
+  back: backGesture,
 });
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
@@ -87,6 +132,7 @@ window.addEventListener('popstate', (e) => {
     // A feed dropped from the stack (or lost on reload) is replaced by a fresh random one.
     if (!views[depth]) views[depth] = makeView(randomFeed);
     views[depth].show();
+    resetBackDrag();
   }
   if (state.modal) article.open(state.modal);
   else article.close();
@@ -114,6 +160,9 @@ window.addEventListener('keydown', (e) => {
     // Mirrors the gesture: the panel comes in from the right as content moves left.
     e.preventDefault();
     openPanel();
+  } else if (e.key === 'ArrowRight' && backGesture.can()) {
+    e.preventDefault();
+    history.back();
   }
 });
 

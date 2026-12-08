@@ -5,8 +5,8 @@
 // logic can be tested without the network.
 
 // Direction states: idle | loading | end | limit | error
-// 'end' only happens for an article shown alone (no category); category feeds
-// always wrap, even a one-page category, which repeats its one card.
+// Category feeds always wrap, even a one-page category, which repeats its one
+// card. 'end' only happens before the first search result.
 const SIDES = { fwd: 'asc', back: 'desc' };
 const MAX_DUPLICATE_ROUNDS = 5;
 
@@ -206,11 +206,9 @@ export class Feed {
       if (feed) return feed;
     }
     // No visible categories, or P wasn't found in any tried: show P alone.
-    const feed = new Feed(wiki, config, tried[0]?.title ?? null);
+    const feed = new SingleFeed(wiki, config, card);
     feed.seed([], card, []);
-    feed.fwd.done = feed.back.done = true;
     feed.settle();
-    feed.alone = true;
     return feed;
   }
 
@@ -269,6 +267,29 @@ export class Feed {
       cont = res.cont;
     }
     return null;
+  }
+}
+
+// An article shown alone because it has no usable category. Like a one-page
+// category, scrolling either way repeats its card (no network calls).
+export class SingleFeed extends Feed {
+  constructor(wiki, config, card) {
+    super(wiki, config, null);
+    this.alone = true;
+    this.single = card;
+    this.fwd.wrapped = this.back.wrapped = true;
+  }
+
+  async load(side) {
+    const d = this[side];
+    if (d.state !== 'idle') return;
+    const room = this.config.maxCardsPerDirection - d.count;
+    if (room <= 0) {
+      this.setState(side, 'limit');
+      return;
+    }
+    this.add(side, Array.from({ length: Math.min(this.config.batchSize, room) }, () => ({ ...this.single })));
+    this.setState(side, d.count >= this.config.maxCardsPerDirection ? 'limit' : 'idle');
   }
 }
 

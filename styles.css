@@ -61,6 +61,18 @@ body.modal-open { overflow: hidden; }
 #stage.dragging .feed-wrap,
 #stage.dragging .panel { transition: none; }
 
+/* Swipe back (--back: 0 to 1): the current feed slides off to the right,
+   revealing the previous one, which drifts in from slightly left. */
+#stage { --back: 0; }
+.feed-wrap.back-out {
+  z-index: 3;
+  transform: translateX(calc(var(--back) * 100%));
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.4);
+}
+.feed-wrap.back-in {
+  transform: translateX(calc((1 - var(--back)) * -30%));
+}
+
 .feed {
   position: relative;
   height: 100%;

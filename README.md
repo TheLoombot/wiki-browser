@@ -20,8 +20,10 @@ Open http://localhost:8000.
 - Tap a link in the article to open that page as a card in one of its categories.
 - Browser back returns to the previous feed.
 - Drag left (or trackpad swipe, or the ← key) to open the panel: search, and the card's other categories. Drag right, ×, or Esc to close.
+- With the panel closed, drag right (or the → key) to go back to the previous feed.
 
 ## Files
+- `checks.html`: browser-side checks against the live API.
 - `src/config.js`: all tunable values, the starting categories, `Api-User-Agent`.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
@@ -29,11 +31,10 @@ Open http://localhost:8000.
 - `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/gestures.js`, `src/app.js`: UI, right panel, gestures and back stack.
 
 ## First run: browser checks (spec section 9)
-Open devtools Network and Console:
+Open `checks.html` (e.g. http://localhost:8000/checks.html) and click Run checks; it tests CORS, the `Api-User-Agent` header, caching, image widths, the starting categories and more. Or by hand in devtools Network and Console:
 - Requests to `en.wikipedia.org/w/api.php` succeed (CORS with `origin=*`).
 - If they fail with a CORS error on the preflight, set `sendApiUserAgent: false` in `src/config.js` and reload.
 - Response `Cache-Control` headers; reloading should serve repeats from the disk cache.
 - `[429]` or `[network]` lines in the console show rate limiting.
-- Set the real contact in `apiUserAgent` (still open).
 
 DOMPurify loads from cdnjs; if it fails, articles show an error instead of rendering unsanitized HTML.

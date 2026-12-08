@@ -1,73 +1,89 @@
-// Horizontal gestures for the right panel: drag left to pull it in from the
-// right edge, drag right to push it back out. The panel follows the finger and
-// snaps open or closed on release. Trackpad two-finger swipes do the same.
+// Horizontal gestures (spec section 11). Dragging the content left pulls the
+// right panel in from the right edge; dragging right pushes it back out, or,
+// when the panel is closed, slides the previous feed back in from the left.
+// Content follows the finger and snaps on release. Trackpad swipes do the same,
+// without the follow-the-finger animation.
 
 const DECIDE_PX = 10; // movement before we decide horizontal vs vertical
 const FLICK_PX_PER_MS = 0.4;
 const WHEEL_TRIGGER = 60;
 const WHEEL_IDLE_MS = 250;
 
-// open() and close() perform the real state change (history entry etc.).
-export function attachPanelGestures(stage, panel, { canOpen, open, close }) {
+// panel: PanelView. back: { can(), start(), setProgress(p, dragging), commit(), cancel() }.
+// openPanel() and closePanel() do the real state change (history entry etc.).
+export function attachGestures(stage, { panel, canOpenPanel, openPanel, closePanel, back }) {
   let drag = null;
   let suppressClickUntil = 0;
 
   const progressFor = (d, x) => {
-    const dx = x - d.x;
-    const width = stage.clientWidth || 1;
-    return d.startOpen ? 1 - dx / width : -dx / width;
+    const dx = (x - d.x) / (stage.clientWidth || 1);
+    if (d.mode === 'open') return -dx;
+    if (d.mode === 'close') return 1 - dx;
+    return dx; // back
   };
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('input, textarea, select')) return;
-    if (!panel.isOpen && !canOpen()) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startOpen: panel.isOpen, active: false, samples: [] };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: null, samples: [] };
   });
 
   stage.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
-    if (!drag.active) {
+    if (!drag.mode) {
       if (Math.abs(dx) < DECIDE_PX && Math.abs(dy) < DECIDE_PX) return;
-      const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
-      const towardChange = drag.startOpen ? dx > 0 : dx < 0;
-      if (!horizontal || !towardChange) {
-        drag = null; // vertical scroll, or the wrong way
+      if (Math.abs(dx) <= Math.abs(dy) * 1.2) {
+        drag = null; // vertical scroll
         return;
       }
-      drag.active = true;
+      if (panel.isOpen) drag.mode = dx > 0 ? 'close' : null;
+      else if (dx < 0 && canOpenPanel()) drag.mode = 'open';
+      else if (dx > 0 && back.can()) drag.mode = 'back';
+      if (!drag.mode) {
+        drag = null; // nothing to do in that direction
+        return;
+      }
       stage.setPointerCapture(e.pointerId);
-      if (!drag.startOpen) panel.prepare();
+      if (drag.mode === 'open') panel.prepare();
+      if (drag.mode === 'back') back.start();
     }
     drag.samples.push({ x: e.clientX, t: e.timeStamp });
     if (drag.samples.length > 5) drag.samples.shift();
-    panel.setProgress(progressFor(drag, e.clientX), true);
+    const progress = progressFor(drag, e.clientX);
+    if (drag.mode === 'back') back.setProgress(progress, true);
+    else panel.setProgress(progress, true);
   });
 
   const finish = (e, cancelled) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
-    if (!d.active) return;
+    if (!d.mode) return;
     suppressClickUntil = performance.now() + 400;
 
     const progress = progressFor(d, e.clientX);
-    let wantOpen = progress > 0.5;
+    // commit: the panel ends open (open/close modes) or we go back (back mode).
+    let commit = progress > 0.5;
     const first = d.samples[0];
     const last = d.samples.at(-1);
     if (first && last && last.t > first.t) {
-      const velocity = (last.x - first.x) / (last.t - first.t);
-      if (Math.abs(velocity) > FLICK_PX_PER_MS) wantOpen = velocity < 0;
+      const velocity = (last.x - first.x) / (last.t - first.t); // px/ms, + is rightwards
+      if (Math.abs(velocity) > FLICK_PX_PER_MS) commit = d.mode === 'back' ? velocity > 0 : velocity < 0;
     }
-    if (cancelled) wantOpen = d.startOpen;
+    if (cancelled) commit = d.mode === 'close';
 
+    if (d.mode === 'back') {
+      if (commit) back.commit();
+      else back.cancel();
+      return;
+    }
     // Hand back to CSS transitions from where the finger left it.
     panel.setProgress(progress, false);
-    if (wantOpen && !d.startOpen) open();
-    else if (!wantOpen && d.startOpen) close();
-    else panel.setProgress(d.startOpen ? 1 : 0);
+    if (commit && !panel.isOpen) openPanel();
+    else if (!commit && panel.isOpen) closePanel();
+    else panel.setProgress(panel.isOpen ? 1 : 0);
   };
   stage.addEventListener('pointerup', (e) => finish(e, false));
   stage.addEventListener('pointercancel', (e) => finish(e, true));
@@ -101,12 +117,17 @@ export function attachPanelGestures(stage, panel, { canOpen, open, close }) {
         wheelLocked = false;
       }, WHEEL_IDLE_MS);
       if (wheelLocked) return;
-      if (!panel.isOpen && wheelX > WHEEL_TRIGGER && canOpen()) {
+      if (wheelX > WHEEL_TRIGGER && !panel.isOpen && canOpenPanel()) {
         wheelLocked = true;
-        open();
-      } else if (panel.isOpen && wheelX < -WHEEL_TRIGGER) {
-        wheelLocked = true;
-        close();
+        openPanel();
+      } else if (wheelX < -WHEEL_TRIGGER) {
+        if (panel.isOpen) {
+          wheelLocked = true;
+          closePanel();
+        } else if (back.can()) {
+          wheelLocked = true;
+          history.back();
+        }
       }
     },
     { passive: false },
