@@ -176,10 +176,10 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 **Swipe back (drag right)**
 - With the panel closed, dragging right moves the current feed off to the right and the previous feed in from the left, side by side. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
 - On the first feed (nothing to go back to): nothing happens.
-- Equivalents: trackpad two-finger swipe right, → key.
+- Equivalents: two-finger trackpad swipe, → key. The trackpad swipe follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
 
 **Right panel (drag left)**
-- Dragging left pulls the panel in from the right edge, with the feed moving left alongside it. Dragging right, ×, Esc, the → key or browser back close it. Trackpad two-finger swipe left and the ← key open it. The panel has its own history entry.
+- Dragging left pulls the panel in from the right edge, with the feed moving left alongside it. Dragging right, ×, Esc, the → key or browser back close it. A two-finger trackpad swipe and the ← key open it. The panel has its own history entry.
 - Contents: a search box, and the current card's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts).
 - Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. Pushes onto the back stack like a followed link.
 - Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (pushes onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.

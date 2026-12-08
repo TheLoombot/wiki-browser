@@ -19,8 +19,8 @@ Open http://localhost:8000.
 - Tap a card to open the article. Close with × or Esc.
 - Tap a link in the article to open that page as a card in one of its categories.
 - Browser back returns to the previous feed.
-- Drag left (or trackpad swipe, or the ← key) to open the panel: search, and the card's other categories. Drag right, ×, or Esc to close.
-- With the panel closed, drag right (or the → key) to go back to the previous feed.
+- Drag left (or two-finger trackpad swipe, or the ← key) to open the panel: search, and the card's other categories. Drag right, ×, or Esc to close.
+- With the panel closed, drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.
