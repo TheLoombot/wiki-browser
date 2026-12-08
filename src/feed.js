@@ -1,0 +1,318 @@
+// Feed model: an ordered window of cards from one category, loaded outward
+// from a start card in both directions (spec sections 5.2–5.4). At the end
+// (or start) of the category, loading wraps around to the other end.
+// `wiki` is injected (listMembers, cardDetails, pageWithCategories) so the
+// logic can be tested without the network.
+
+// Direction states: idle | loading | end | limit | error
+// 'end' only happens for an article shown alone (no category); category feeds
+// always wrap, even a one-page category, which repeats its one card.
+const SIDES = { fwd: 'asc', back: 'desc' };
+const MAX_DUPLICATE_ROUNDS = 5;
+
+export class Feed {
+  constructor(wiki, config, category) {
+    this.kind = 'category';
+    this.wiki = wiki;
+    this.config = config;
+    this.category = category;
+    this.cards = [];
+    this.ids = new Set();
+    this.index = 0;
+    this.fwd = newSide();
+    this.back = newSide();
+    this.nextUid = 0;
+    this.listener = () => {};
+  }
+
+  // listener({ type: 'add', side, cards }) or ({ type: 'state', side })
+  on(listener) {
+    this.listener = listener;
+  }
+
+  get current() {
+    return this.cards[this.index];
+  }
+
+  get label() {
+    if (this.alone) return 'Only this page';
+    return (this.category ?? '').replace(/^Category:/, '');
+  }
+
+  // Cards are identified by uid: after wrapping, the same page can appear more than once.
+  setCurrent(uid) {
+    const i = this.cards.findIndex((c) => c.uid === uid);
+    if (i !== -1) this.index = i;
+  }
+
+  // Indices of loaded cards that should trigger a prefetch.
+  wantsMore() {
+    const d = this.config.prefetchDistance;
+    return {
+      fwd: this.index >= this.cards.length - 1 - d,
+      back: this.index <= d,
+    };
+  }
+
+  async load(side) {
+    const d = this[side];
+    if (d.state !== 'idle' && d.state !== 'error') return;
+    if (d.count >= this.config.maxCardsPerDirection) {
+      this.setState(side, 'limit');
+      return;
+    }
+    this.setState(side, 'loading');
+    try {
+      // A long run of pages sharing one sort key can return only cards we already have.
+      for (let round = 0; round < MAX_DUPLICATE_ROUNDS; round++) {
+        const { members, cont } = await this.fetchBatch(side);
+        d.cont = cont;
+        // Before wrapping, drop cards we already have (start keys are inclusive).
+        // After wrapping, repeats are the point.
+        const fresh = d.wrapped ? members : members.filter((m) => !this.ids.has(m.pageid));
+        if (fresh.length) {
+          const room = this.config.maxCardsPerDirection - d.count;
+          this.add(side, await this.wiki.cardDetails(fresh.slice(0, room)));
+        }
+        if (!cont) this.reachedEdge(side);
+        if (fresh.length || d.done) break;
+      }
+      let next = 'idle';
+      if (d.done) next = 'end';
+      else if (d.count >= this.config.maxCardsPerDirection) next = 'limit';
+      this.setState(side, next);
+    } catch (err) {
+      d.error = err;
+      this.setState(side, 'error');
+    }
+  }
+
+  // One batch of members in this direction. After wrapping there is no start
+  // key: list from the start (asc) or the end (desc).
+  fetchBatch(side) {
+    const d = this[side];
+    return this.wiki.listMembers(this.category, {
+      dir: SIDES[side],
+      cont: d.cont,
+      startHex: d.cont || d.wrapped ? null : d.startHex,
+      limit: this.config.batchSize,
+    });
+  }
+
+  // The next load in this direction wraps to the other end of the category.
+  reachedEdge(side) {
+    this[side].cont = null;
+    this[side].wrapped = true;
+  }
+
+  add(side, cards) {
+    // `ids` tracks only pre-wrap cards, so the other direction doesn't skip pages
+    // that this direction has already repeated after wrapping.
+    const wrapped = this[side].wrapped;
+    if (!wrapped) cards = cards.filter((c) => !this.ids.has(c.pageid));
+    if (!cards.length) return;
+    cards = cards.map((c) => this.withUid(c));
+    if (!wrapped) for (const c of cards) this.ids.add(c.pageid);
+    this[side].count += cards.length;
+    if (side === 'fwd') {
+      this.cards.push(...cards);
+    } else {
+      // Backward batches arrive in descending order.
+      const ordered = cards.slice().reverse();
+      this.cards.unshift(...ordered);
+      this.index += ordered.length;
+      cards = ordered;
+    }
+    this.listener({ type: 'add', side, cards });
+  }
+
+  setState(side, state) {
+    this[side].state = state;
+    if (state !== 'error') this[side].error = null;
+    this.listener({ type: 'state', side });
+  }
+
+  // Initial direction states once a new feed is seeded.
+  settle() {
+    for (const side of Object.keys(SIDES)) this[side].state = this[side].done ? 'end' : 'idle';
+  }
+
+  withUid(card) {
+    return { ...card, uid: ++this.nextUid };
+  }
+
+  // Set the initial cards: before (ascending order), the start card, after.
+  seed(before, start, after) {
+    this.cards = [...before, start, ...after].map((c) => this.withUid(c));
+    this.ids = new Set(this.cards.map((c) => c.pageid));
+    this.index = before.length;
+    this.back.count = before.length;
+    this.fwd.count = after.length;
+  }
+
+  // 5.3 First load: random category, random sort-key prefix, random card in the batch.
+  static async startRandom(wiki, config, rand = Math.random) {
+    for (const category of shuffle(config.startCategories, rand)) {
+      const feed = await Feed.startIn(wiki, config, category, rand);
+      if (feed) return feed;
+    }
+    throw new Error('None of the starting categories has any pages');
+  }
+
+  // A random start within one category; null if the category has no pages.
+  static async startIn(wiki, config, category, rand = Math.random) {
+    const limit = config.batchSize;
+    const letter = String.fromCharCode(65 + Math.floor(rand() * 26));
+    let { members, cont } = await wiki.listMembers(category, { dir: 'asc', startPrefix: letter, limit });
+    let fromStart = false;
+    if (!members.length) {
+      // Prefix past the end of the category: start from the beginning.
+      ({ members, cont } = await wiki.listMembers(category, { dir: 'asc', limit }));
+      fromStart = true;
+    }
+    if (!members.length) return null;
+    const cards = await wiki.cardDetails(members);
+    if (!cards.length) return null;
+
+    const feed = new Feed(wiki, config, category);
+    const i = Math.floor(rand() * cards.length);
+    feed.seed(cards.slice(0, i), cards[i], cards.slice(i + 1));
+    feed.fwd.cont = cont;
+    if (!cont) feed.reachedEdge('fwd');
+    feed.back.startHex = cards[0].sortkey;
+    if (fromStart) feed.reachedEdge('back');
+    feed.settle();
+    return feed;
+  }
+
+  // Right panel: open a chosen category positioned at the current card.
+  // If the card can't be located there, start the category at random instead.
+  static async openInCategory(wiki, config, card, category) {
+    const feed = await Feed.locate(wiki, config, card, category);
+    if (feed) return feed;
+    const fallback = await Feed.startIn(wiki, config, category.title);
+    if (!fallback) throw new Error(`${category.title.replace(/^Category:/, '')} has no pages`);
+    return fallback;
+  }
+
+  // 5.4 Open article P in a random one of its visible categories, positioned at P.
+  static async openAt(wiki, config, title, rand = Math.random) {
+    const found = await wiki.pageWithCategories(title);
+    if (!found) throw new Error(`No article named “${title}”`);
+    const { card, categories } = found;
+    const tried = shuffle(categories, rand).slice(0, config.maxCategoriesTried);
+    for (const category of tried) {
+      const feed = await Feed.locate(wiki, config, card, category);
+      if (feed) return feed;
+    }
+    // No visible categories, or P wasn't found in any tried: show P alone.
+    const feed = new Feed(wiki, config, tried[0]?.title ?? null);
+    feed.seed([], card, []);
+    feed.fwd.done = feed.back.done = true;
+    feed.settle();
+    feed.alone = true;
+    return feed;
+  }
+
+  static async locate(wiki, config, card, category) {
+    const limit = config.batchSize;
+    if (category.sortkey) {
+      // Sort-key jump: P's own key for this category, then neighbours in both directions.
+      const { members, cont } = await wiki.listMembers(category.title, {
+        dir: 'asc',
+        startHex: category.sortkey,
+        limit,
+      });
+      const at = members.findIndex((m) => m.pageid === card.pageid);
+      if (at !== -1) {
+        const after = await wiki.cardDetails(members.slice(at + 1));
+        const feed = new Feed(wiki, config, category.title);
+        feed.seed([], { ...card, sortkey: members[at].sortkey }, after);
+        feed.fwd.cont = cont;
+        if (!cont) feed.reachedEdge('fwd');
+        feed.back.startHex = members[at].sortkey;
+        feed.settle();
+        return feed;
+      }
+    }
+
+    // Fallback: scan from the start of the category, capped.
+    let cont = null;
+    let previous = [];
+    for (let call = 0; call < config.fallbackScanMaxCalls; call++) {
+      const res = await wiki.listMembers(category.title, { dir: 'asc', cont, limit: config.fallbackScanBatch });
+      const at = res.members.findIndex((m) => m.pageid === card.pageid);
+      if (at !== -1) {
+        const all = previous.concat(res.members);
+        const pos = previous.length + at;
+        const beforeMembers = all.slice(Math.max(0, pos - limit), pos);
+        const afterMembers = all.slice(pos + 1, pos + 1 + limit);
+        const details = await wiki.cardDetails([...beforeMembers, ...afterMembers]);
+        const beforeIds = new Set(beforeMembers.map((m) => m.pageid));
+        const feed = new Feed(wiki, config, category.title);
+        feed.seed(
+          details.filter((c) => beforeIds.has(c.pageid)),
+          { ...card, sortkey: all[pos].sortkey },
+          details.filter((c) => !beforeIds.has(c.pageid)),
+        );
+        const reachedEnd = pos + 1 + limit >= all.length && !res.cont;
+        feed.fwd.startHex = (afterMembers.at(-1) ?? all[pos]).sortkey;
+        if (reachedEnd) feed.reachedEdge('fwd');
+        const reachedStart = call === 0 && pos - limit <= 0;
+        feed.back.startHex = (beforeMembers[0] ?? all[pos]).sortkey;
+        if (reachedStart) feed.reachedEdge('back');
+        feed.settle();
+        return feed;
+      }
+      if (!res.cont) break;
+      previous = res.members;
+      cont = res.cont;
+    }
+    return null;
+  }
+}
+
+// Search results as a feed (right panel). Starts at the first result; at the
+// end of the results, wraps to the first again.
+export class SearchFeed extends Feed {
+  constructor(wiki, config, query) {
+    super(wiki, config, null);
+    this.kind = 'search';
+    this.query = query;
+  }
+
+  get label() {
+    return `Search: ${this.query}`;
+  }
+
+  fetchBatch(side) {
+    return this.wiki.searchTitles(this.query, { cont: this.fwd.cont, limit: this.config.batchSize });
+  }
+
+  static async start(wiki, config, query) {
+    const { members, cont } = await wiki.searchTitles(query, { limit: config.batchSize });
+    const cards = members.length ? await wiki.cardDetails(members) : [];
+    if (!cards.length) throw new Error(`No results for “${query}”`);
+    const feed = new SearchFeed(wiki, config, query);
+    feed.seed([], cards[0], cards.slice(1));
+    feed.fwd.cont = cont;
+    if (!cont) feed.reachedEdge('fwd');
+    // Results can't be listed from the end, so there is nothing before the first.
+    feed.back.done = true;
+    feed.settle();
+    return feed;
+  }
+}
+
+function newSide() {
+  return { cont: null, startHex: null, wrapped: false, done: false, state: 'idle', count: 0, error: null };
+}
+
+export function shuffle(items, rand = Math.random) {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}

@@ -1,0 +1,37 @@
+# Wiki Cards POC
+
+Static web app, no backend. Spec: `wiki-cards-poc-spec.md`.
+
+## Run
+ES modules need a web server (not `file://`):
+
+```
+cd ~/wiki
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000.
+
+## Use
+- Scroll (or swipe, or arrow keys / j k) to move through the category.
+- Tap a card to open the article. Close with × or Esc.
+- Tap a link in the article to open that page as a card in one of its categories.
+- Browser back returns to the previous feed.
+- Drag left (or trackpad swipe, or the ← key) to open the panel: search, and the card's other categories. Drag right, ×, or Esc to close.
+
+## Files
+- `src/config.js`: all tunable values, the starting categories, `Api-User-Agent`.
+- `src/api.js`: sequential request queue, cache params, 429 backoff.
+- `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
+- `src/feed.js`: feed model (random start, open-at-article, loading both ways).
+- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/gestures.js`, `src/app.js`: UI, right panel, gestures and back stack.
+
+## First run: browser checks (spec section 9)
+Open devtools Network and Console:
+- Requests to `en.wikipedia.org/w/api.php` succeed (CORS with `origin=*`).
+- If they fail with a CORS error on the preflight, set `sendApiUserAgent: false` in `src/config.js` and reload.
+- Response `Cache-Control` headers; reloading should serve repeats from the disk cache.
+- `[429]` or `[network]` lines in the console show rate limiting.
+- Set the real contact in `apiUserAgent` (still open).
+
+DOMPurify loads from cdnjs; if it fails, articles show an error instead of rendering unsanitized HTML.

@@ -1,0 +1,197 @@
+# Wiki Cards POC: spec
+
+Status: draft v4 (2026-12-07). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+
+## 1. Summary
+A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article in a modal; tapping an article link there opens that article as a card in a new feed. The browser calls the MediaWiki Action API directly.
+
+## 1a. Config
+All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallback scan 4 x 500, max 3 categories tried, cache 3600 s, 429 backoff, max 5 retries, image widths, 20 feeds in back stack) and `ALLOW_NONFREE_IMAGES` live in one config object, to tune after measuring 429s. Defaults accepted by the user.
+
+## 2. Scope
+
+**In scope (POC)**
+- Card with an image: image + title only. Card with no image: title + short description (fallback: first sentence). Nothing on the card is a link or interactive; the whole card is one tap target.
+- Article view: tapping a card opens the full article in a modal over the card (5.5).
+- Vertical scroll to the next or previous member page of the current category.
+- First load: random category from a hardcoded list of 10, random start page.
+- Operation "open article P in feed" (5.4), triggered by tapping an internal article link in the article view.
+- Back stack: return to the previous feed after following a link (5.6).
+
+**Out of scope (POC)**
+- Backend, proxy, OAuth, accounts.
+- Subcategories (only pages are shown).
+- Showing categories on the card.
+- Offline data, top-1M articles, pageviews ranking (see Appendix A).
+- Search.
+- Attribution (deferred; see section 8).
+
+## 3. Platform and request rules
+- Static site, any stack; all calls from the browser to `https://en.wikipedia.org/w/api.php`.
+- Every call includes `format=json&formatversion=2&origin=*`. `origin=*` gives anonymous CORS **[verify]**.
+- Identify the app with header `Api-User-Agent: WikiCardsPOC/0.1 (<contact URL or email>)`. Browsers cannot set `User-Agent`. **[verify]** that this custom header's CORS preflight passes; **[open]** contact value.
+- Caching: rely on HTTP cache headers only. Add `maxage=<s>&smaxage=<s>` (verified to exist) so responses come back cacheable. Default 3600 s **[default]**. **[verify]** the returned `Cache-Control`.
+- Requests go through one sequential queue (no parallel calls).
+- On HTTP 429 (Too Many Requests): wait for `Retry-After` (or 5 s, doubling up to 60 s **[default]**), then retry, at most 5 times **[default]**. During a wait the next card or article shows a "Wikipedia is busy, retrying…" state. After the last retry: "Wikipedia is busy, try again" with a retry button. Log every 429 to the console with its timestamp.
+- Anonymous limits are uncertain ("hundreds per hour" to 200/min). Design for the low end. Section 6 gives the request budget per card.
+
+## 4. Data per card
+
+| Field | Source | Notes |
+|---|---|---|
+| Title | `title` | |
+| Short description | `prop=description` | Verified: e.g. "German-born theoretical physicist (1879–1955)", `descriptionsource: local`. |
+| Fallback summary | `prop=extracts&exintro=1&exsentences=1&explaintext=1` | Only for cards with no image and no description. `exlimit` max 20 (verified). |
+| Lead image | `prop=pageimages&piprop=thumbnail\|name&pithumbsize=<W>&pilicense=any` | Includes non-free images (user decision). Use returned URL as-is: host was `thumb.wikimedia.org` with `utm_*` params, not `upload.wikimedia.org`. |
+
+Categories are not shown on the card. They are fetched only when opening an article from a link (call B, 5.4).
+
+Image fit: the image fills the card (CSS `object-fit: cover`). W is chosen once at startup: the smallest standard width at or above card width x devicePixelRatio, from 500, 960, 1280; capped at 960 **[default]** to limit data. Width 500 verified to return exactly 500; **[verify]** 960 and 1280.
+
+Card layout:
+- With image: image fills the card, title over it. No description shown.
+- No image: title and description (or fallback first sentence) fill the card. If neither exists, title only.
+
+## 5. Behaviour
+
+### 5.1 Calls
+**A. Card batch (members of category C, in one direction)**
+```
+action=query&generator=categorymembers&gcmtitle=Category:C
+&gcmnamespace=0&gcmtype=page&gcmlimit=20
+&gcmdir=asc|desc  [&gcmstarthexsortkey=K | &gcmstartsortkeyprefix=S]
+&prop=pageimages|description&pithumbsize=500&piprop=thumbnail|name&pilicense=any
+```
+- `gcmnamespace=0` keeps out Portal:, Template:, Draft: etc. (`cmtype=page` alone does not).
+- Do not add `prop=categories` here: its continuation spans the whole batch.
+- Generator results are not returned in member order. Re-sort each batch by its member order **[verify]** (option: run `list=categorymembers` with `cmprop=ids|title|sortkey` first, then fetch props by pageids).
+
+**B. Categories and sort keys (one page; only for 5.4)**
+`titles=P&redirects=1&prop=categories&clshow=!hidden&clprop=sortkey&cllimit=max`
+
+**C. Fallback extracts**: only for pages in a batch with no image and no description, up to 20 titles per call.
+
+### 5.2 Feed model
+- The feed is an ordered list of loaded cards around the current card, for one category.
+- Next: call A with `dir=asc` starting at the last loaded card's sort key. Previous: call A with `dir=desc` from the first loaded card's key, then reverse that batch.
+- The start key may be inclusive **[verify]**: dedupe by pageid.
+- Prefetch when the user is within 5 cards of either edge **[default]**.
+- Load at most 500 cards in each direction from the start card **[default]**. Past that, show "end of feed".
+- End of category in a direction: wrap around to the other end and keep loading (the same page can then appear again). This includes a one-page category, which repeats its one card.
+
+### 5.3 First load
+1. Pick a random category from the list in section 7.
+2. Pick a random prefix S: one letter A–Z **[default]**.
+3. Call A with `gcmstartsortkeyprefix=S&gcmdir=asc`. If the result is empty (prefix past the end), call again with no start, from the beginning.
+4. Pick a random card from that batch as the current card. Cards before it in the batch are its previous cards; then load more in both directions as in 5.2.
+
+### 5.4 Open article P in feed (from a link in the article view)
+1. Call B for P. Resolve redirects; P becomes the target title.
+2. Pick a random category C from P's visible categories (any size).
+3. Take P's sort key K for C from call B's `sortkey`. It is per category: pages can override it per category, so never reuse another category's key.
+4. Load neighbours: call A with `gcmstarthexsortkey=K`, once `asc` and once `desc`. Remove P from both results.
+5. Ties: several pages can share K. Order ties by pageid. **[verify]** whether a hand-built `gcmcontinue=page|K|<pageid>` gives an exact position.
+6. Fallback if K is missing or P is not found: scan C from the start in batches of 500 (`list=categorymembers`), at most 4 calls (2,000 members) **[default]**. If still not found, pick another of P's categories at random. Try at most 3 categories in total **[default]**, then show P alone.
+7. P has no visible categories: show P alone with no scroll.
+
+### 5.5 Article view (modal)
+- Tap anywhere on a card: open a modal that covers the card and shows the full article.
+- **D. Article HTML**: `action=parse&page=P&redirects=1&prop=text|displaytitle&disableeditsection=1&disabletoc=1` (plus the standard params and `maxage`). One call per article. Response size can be large, tens to hundreds of KB **[my inference]**. **[verify]** CORS and the link format in the output.
+- Render the returned HTML in the modal after sanitizing it (e.g. DOMPurify). Add minimal local CSS (images, tables, infobox width). No Wikipedia scripts.
+- Show a loading state while D runs; on error, show the message and a retry button inside the modal.
+- Dismiss: close button and Esc key **[default]**; returns to the same card, feed unchanged.
+- Link clicks are intercepted:
+  - Internal article link (`href="/wiki/Title"`, no namespace prefix, not a red link with class `new`): close the modal and run 5.4 for that title. This starts a new feed in a random category of that page.
+  - Same-page anchor (`#...`, e.g. footnotes): scroll within the modal.
+  - Red links, other namespaces (File:, Category:, Help:, etc.) and external links: do nothing. Style them as plain text.
+
+### 5.6 Back stack
+- Following a link pushes the current feed (category, loaded cards, current card) onto a stack and adds a browser history entry (`history.pushState`).
+- Browser back (or an in-app back control) restores the previous feed at the card the user left, from memory. No new calls.
+- Browser back while the article modal is open closes the modal (the modal also gets a history entry) **[default]**.
+- Keep at most 20 feeds in the stack; drop the oldest beyond that **[default]**.
+
+## 6. Request budget (per user)
+- First load: about 1–2 calls. Each new batch of 20 cards: 1 call, plus 1 for the extract fallback if needed. No per-card calls.
+- About 1–2 calls per 20 cards, so scrolling alone stays far under 200/hour **[my inference]**.
+- Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
+- Reading articles and following links, not scrolling, is now the main use of the limit.
+
+## 7. Starting categories
+Accepted as proposed. Check each during the browser checks (section 9); swap any that are missing or mostly non-articles.
+1. Category:Nobel laureates in Physics
+2. Category:French Impressionist painters
+3. Category:Volcanoes of Japan
+4. Category:Capitals in Europe
+5. Category:Chemical elements
+6. Category:Programming languages
+7. Category:Jazz standards
+8. Category:Cocktails
+9. Category:Board games
+10. Category:Dinosaur genera
+
+## 8. Licensing and attribution
+Decision: **deferred**. No attribution in the POC. It is required before any public release.
+- Text (descriptions, extracts) is CC BY-SA 4.0: needs credit and a link to the article.
+- Images: `pilicense=any` includes non-free (fair-use) files. Wikipedia's fair-use claim likely does not cover this app **[my inference, not legal advice]**. Keep a single config flag `ALLOW_NONFREE_IMAGES` (default true) to switch to `pilicense=free`.
+- Image credit (author, licence) needs `prop=imageinfo&iiprop=extmetadata` on the File: page. This adds calls.
+
+## 9. Verification checklist
+Verified (2026-12-07, API paraminfo and sample query):
+- [x] `prop=description` exists; returns description + source.
+- [x] `clprop=sortkey` returns hex `sortkey` and `sortkeyprefix` per category.
+- [x] `categorymembers` has `cmstarthexsortkey`, `cmstartsortkeyprefix`, `cmdir` asc/desc, `cmlimit` max 500.
+- [x] `exlimit` max 20; `exsentences` 1–10.
+- [x] `pilimit` max 50; `pilicense` any|free (default free).
+- [x] `maxage`, `smaxage`, `origin` parameters exist.
+- [x] `pithumbsize=500` returns a 500 px thumbnail on `thumb.wikimedia.org`.
+
+To verify **in a browser** (devtools, from the app's real origin):
+- [ ] CORS response headers with `origin=*`.
+- [ ] `Api-User-Agent` header: preflight passes.
+- [ ] `Cache-Control` returned with `maxage`/`smaxage`; repeat call served from the browser cache.
+- [ ] Shape and ordering of the call A response (generator + props).
+- [ ] Is `cmstarthexsortkey` inclusive; tie handling; hand-built continue.
+- [ ] Non-standard thumbnail widths rejected (only matters if 500 changes).
+- [ ] Real anonymous rate limit: count calls until the first 429; note `Retry-After`.
+- [ ] Section 7 categories exist and are mostly namespace-0 pages.
+- [ ] `action=parse` with `origin=*`: CORS, response size, internal links are `/wiki/Title` and red links have class `new`.
+
+## 10. POC done when
+- A cold load shows a card from a random starting category in under 3 s on broadband **[default]**.
+- Scrolling 50 cards in both directions works with no duplicates or gaps (compare against `list=categorymembers` order).
+- "Open article P" positions P correctly for 3 test articles, including one with a per-category sort key and one redirect.
+- Tap a card: the article opens in a modal; dismiss returns to the same card; an internal link opens that page as a card with working scroll both ways; back returns to the previous feed at the same card.
+- No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
+
+## 11. Future ideas (not in POC; noted 2026-12-07)
+Ideas to come back to. Not specified yet; notes on what each would reuse.
+
+**Swipe left: back**
+- Swipe left returns to the category and card that led to the current feed.
+- Same action as the back stack (5.6) and browser back; this only adds a gesture.
+- Animation: smooth, TikTok style, horizontal: the previous feed slides in from the left as the current one slides out, following the finger, with a snap to complete or cancel.
+- To decide: what swipe left does on the first feed (nothing, or a hint).
+
+**Swipe right: side panel**
+- Swipe right opens a panel over the current card with:
+  - A search tool. Results show as a card feed (decided), same cards as a category feed.
+  - All of the current card's other visible categories.
+- Panel opens with the same smooth horizontal slide, from the right.
+- Categories list: reuses call B (5.1) for the current card. Tapping a category opens that category's feed of page cards, positioned at the current card (confirmed). This reuses the locate step of 5.4 with the chosen category instead of a random one, and pushes onto the back stack like a followed link.
+- Search results feed: cards in search-result order, scrolled vertically like a category feed; pushes onto the back stack. To decide: wrap at the end of results, and how many results to load.
+- Search: likely the Action API's search (`list=search` or `generator=prefixsearch`) **[verify]**; counts against the same rate limit.
+- To decide: whether tapping a category shows a page count first, and how the panel closes (swipe back, tap outside).
+
+**Gesture notes**
+- Horizontal swipes must not conflict with vertical scrolling, or with the article modal (which has its own scrolling and wide tables).
+- Desktop needs equivalents (e.g. arrow keys left/right, or buttons).
+
+## Appendix A: later (not POC)
+Kept from the original brief for the offline / top-1M phase; unverified:
+- Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.
+- Dumps (`dumps.wikimedia.org/enwiki/latest/`), approx compressed: categorylinks 2.4 GiB, page 2.2 GiB, page_props 429 MiB, category 33 MiB. `categorylinks` now references `linktarget` (`cl_target_id`); size unknown.
+- `page_props`: `wikibase-shortdesc`; use `page_image` (not `page_image_free`), matching the any-licence decision. Filenames are not URLs.
+- Offline has no SQL source for the first-sentence fallback: **[open]** for that phase.
+- Do not use the image dump (licensing, size). Kiwix ZIM bundles are packaged pages, not data tables.
+- Avoid `api.wikimedia.org` routes (being deprecated from H2 2026).
