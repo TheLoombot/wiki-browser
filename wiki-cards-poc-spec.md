@@ -209,6 +209,13 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 - Following a link behaves as today: the sheet closes and the new feed opens.
 - Horizontal gestures stay disabled while the sheet is open.
 
+## 13. TODO: review all keyboard commands (noted 2026-12-08)
+Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
+- Feed: ↓ or `j` next card, ↑ or `k` previous card; ← opens the panel; → goes back to the previous feed. Enter or Space on a focused card opens the article.
+- Article: Esc closes it.
+- Panel: Esc or → closes it (→ is ignored while typing in the search box).
+- Open questions for the review: the ← and → meanings will change with forward navigation (12); a key to open the panel; whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
+
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
 - Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.
