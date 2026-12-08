@@ -101,11 +101,11 @@ action=query&pageids=1|2|3&prop=pageimages|description
 7. P has no visible categories, or was not found in the categories tried: show P alone. Scrolling either way repeats its card, like a one-page category (the same wrap-around rule as 5.2).
 
 ### 5.5 Article view (modal)
-- Tap anywhere on a card: open a modal that covers the card and shows the full article.
+- Tap anywhere on a card: open the full article as a sheet over the card (see section 12: a bottom sheet, card strip visible above it).
 - **D. Article HTML**: `action=parse&page=P&redirects=1&prop=text|displaytitle&disableeditsection=1&disabletoc=1` (plus the standard params and `maxage`). One call per article. Response size is large for big articles (914 KB of HTML for "Albert Einstein", before compression), so expect a visible loading state on slow connections. CORS and the link format are verified.
 - Render the returned HTML in the modal after sanitizing it (e.g. DOMPurify). Add minimal local CSS (images, tables, infobox width). No Wikipedia scripts.
 - Show a loading state while D runs; on error, show the message and a retry button inside the modal.
-- Dismiss: close button and Esc key **[default]**; returns to the same card, feed unchanged.
+- Dismiss: ×, Esc, tap the card strip above the sheet, or drag the sheet down (touch); returns to the same card, feed unchanged.
 - Link clicks are intercepted:
   - Internal article link (`href="/wiki/Title"`, no namespace prefix, not a red link with class `new`): close the modal and run 5.4 for that title. This starts a new feed in a random category of that page.
   - Same-page anchor (`#...`, e.g. footnotes): scroll within the modal.
@@ -202,7 +202,7 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 - The panel drops down from the label as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents unchanged (search, the card's other categories with counts).
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
 
-**Article opens as a sheet above the card**
+**Article opens as a sheet above the card** (built 2026-12-08)
 - A bottom sheet with rounded top corners covers most of the screen. A strip of the card (about 8% of the height, i.e. the top of its image) stays visible above it under a light scrim. No scaling, parallax or dimming of the card beyond the scrim.
 - Width matches the card column, also on wide desktop windows.
 - Close: tap the strip, drag the sheet down, ×, Esc or browser back. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.

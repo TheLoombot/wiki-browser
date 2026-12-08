@@ -1,19 +1,33 @@
-// Full-article modal over the feed (spec section 5.5).
+// Full-article sheet over the feed (spec sections 5.5, 12): a bottom sheet the width
+// of the card column, with a strip of the card still visible above it.
 import { articleHtml } from './wiki.js';
 import { classifyLink } from './links.js';
+import { attachSheetDrag } from './sheet-drag.js';
 
 const WIKI_BASE = 'https://en.wikipedia.org/wiki/';
+const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
 
 export class ArticleView {
-  // onFollow(title): an internal article link was tapped. onRequestClose(): close button or Esc.
+  // onFollow(title): an internal article link was tapped. onRequestClose(): close button,
+  // tap on the card strip, or a drag down.
   constructor(root, { onFollow, onRequestClose }) {
     this.onFollow = onFollow;
+    this.onRequestClose = onRequestClose;
     this.openTitle = null;
     this.token = 0;
+    this.hideTimer = null;
+
+    this.layer = document.createElement('div');
+    this.layer.className = 'sheet-layer';
+    this.layer.hidden = true;
+
+    // Tapping the strip of the card above the sheet closes it.
+    this.scrim = document.createElement('div');
+    this.scrim.className = 'sheet-scrim';
+    this.scrim.addEventListener('click', onRequestClose);
 
     this.el = document.createElement('div');
     this.el.className = 'article';
-    this.el.hidden = true;
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-modal', 'true');
 
@@ -32,24 +46,59 @@ export class ArticleView {
     this.body.addEventListener('click', (e) => this.onClick(e));
 
     this.el.append(header, this.body);
-    root.append(this.el);
+    this.layer.append(this.scrim, this.el);
+    root.append(this.layer);
     this.closeButton = close;
+
+    attachSheetDrag(this.el, {
+      dir: 1,
+      handle: 'header',
+      canDragBody: () => this.el.scrollTop <= 0,
+      onMove: (distance) => {
+        this.layer.classList.add('dragging');
+        this.el.style.transform = `translateY(${distance}px)`;
+        this.scrim.style.opacity = String(Math.max(0, 1 - distance / (this.el.clientHeight || 1)));
+      },
+      onRelease: (commit) => {
+        this.layer.classList.remove('dragging');
+        if (commit) {
+          // Finish the slide from where the finger left it; close() then tidies up.
+          this.el.style.transform = 'translateY(100%)';
+          this.scrim.style.opacity = '0';
+          this.onRequestClose();
+        } else {
+          this.clearDrag();
+        }
+      },
+    });
   }
 
   get isOpen() {
-    return !this.el.hidden;
+    return this.layer.classList.contains('open');
+  }
+
+  clearDrag() {
+    this.el.style.transform = '';
+    this.scrim.style.opacity = '';
   }
 
   async open(title) {
     if (this.isOpen && this.openTitle === title) return;
     const token = ++this.token;
     this.openTitle = title;
-    this.el.hidden = false;
+    clearTimeout(this.hideTimer);
     document.body.classList.add('modal-open');
     this.heading.textContent = title;
     this.body.replaceChildren(message('Loading…'));
     this.el.scrollTop = 0;
-    this.closeButton.focus();
+
+    if (!this.isOpen) {
+      this.clearDrag();
+      this.layer.hidden = false;
+      void this.layer.offsetWidth; // start the slide from the closed position
+      this.layer.classList.add('open');
+    }
+    this.closeButton.focus({ preventScroll: true });
 
     try {
       const data = await articleHtml(title);
@@ -70,11 +119,17 @@ export class ArticleView {
   }
 
   close() {
+    if (!this.isOpen) return;
     this.token++;
     this.openTitle = null;
-    this.el.hidden = true;
-    this.body.replaceChildren();
+    this.layer.classList.remove('open');
     document.body.classList.remove('modal-open');
+    // Keep the content while the sheet slides away.
+    this.hideTimer = setTimeout(() => {
+      this.layer.hidden = true;
+      this.body.replaceChildren();
+      this.clearDrag();
+    }, SLIDE_MS + 30);
   }
 
   render({ title, displaytitle, html }) {

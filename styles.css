@@ -14,6 +14,10 @@
   --panel-muted: #9aa0a6;
   --panel-line: #2b2f33;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Width of the card column; the article sheet matches it. */
+  --col: min(100vw, calc(100dvh * 0.6));
+  /* How much of the card shows above the article sheet. */
+  --sheet-top: max(56px, 8dvh);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,7 +49,7 @@ body.modal-open { overflow: hidden; }
   --panel: 0;
   position: relative;
   height: 100dvh;
-  width: min(100vw, calc(100dvh * 0.6));
+  width: var(--col);
   margin: 0 auto;
   overflow: hidden;
 }
@@ -277,17 +281,40 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.06); }
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
-/* Article modal */
-.article {
+/* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
+.sheet-layer {
   position: fixed;
   inset: 0;
   z-index: 10;
+}
+.sheet-layer[hidden] { display: none; }
+
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 320ms var(--ease);
+}
+.sheet-layer.open .sheet-scrim { opacity: 1; }
+
+.article {
+  position: absolute;
+  top: var(--sheet-top);
+  bottom: 0;
+  left: calc(50% - var(--col) / 2);
+  width: var(--col);
   overflow-y: auto;
   overscroll-behavior: contain;
+  border-radius: 16px 16px 0 0;
   background: var(--article-bg);
   color: var(--article-fg);
+  transform: translateY(100%);
+  transition: transform 320ms var(--ease);
 }
-.article[hidden] { display: none; }
+.sheet-layer.open .article { transform: translateY(0); }
+.sheet-layer.dragging .article,
+.sheet-layer.dragging .sheet-scrim { transition: none; }
 
 .article header {
   position: sticky;
@@ -296,9 +323,23 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  padding: 22px 16px 12px;
   background: var(--article-bg);
   border-bottom: 1px solid var(--article-border);
+  touch-action: none; /* a drag on the header moves the sheet */
+}
+/* Handle: hints that the sheet can be pulled down. */
+.article header::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--article-muted);
+  opacity: 0.4;
 }
 .article h1 {
   flex: 1;
@@ -362,3 +403,7 @@ button {
 .article-body .metadata { display: none; }
 .article-body sup { line-height: 0; }
 .article-body ol.references { font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-scrim, .article, .feed-wrap, .panel { transition-duration: 1ms; }
+}
