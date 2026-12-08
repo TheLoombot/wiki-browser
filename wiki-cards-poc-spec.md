@@ -173,7 +173,12 @@ Ideas to come back to. Not specified yet; notes on what each would reuse.
 - Animation: smooth, TikTok style, horizontal: the previous feed slides in from the left as the current one slides out, following the finger, with a snap to complete or cancel.
 - To decide: what swipe left does on the first feed (nothing, or a hint).
 
-**Swipe right: side panel**
+**Swipe right: side panel** (built 2026-12-07; choices made in the build, to confirm)
+- Direction: the panel comes in from the right edge and follows the finger dragging left (TikTok style). Trackpad two-finger swipe and the ← key also open it; drag right, ×, Esc or browser back close it. The panel has its own history entry.
+- Category list shows each category's page count (one `prop=categoryinfo` call). The current feed's category is left out.
+- If the card can't be located in the chosen category (beyond the scan cap), that category opens at a random position instead.
+- Search: `list=search`, namespace 0, 20 results per batch; the feed starts at the first result and wraps to the first after the last. Nothing before the first result ("Start of results").
+
 - Swipe right opens a panel over the current card with:
   - A search tool. Results show as a card feed (decided), same cards as a category feed.
   - All of the current card's other visible categories.
