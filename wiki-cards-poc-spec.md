@@ -171,11 +171,13 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
 
 ## 11. Explore panel and swipe back (built 2026-12-08)
-**Swipe back (drag right)**
+**Swipe back and forward (drag right / left)**
 - Horizontal drags behave like swiping between cards vertically: the screens sit side by side and move together, 1:1 with the finger, with no parallax, shadow or dimming. They snap on release (a quick flick, or past halfway, commits).
+- The feeds form a strip: dragging left goes forward to a feed you backed out of (same as browser forward). Those feeds are kept in memory until a new history entry is pushed (opening an article or the panel, or following a link), which discards them, as the browser's forward history is. With no next feed, a left drag nudges the content up to 24 px and it springs back.
+- Equivalents: ← key forward, → key back.
 - With no overlay open, dragging right moves the current feed off to the right and the previous feed in from the left. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
 - On the first feed (nothing to go back to): nothing happens.
-- Equivalents: two-finger trackpad swipe, → key. The trackpad swipe follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
+- The trackpad swipe (two fingers) follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
 
 **Explore panel (tap the category label)**
 - The category label at the top left is a button with a chevron (also on search feeds and lone-article feeds). Tapping it, or pressing `/` (which also focuses the search box), opens the panel.
@@ -190,7 +192,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 ## 12. Future: forward navigation, label-opened panel, article sheet (discussed 2026-12-08, not built)
 
-**Forward navigation replaces the swipe-to-open panel**
+**Forward navigation replaces the swipe-to-open panel** (built 2026-12-08)
 - The feeds form a horizontal strip: older feed, current feed, feeds you backed out of. Dragging right goes back (as now); dragging left goes forward when there is a feed to go forward to. Same side-by-side, 1:1 movement as swipe back; trackpad swipes work the same.
 - Forward already exists in browser history: backing out keeps the feeds in memory until a new link is followed, which discards them (as browser forward does). The gesture mirrors swipe back and uses that history.
 - With nothing to go forward to: a small rubber-band (the content nudges left a few pixels and springs back).
@@ -210,10 +212,10 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08)
 Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
-- Feed: ↓ or `j` next card, ↑ or `k` previous card; `/` opens the panel with the search box focused; → goes back to the previous feed. Enter or Space on a focused card opens the article.
+- Feed: ↓ or `j` next card, ↑ or `k` previous card; `/` opens the panel with the search box focused; → goes back to the previous feed and ← goes forward. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
 - Panel: Esc closes it.
-- Open questions for the review: ← will become forward (12); whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
+- Open questions for the review: whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
 
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:

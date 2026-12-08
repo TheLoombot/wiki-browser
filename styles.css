@@ -65,11 +65,15 @@ body.modal-open { overflow: hidden; }
 #stage.dragging .panel,
 #stage.dragging .panel-scrim { transition: none; }
 
-/* Swipe back (--back: 0 to 1): the previous feed sits just off the left edge and
-   both feeds move right together, 1:1 with the finger. */
-#stage { --back: 0; }
+/* Swipe back (--back: 0 to 1): the previous feed sits just off the left edge and both
+   feeds move right together, 1:1 with the finger. Swipe forward (--fwd) mirrors it from
+   the right. With no next feed, a left drag only nudges the feed (--nudge, in px). */
+#stage { --back: 0; --fwd: 0; --nudge: 0; }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
+.feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
+.feed-wrap.fwd-in { transform: translateX(calc((1 - var(--fwd)) * 100%)); }
+.feed-wrap.nudge { transform: translateX(calc(var(--nudge) * -1px)); }
 
 .feed {
   position: relative;

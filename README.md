@@ -20,7 +20,7 @@ Open http://localhost:8000.
 - Tap a link in the article to open that page as a card in one of its categories.
 - Browser back returns to the previous feed.
 - Tap the category label (top left), or press `/`, to open the explore panel: search, and the card's other categories. Close it with ×, Esc, a tap on the card below, or a drag up.
-- Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed.
+- Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed; drag left (or ←) to go forward again. Forward only works after going back.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.

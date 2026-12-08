@@ -36,52 +36,79 @@ const panel = new PanelView(stage, {
   onRequestClose: () => history.back(),
 });
 
-// Swipe back: the previous feed slides in from the left under the current one.
-// While dragging, the feeds are positioned by CSS from --back (0 to 1).
-const BACK_MS = 320;
-let backPreview = null;
+// Swipe back and forward: the feeds form a strip. The neighbouring feed sits just off one
+// edge and both move together while dragging, positioned by CSS from --back or --fwd
+// (0 to 1). Forward is only possible to feeds we backed out of; they are kept in memory,
+// mirroring the browser's forward history.
+const SLIDE_MS = 320;
+let preview = null; // { view, timer }: the neighbour shown during a slide
 
-const backGesture = {
-  can: () => depth > 0 && !article.isOpen && !panel.isOpen && Boolean(views[depth - 1]?.feed),
-  start() {
-    backPreview = views[depth - 1];
-    backPreview.show();
-    backPreview.root.classList.add('back-in');
-    views[depth].root.classList.add('back-out');
-  },
-  setProgress(progress, dragging) {
-    stage.classList.toggle('dragging', dragging);
-    stage.style.setProperty('--back', String(Math.min(1, Math.max(0, progress))));
-  },
-  // Finish the slide, then let browser history do the real switch (popstate).
-  commit() {
-    this.setProgress(1, false);
-    setTimeout(() => history.back(), BACK_MS);
-  },
-  cancel() {
-    this.setProgress(0, false);
-    const preview = backPreview;
-    setTimeout(() => {
-      if (backPreview === preview) {
-        preview.hide();
-        resetBackDrag();
-      }
-    }, BACK_MS);
-  },
-};
+function makeSlide(dir) {
+  const target = () => views[dir === 'back' ? depth - 1 : depth + 1];
+  const [incoming, outgoing] = dir === 'back' ? ['back-in', 'back-out'] : ['fwd-in', 'fwd-out'];
+  const property = dir === 'back' ? '--back' : '--fwd';
+  return {
+    can: () => !article.isOpen && !panel.isOpen && Boolean(target()?.feed),
+    start() {
+      preview = target();
+      preview.show();
+      preview.root.classList.add(incoming);
+      views[depth].root.classList.add(outgoing);
+    },
+    setProgress(progress, dragging) {
+      stage.classList.toggle('dragging', dragging);
+      stage.style.setProperty(property, String(Math.min(1, Math.max(0, progress))));
+    },
+    // Finish the slide, then let browser history do the real switch (popstate).
+    commit() {
+      this.setProgress(1, false);
+      setTimeout(() => (dir === 'back' ? history.back() : history.forward()), SLIDE_MS);
+    },
+    cancel() {
+      this.setProgress(0, false);
+      const view = preview;
+      setTimeout(() => {
+        if (preview === view) {
+          view.hide();
+          resetSlide();
+        }
+      }, SLIDE_MS);
+    },
+  };
+}
 
-function resetBackDrag() {
-  backPreview = null;
-  for (const view of views) view?.root.classList.remove('back-in', 'back-out');
-  // No animation while snapping the variable back.
+const backGesture = makeSlide('back');
+const forwardGesture = makeSlide('forward');
+
+function resetSlide() {
+  preview = null;
+  for (const view of views) view?.root.classList.remove('back-in', 'back-out', 'fwd-in', 'fwd-out');
+  // No animation while snapping the variables back.
   stage.classList.add('dragging');
   stage.style.setProperty('--back', '0');
+  stage.style.setProperty('--fwd', '0');
   requestAnimationFrame(() => stage.classList.remove('dragging'));
 }
+
+// A left drag with no next feed: the content nudges a few pixels, then springs back.
+const nudgeGesture = {
+  setPx(px, dragging) {
+    stage.classList.toggle('dragging', dragging);
+    views[depth]?.root.classList.add('nudge');
+    stage.style.setProperty('--nudge', String(px));
+  },
+  release() {
+    const view = views[depth];
+    this.setPx(0, false);
+    setTimeout(() => view?.root.classList.remove('nudge'), SLIDE_MS);
+  },
+};
 
 attachGestures(stage, {
   blocked: () => article.isOpen || panel.isOpen,
   back: backGesture,
+  forward: forwardGesture,
+  nudge: nudgeGesture,
 });
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
@@ -90,13 +117,22 @@ function makeView(load) {
   return new FeedView(stage, { load, onOpen: openArticle, onLabel: openPanel });
 }
 
+// Pushing a history entry discards the browser's forward history, so the feeds we
+// could have gone forward to are dropped with it.
+function dropForwardViews() {
+  for (let d = depth + 1; d < views.length; d++) views[d]?.destroy();
+  views.length = depth + 1;
+}
+
 function openArticle(title) {
+  dropForwardViews();
   article.open(title);
   history.pushState({ depth, modal: title, panel: false }, '');
 }
 
 function openPanel() {
   if (panel.isOpen || article.isOpen || !views[depth]?.feed?.current) return;
+  dropForwardViews();
   panel.show();
   history.pushState({ depth, modal: null, panel: true }, '');
 }
@@ -107,8 +143,7 @@ function openFeed(load) {
   article.close();
   panel.hide();
   views[depth]?.hide();
-  for (let d = depth + 1; d < views.length; d++) views[d]?.destroy();
-  views.length = depth + 1;
+  dropForwardViews();
   depth += 1;
   history.replaceState({ depth, modal: null, panel: false }, '');
   views[depth] = makeView(load);
@@ -129,7 +164,7 @@ window.addEventListener('popstate', (e) => {
     // A feed dropped from the stack (or lost on reload) is replaced by a fresh random one.
     if (!views[depth]) views[depth] = makeView(randomFeed);
     views[depth].show();
-    resetBackDrag();
+    resetSlide();
   }
   if (state.modal) article.open(state.modal);
   else article.close();
@@ -159,6 +194,9 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowRight' && backGesture.can()) {
     e.preventDefault();
     history.back();
+  } else if (e.key === 'ArrowLeft' && forwardGesture.can()) {
+    e.preventDefault();
+    history.forward();
   }
 });
 
