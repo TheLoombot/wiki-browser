@@ -189,6 +189,26 @@ Horizontal gestures, in addition to vertical scrolling. They behave like swiping
 - Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. The article modal is outside the gesture area.
 - A drag that ends over a card does not also open the article.
 
+## 12. Future: forward navigation, label-opened panel, article sheet (discussed 2026-12-08, not built)
+
+**Forward navigation replaces the swipe-to-open panel**
+- The feeds form a horizontal strip: older feed, current feed, feeds you backed out of. Dragging right goes back (as now); dragging left goes forward when there is a feed to go forward to. Same side-by-side, 1:1 movement as swipe back; trackpad swipes work the same.
+- Forward already exists in browser history: backing out keeps the feeds in memory until a new link is followed, which discards them (as browser forward does). The gesture mirrors swipe back and uses that history.
+- With nothing to go forward to: a small rubber-band (the content nudges left a few pixels and springs back).
+- Keyboard: ← becomes forward; a new key opens the panel (suggested: `/` for search).
+
+**Panel opens from the category label**
+- The label at the top left becomes a tappable button (with a chevron). It stays tappable on search feeds and lone-article feeds, since search lives in the panel.
+- The panel drops down from the label as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents unchanged (search, the card's other categories with counts).
+- The panel's drag-left-to-open gesture and its slide-in from the right are removed.
+
+**Article opens as a sheet above the card**
+- A bottom sheet with rounded top corners covers most of the screen. A strip of the card (about 8% of the height, i.e. the top of its image) stays visible above it under a light scrim. No scaling, parallax or dimming of the card beyond the scrim.
+- Width matches the card column, also on wide desktop windows.
+- Close: tap the strip, drag the sheet down, ×, Esc or browser back. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.
+- Following a link behaves as today: the sheet closes and the new feed opens.
+- Horizontal gestures stay disabled while the sheet is open.
+
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
 - Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.
