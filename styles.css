@@ -50,28 +50,23 @@ body.modal-open { overflow: hidden; }
   overflow: hidden;
 }
 
-/* The feed slides partly left as the panel comes in from the right (--panel: 0 to 1). */
+/* Screens sit side by side, like the cards do vertically: the feed moves left exactly
+   as far as the panel moves in from the right (--panel: 0 to 1). No parallax. */
 .feed-wrap {
   position: absolute;
   inset: 0;
-  transform: translateX(calc(var(--panel) * -30%));
+  transform: translateX(calc(var(--panel) * -100%));
   transition: transform 320ms var(--ease);
 }
 .feed-wrap[hidden] { display: none; }
 #stage.dragging .feed-wrap,
 #stage.dragging .panel { transition: none; }
 
-/* Swipe back (--back: 0 to 1): the current feed slides off to the right,
-   revealing the previous one, which drifts in from slightly left. */
+/* Swipe back (--back: 0 to 1): the previous feed sits just off the left edge and
+   both feeds move right together, 1:1 with the finger. */
 #stage { --back: 0; }
-.feed-wrap.back-out {
-  z-index: 3;
-  transform: translateX(calc(var(--back) * 100%));
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.4);
-}
-.feed-wrap.back-in {
-  transform: translateX(calc((1 - var(--back)) * -30%));
-}
+.feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
+.feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 
 .feed {
   position: relative;
@@ -217,7 +212,6 @@ button {
   transform: translateX(calc((1 - var(--panel)) * 100%));
   transition: transform 320ms var(--ease);
   touch-action: pan-y;
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.4);
 }
 .panel header {
   display: flex;

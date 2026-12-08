@@ -153,7 +153,7 @@ Verified (2026-12-07, API paraminfo and sample query):
 - [x] `pithumbsize=500` returns a 500 px thumbnail on `thumb.wikimedia.org`.
 
 To verify **in a browser**: open `checks.html` on the running app (it runs most of these and has a rate-limit probe), or use devtools:
-- [x] CORS with `origin=*` works from `http://localhost:8000` (checked 2026-12-08). Not yet re-checked from the GitHub Pages origin.
+- [x] CORS with `origin=*` works from `http://localhost:8000` (checked 2026-12-08). Also checked from the GitHub Pages origin (`https://theloombot.github.io`): all results identical.
 - [x] `Api-User-Agent` header: preflight passes (HTTP 200). The no-backend design works.
 - [x] `Cache-Control: s-maxage=3600, max-age=3600, public` is returned with `maxage`/`smaxage`; a repeat call took 4 ms with transfer size 0 (browser cache hit).
 - [ ] Shape and ordering of the call A response (generator + props).
@@ -171,15 +171,15 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
 
 ## 11. Right panel and swipe back (built 2026-12-08)
-Horizontal gestures, in addition to vertical scrolling. Content follows the finger and snaps on release (a quick flick, or past halfway, commits).
+Horizontal gestures, in addition to vertical scrolling. They behave like swiping between cards vertically: the screens sit side by side and move together, 1:1 with the finger, with no parallax, shadow or dimming. They snap on release (a quick flick, or past halfway, commits).
 
 **Swipe back (drag right)**
-- With the panel closed, dragging right slides the current feed off to the right and the previous feed in from the left. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
+- With the panel closed, dragging right moves the current feed off to the right and the previous feed in from the left, side by side. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
 - On the first feed (nothing to go back to): nothing happens.
 - Equivalents: trackpad two-finger swipe right, → key.
 
 **Right panel (drag left)**
-- Dragging left pulls the panel in from the right edge over the current card; the feed drifts left underneath. Dragging right, ×, Esc, the → key or browser back close it. Trackpad two-finger swipe left and the ← key open it. The panel has its own history entry.
+- Dragging left pulls the panel in from the right edge, with the feed moving left alongside it. Dragging right, ×, Esc, the → key or browser back close it. Trackpad two-finger swipe left and the ← key open it. The panel has its own history entry.
 - Contents: a search box, and the current card's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts).
 - Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. Pushes onto the back stack like a followed link.
 - Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (pushes onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.
