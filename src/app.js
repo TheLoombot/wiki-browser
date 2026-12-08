@@ -124,6 +124,35 @@ function dropForwardViews() {
   views.length = depth + 1;
 }
 
+// Entering a new feed scrolls the strip sideways: the old feed slides off to the left
+// while the new one comes in from the right (the same layout as a forward swipe).
+let enterTimer = null;
+let enterPrevious = null; // the feed sliding out, hidden once the slide ends
+
+function slideIntoNew(previous, view) {
+  finishEnter();
+  if (preview) resetSlide();
+  enterPrevious = previous;
+  previous?.root.classList.add('fwd-out');
+  view.root.classList.add('fwd-in');
+  stage.classList.add('dragging'); // start from --fwd: 0 without animating
+  stage.style.setProperty('--fwd', '0');
+  view.show();
+  void stage.offsetWidth; // commit the starting position
+  stage.classList.remove('dragging');
+  stage.style.setProperty('--fwd', '1');
+  enterTimer = setTimeout(() => {
+    finishEnter();
+    resetSlide();
+  }, SLIDE_MS);
+}
+
+function finishEnter() {
+  clearTimeout(enterTimer);
+  if (enterPrevious && enterPrevious !== views[depth]) enterPrevious.hide();
+  enterPrevious = null;
+}
+
 function openArticle(title) {
   dropForwardViews();
   article.open(title);
@@ -142,12 +171,12 @@ function openPanel() {
 function openFeed(load) {
   article.close();
   panel.hide();
-  views[depth]?.hide();
+  const previous = views[depth];
   dropForwardViews();
   depth += 1;
   history.replaceState({ depth, modal: null, panel: false }, '');
   views[depth] = makeView(load);
-  views[depth].show();
+  slideIntoNew(previous, views[depth]);
 
   const oldest = depth - CONFIG.maxFeedsInStack;
   if (oldest >= 0 && views[oldest]) {
@@ -159,6 +188,7 @@ function openFeed(load) {
 window.addEventListener('popstate', (e) => {
   const state = e.state ?? { depth: 0, modal: null, panel: false };
   if (state.depth !== depth) {
+    finishEnter();
     views[depth]?.hide();
     depth = state.depth;
     // A feed dropped from the stack (or lost on reload) is replaced by a fresh random one.
