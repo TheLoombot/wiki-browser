@@ -102,7 +102,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 
 ### 5.5 Article view (modal)
 - Tap anywhere on a card: open a modal that covers the card and shows the full article.
-- **D. Article HTML**: `action=parse&page=P&redirects=1&prop=text|displaytitle&disableeditsection=1&disabletoc=1` (plus the standard params and `maxage`). One call per article. Response size can be large, tens to hundreds of KB **[my inference]**. **[verify]** CORS and the link format in the output.
+- **D. Article HTML**: `action=parse&page=P&redirects=1&prop=text|displaytitle&disableeditsection=1&disabletoc=1` (plus the standard params and `maxage`). One call per article. Response size is large for big articles (914 KB of HTML for "Albert Einstein", before compression), so expect a visible loading state on slow connections. CORS and the link format are verified.
 - Render the returned HTML in the modal after sanitizing it (e.g. DOMPurify). Add minimal local CSS (images, tables, infobox width). No Wikipedia scripts.
 - Show a loading state while D runs; on error, show the message and a retry button inside the modal.
 - Dismiss: close button and Esc key **[default]**; returns to the same card, feed unchanged.
@@ -124,15 +124,15 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Reading articles and following links, not scrolling, is now the main use of the limit.
 
 ## 7. Starting categories
-Accepted as proposed. Check each during the browser checks (section 9); swap any that are missing or mostly non-articles.
+Accepted as proposed, then checked with `checks.html` on 2026-12-08: "Capitals in Europe" does not exist (replaced by "Capital cities in Europe", 52 pages) and "Cocktails" has only 2 direct pages (replaced by "Cocktails with gin", 85 pages). Page counts are direct pages only; subcategories are not shown. "Volcanoes of Japan" has just 7 pages and loops quickly; swap it if that feels thin.
 1. Category:Nobel laureates in Physics
 2. Category:French Impressionist painters
 3. Category:Volcanoes of Japan
-4. Category:Capitals in Europe
+4. Category:Capital cities in Europe
 5. Category:Chemical elements
 6. Category:Programming languages
 7. Category:Jazz standards
-8. Category:Cocktails
+8. Category:Cocktails with gin
 9. Category:Board games
 10. Category:Dinosaur genera
 
@@ -153,15 +153,15 @@ Verified (2026-12-07, API paraminfo and sample query):
 - [x] `pithumbsize=500` returns a 500 px thumbnail on `thumb.wikimedia.org`.
 
 To verify **in a browser**: open `checks.html` on the running app (it runs most of these and has a rate-limit probe), or use devtools:
-- [ ] CORS response headers with `origin=*`.
-- [ ] `Api-User-Agent` header: preflight passes.
-- [ ] `Cache-Control` returned with `maxage`/`smaxage`; repeat call served from the browser cache.
+- [x] CORS with `origin=*` works from `http://localhost:8000` (checked 2026-12-08). Not yet re-checked from the GitHub Pages origin.
+- [x] `Api-User-Agent` header: preflight passes (HTTP 200). The no-backend design works.
+- [x] `Cache-Control: s-maxage=3600, max-age=3600, public` is returned with `maxage`/`smaxage`; a repeat call took 4 ms with transfer size 0 (browser cache hit).
 - [ ] Shape and ordering of the call A response (generator + props).
-- [ ] Is `cmstarthexsortkey` inclusive; tie handling; hand-built continue.
-- [ ] Non-standard thumbnail widths rejected (only matters if 500 changes).
+- [x] `cmstarthexsortkey` is inclusive in both directions (the app de-duplicates). Tie handling and hand-built continue: not tested.
+- [x] Non-standard thumbnail widths are not rejected: `pithumbsize=777` returned a URL for the 960 px file but reported width 777. So the reported width can differ from the file's real width; the app uses only 500, 960 and 1280.
 - [ ] Real anonymous rate limit: count calls until the first 429; note `Retry-After`.
-- [ ] Section 7 categories exist and are mostly namespace-0 pages.
-- [ ] `action=parse` with `origin=*`: CORS, response size, internal links are `/wiki/Title` and red links have class `new`.
+- [x] Section 7 categories: 8 of 10 passed; 2 replaced (see section 7).
+- [x] `action=parse` with `origin=*` works. Internal links are `/wiki/Title` and red links have class `new`. Size: 914 KB of HTML for "Albert Einstein", far above the "tens to hundreds of KB" guess for big articles.
 
 ## 10. POC done when
 - A cold load shows a card from a random starting category in under 3 s on broadband **[default]**.
