@@ -2,6 +2,8 @@
 
 Static web app, no backend. Spec: `wiki-cards-poc-spec.md`.
 
+Live version: [theloombot.github.io/wiki-browser](https://theloombot.github.io/wiki-browser/)
+
 ## Run
 ES modules need a web server (not `file://`):
 
