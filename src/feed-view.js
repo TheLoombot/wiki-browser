@@ -214,12 +214,12 @@ export class FeedView {
     if (card.title.length % 2) el.classList.add('zoom-out');
     const h = Number(hue(card.title));
     el.dataset.pal = String(h % PALETTE_SIZE);
-    // Captions get a different tone from the card's own, and sit a little higher or lower
-    // from card to card.
+    // Captions get a different tone from the card's own, and sit higher or lower from
+    // card to card: from the middle of an image card down to 74%, never above the middle.
     el.dataset.cap = String((h + 1 + (Math.floor(h / PALETTE_SIZE) % (PALETTE_SIZE - 1))) % PALETTE_SIZE);
     // About two cards in five show their captions word by word.
     el.dataset.words = Math.floor(h / 3) % 5 < 2 ? '1' : '';
-    el.style.setProperty('--sub-top', `${44 + (h % 5) * 3}%`);
+    el.style.setProperty('--sub-top', `${50 + (Math.floor(h / 7) % 9) * 3}%`);
     el.style.setProperty('--sub-bottom', `${10 + (h % 4) * 3}%`);
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';
