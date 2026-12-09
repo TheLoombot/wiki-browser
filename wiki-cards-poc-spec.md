@@ -264,12 +264,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 2. **Wrong-card jank** (section 14): one cause found and fixed (back-loads mid-fling). Still unverified suspects: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`. Watch for recurrence; the `Card jump?` console warning prints an event trace if it happens.
 3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
 
-**To check in a real browser or on a phone** (built but not confirmed):
-- Video clips in the slideshow, especially on iPhone Safari (mp4 vs WebM choice, pages whose clips are `.ogv` only, such as Octopus; good test pages: Hummingbird, Lightning, Aurora, Black hole, Mount Etna, Rubik's Cube).
-- Animated GIFs (Pendulum has several) and the 7-slide order: videos, then GIFs, then large stills.
-- The blurred backdrop for landscape photos after the fix that stops sideways drift (no gaps at left or right).
-- The starter category list loading from `data/starter-categories.json` on a cold load, including on GitHub Pages.
-- Removing a card from the saved pages feed after confirmation.
+**Browser checks:** everything built on 2026-12-09 (video clips, GIFs and the slide order, the blurred backdrop without side gaps, the starter list, saved-feed removal) has been checked and works.
 
 **Possible follow-ups (not started)**
 - **Bigger starter list.** `data/starter-categories.json` is built from a random 1,500 of the roughly 60,000 vital articles (991 categories). A full run is about 8,000 calls (Level 4 only: about 1,400); see section 7. Awards, rosters and "people from X" categories are kept; selection is uniform.
