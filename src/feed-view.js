@@ -1,7 +1,7 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage, setSaveButton } from './saved.js';
 import { ArticleView } from './article-view.js';
-import { introText, extraImages, pageWithCategories } from './wiki.js';
+import { introText, extraImages, pageWithCategories, knownCategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 
@@ -292,6 +292,9 @@ export class FeedView {
     el.append(save, cats, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
+    // Pages we have looked up before (in another category, say) show their badge at once.
+    const known = knownCategories(card.title);
+    if (known !== undefined) this.showCategoryCount(el, known);
 
     el.addEventListener('click', () => this.onOpen(card.title));
     el.addEventListener('keydown', (e) => {
@@ -331,22 +334,24 @@ export class FeedView {
   async countCategories(el) {
     if (el.catCount !== undefined) return;
     try {
-      const found = await pageWithCategories(el.dataset.title);
-      const current = this.feed?.category;
-      const others = (found?.categories ?? []).filter((c) => c.title !== current).length;
-      el.catCount = others;
-      const button = el.catsButton;
-      button.querySelector('.cats-badge')?.remove();
-      button.classList.toggle('empty', others === 0);
-      button.setAttribute('aria-disabled', others === 0 ? 'true' : 'false');
-      if (others > 0) {
-        const badge = document.createElement('span');
-        badge.className = 'cats-badge';
-        badge.textContent = String(others);
-        button.append(badge);
-      }
+      this.showCategoryCount(el, await pageWithCategories(el.dataset.title));
     } catch (err) {
       console.warn('No category count', err);
+    }
+  }
+
+  showCategoryCount(el, found) {
+    const others = (found?.categories ?? []).filter((c) => c.title !== this.feed?.category).length;
+    el.catCount = others;
+    const button = el.catsButton;
+    button.querySelector('.cats-badge')?.remove();
+    button.classList.toggle('empty', others === 0);
+    button.setAttribute('aria-disabled', others === 0 ? 'true' : 'false');
+    if (others > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'cats-badge';
+      badge.textContent = String(others);
+      button.append(badge);
     }
   }
 
