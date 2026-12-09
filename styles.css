@@ -143,7 +143,7 @@ body.modal-open { overflow: hidden; }
   border: 0;
   border-bottom: 3px solid var(--tone-bg, transparent);
   border-radius: 0;
-  /* Tinted with the tone of the card on screen. */
+  /* Tinted with the tone of the category. */
   background: linear-gradient(90deg, var(--tone-deep-a, #222), var(--tone-deep-b, #111));
   color: #fff;
   font-size: 16px;
@@ -426,7 +426,7 @@ button {
 }
 .subtitle.on { opacity: 1; }
 .card:not(.has-image) .subtitle { top: auto; bottom: 14%; transform: none; }
-/* A card (and its feed, for the category bar) takes its tone from data-pal. */
+/* A card takes its tone from data-pal; so does a feed, for its category bar (by category). */
 .card[data-pal="0"], .feed-wrap[data-pal="0"] {
   --tone-bg: var(--pal-0-bg);
   --tone-fg: var(--pal-0-fg);

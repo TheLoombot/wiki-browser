@@ -96,6 +96,8 @@ export class FeedView {
   mount(feed) {
     this.feed = feed;
     this.status.hidden = true;
+    // The bar's tone belongs to the category, so it is the same on every card and every visit.
+    this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
     this.label.hidden = !feed.label;
     this.label.setAttribute('aria-label', `${feed.label}: explore`);
     this.label.replaceChildren(textEl('span', feed.label), textEl('span', '▾'));
@@ -280,7 +282,6 @@ export class FeedView {
       this.stopSlides(previous);
     }, 700);
     el.classList.add('active');
-    this.root.dataset.pal = el.dataset.pal; // tints the category bar
     this.captions.stop();
     clearTimeout(this.captionTimer);
     this.captionTimer = setTimeout(() => {
