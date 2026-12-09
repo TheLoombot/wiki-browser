@@ -129,7 +129,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - First load: about 1–2 calls. Each new batch of 20 cards: 1 call, plus 1 for the extract fallback if needed. No per-card calls.
 - About 1–2 calls per 20 cards, so scrolling alone stays far under 200/hour **[my inference]**.
 - Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
-- **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. This is the biggest new load on the rate limit; see the open items.
+- **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. Decision (2026-12-09): keep as is; watch the console for 429s and revisit if they appear.
 
 ## 7. Starting categories
 Accepted as proposed, then checked with `checks.html` on 2026-12-08: "Capitals in Europe" does not exist (replaced by "Capital cities in Europe", 52 pages) and "Cocktails" has only 2 direct pages (replaced by "Cocktails with gin", 85 pages). Page counts are direct pages only; subcategories are not shown. "Volcanoes of Japan" has just 7 pages and loops quickly; swap it if that feels thin.
@@ -253,33 +253,34 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - A ☆/★ button on every card (top right, below the category bar) and in the article header saves or unsaves the page. All buttons update together. Saving from the article fetches the page's card data (call B) so it has an image and description.
 - The panel (section 11) saves the current category and lists saved categories and saved pages.
 - Saved pages open as a feed ("Saved pages"): a fixed list, newest first, nothing loads in either direction ("Start of saved pages" and "End of saved pages"). It opens as a new column.
+- Unsaving a card from inside the saved pages feed asks for confirmation, then removes the card from the feed at once (an empty feed shows "No saved pages left"). Unsaving anywhere else needs no confirmation and removes nothing.
 
 ## 17. Article reading layout (built 2026-12-09)
 - Notices are removed: hatnotes, maintenance banners, short-description lines, the contents box.
 - The infobox and other side tables (infobox, sidebar, vertical navbox) are moved below the first paragraph and folded into a collapsed "Quick facts" box.
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.
-- Not done: collapsible sections (references, see also and external links tucked away by default).
+- Colours stay Wikipedia-like (white or dark page, blue links); the palette is deliberately not used in the article sheet. Collapsible sections are not planned.
 
 ## 18. Open items (as of 2026-12-09)
 **TODOs**
 - Keyboard review (section 13), including whether to add keys for saving, and a key help overlay.
-- Wrong-card jank (section 14): one cause found and fixed; the other suspects are unverified. The `Card jump?` console trace is still in `feed-view.js` and should be removed once this is settled.
+- Wrong-card jank (section 14): one cause found and fixed; the other suspects are unverified.
 - Category-swap flicker: the old and new feeds were reported flashing back and forth a few times before settling. A fix was made (the old feed stays dimmed until the new one has fully faded in) from reading the code, not from reproducing it. Unconfirmed.
-- Collapsible article sections (section 17).
+- Later, small: remove the `Card jump?` console trace from `feed-view.js` once the wrong-card bug is settled.
 
 **Unverified in a browser** (all built 2026-12-09 without being run in a browser or on a phone): the article sheet tied to its column (state, scroll and history on back and forward), category swap in place, footnote scrolling, the saved pages feature, Ken Burns (zoom-out cards, slideshow cross-fades, pause on hold, long-press behaviour on iOS Safari), captions (sentence cut, chunking, word-by-word, read-more loop), the palette and the animated gradients.
 
-**Decisions or questions still open**
-- Rate limit: calls E and F add about 2 calls per card viewed (section 6). Is that acceptable, or should captions and extra photos wait until the card has been on screen longer, or be limited to some cards? The real anonymous limit is still unmeasured (section 9).
-- Licensing and attribution (section 8) now also cover the extra photos: call F lists every image file on the page and does not filter by licence.
-- The caption "word by word" share (two cards in five), caption tone per card or per caption, and whether other things should be tinted from the palette (links, buttons, the save star is yellow today).
-- Whether the saved pages feed should drop a card as soon as it is unsaved from within that feed (it stays today).
-- Spec checklist items still unchecked in section 9: the shape and ordering of call A's response, and the real anonymous rate limit.
-- `checks.html` has not been updated for this session's calls (E, F) or the changed behaviour.
-- Offline first-sentence fallback (Appendix A) remains **[open]** for that phase.
+**Decided 2026-12-09**
+- Rate limit: keep fetching intro text and extra photos after 0.6 s on a card; revisit only if 429s show up.
+- Licensing and attribution of the extra photos: not a concern (POC); no filter.
+- Captions: word by word on two cards in five; one colour per card.
+- Palette: used on cards, captions, the category bar and the save star only. The article sheet keeps a standard Wikipedia-like look.
+- Saved pages feed: unsaving removes the card, after confirmation.
+- Collapsible article sections and updating `checks.html`: not wanted.
 
-**Housekeeping**
-- `README.md` was updated with this spec revision.
+**Still open**
+- Spec checklist items unchecked in section 9: the shape and ordering of call A's response, and the real anonymous rate limit.
+- Offline first-sentence fallback (Appendix A), for that phase.
 
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
