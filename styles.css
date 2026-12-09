@@ -340,7 +340,8 @@ button {
   transition: opacity 900ms ease;
 }
 .card.has-image img.show { opacity: 1; }
-.card.has-image.active img.show { animation: ken-burns 14s ease-in-out infinite alternate; }
+.card.has-image.active img.show,
+.card.has-image.active img.leaving { animation: ken-burns 14s ease-in-out infinite alternate; }
 @keyframes ken-burns {
   /* Start already zoomed in and off to one side, then sweep to the other side. Offsets are
      kept within the spare image the zoom gives (half of scale - 1), so no edges show. */
@@ -546,6 +547,7 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .sheet-scrim, .article, .feed-wrap, .panel { transition-duration: 1ms; }
   .feed-wrap.swap-in { animation-duration: 1ms; }
-  .card.has-image.active img.show { animation: none; }
+  .card.has-image.active img.show,
+  .card.has-image.active img.leaving { animation: none; }
   .subtitle { transition: none; }
 }

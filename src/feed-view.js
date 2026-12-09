@@ -22,6 +22,7 @@ const EDGE_TEXT = {
 // Quiet time after the last scroll event before we treat scrolling (a fling included) as over.
 const SCROLL_IDLE_MS = 150;
 
+const FADE_MS = 900; // keep in sync with the image opacity transition in styles.css
 const SLIDE_MS = 7000; // time per photo in the slideshow
 
 export class FeedView {
@@ -301,7 +302,12 @@ export class FeedView {
       const tick = () => {
         if (el !== this.activeEl) return;
         if (this.captionsMayRun() && !this.captions.held) {
-          imgs[at].classList.remove('show');
+          // The outgoing photo keeps zooming while it fades out (.leaving), instead of
+          // snapping back to its start the moment it stops being shown.
+          const outgoing = imgs[at];
+          outgoing.classList.remove('show');
+          outgoing.classList.add('leaving');
+          setTimeout(() => outgoing.classList.remove('leaving'), FADE_MS + 100);
           at = (at + 1) % imgs.length;
           imgs[at].classList.add('show');
         }
