@@ -120,9 +120,9 @@ action=query&pageids=1|2|3&prop=pageimages|description
 
 ### 5.6 Back stack
 - Following a link pushes the current feed (category, loaded cards, current card) onto a stack and adds a browser history entry (`history.pushState`). The new feed slides in from the right (the old one slides out to the left).
-- The article sheet is tied to its column and keeps its state. Following a link from an open article leaves that sheet open (and keeps the article's own history entry); back returns to the previous feed with the sheet already open, at the same scroll position, without reopening or reloading. A second back closes the sheet.
+- The article sheet is tied to its column and keeps its state. Following a link from an open article leaves that sheet open in the column we leave; back returns to the previous feed with the sheet still open, at the same scroll position, and nothing reloads.
 - Browser back (or an in-app back control) restores the previous feed at the card the user left, from memory. No new calls.
-- Browser back while an article sheet is open closes the sheet (the sheet also gets a history entry) **[default]**.
+- History holds columns only: the article sheet and the panel have no history entries, so browser back and forward only ever move between columns. The sheet and panel close with their own controls (×, Esc, tap outside, drag down) **[decided 2026-12-09]**.
 - Keep at most 20 feeds in the stack; drop the oldest beyond that **[default]**.
 
 ## 6. Request budget (per user)
@@ -176,14 +176,14 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 ## 11. Explore panel and back/forward (built 2026-12-08; category and saved items updated 2026-12-09)
 **Back and forward (browser-native; custom drag removed 2026-12-09)**
 - The app has no swipe handling of its own. Back and forward are the browser's: buttons, the iOS edge swipe, the two-finger trackpad swipe, Alt+arrows. Horizontal overscroll is left to the browser (only vertical overscroll is contained), so those gestures work.
-- The feeds form a strip: back goes to the previous feed, forward to a feed you backed out of. Those feeds are kept in memory until a new history entry is pushed (opening an article or the panel, or following a link), which discards them, as the browser's forward history is.
+- The feeds form a strip: back goes to the previous feed, forward to a feed you backed out of. Those feeds are kept in memory until a new column is opened (a pushed history entry), which discards them, as the browser's forward history is.
 - The app animates the move: going forward the old feed slides off to the left and the new one comes in from the right; going back it is mirrored (320 ms, `--back` / `--fwd` in CSS).
 - Keys: → goes back and ← goes forward (when there is a feed to go to).
-- Browser forward never reopens the article sheet or the panel that back closed: each history entry carries its position (`n`), and a forward move onto an entry that has an overlay lands on the column without it and then moves straight on to the next entry, if there is one. Back onto such an entry (from the next column) still shows the article as you left it.
+- Because overlays have no history entries, forward can never reopen an article or the panel.
 
 **Explore panel (search button on each card)**
 - The category label is a full-width bar across the top (16 px text), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
-- The panel is a popover over the card (rounded, blurred, styled like the category menu), just below the search button. Close: tap outside it, Esc or browser back. The panel has its own history entry.
+- The panel is a popover over the card (rounded, blurred, styled like the category menu), just below the search button. Close: tap outside it or Esc. It has no history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
 - **Layers button (on each card, under the save button):** opens a small menu over the card listing the page's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts). The button carries a small badge with the number of other categories and is dimmed and inert when there are none. The count comes from the same call as the list (call B), made once a card has settled (after 0.6 s, like captions) and cached, so opening the menu then costs only the page counts. It closes on a tap elsewhere or Escape and has no history entry. Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. It **replaces the feed in the current column** instead of adding one: the old feed dims while the new one loads, then the new one fades in over it. The panel's history entry is reused, so back goes to the previous column, not to the old category.
 - The panel shows a "Saved pages" row with a count (opens the saved pages feed as a new column) once something is saved. Saving categories was removed (2026-12-09, for now).
@@ -195,13 +195,13 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 **Forward navigation** (built 2026-12-08; its drag gestures were removed 2026-12-09, see section 11) uses the browser's history: backing out keeps the feeds in memory until a new link is followed, which discards them.
 
 **Panel (built 2026-12-08; opened from the search button since 2026-12-09)**
-- The panel is a popover over the card (rounded, blurred, like the category menu), starting just below the search button. Closing: tap outside, Esc or browser back. Contents: search and the Saved pages row.
+- The panel is a popover over the card (rounded, blurred, like the category menu), starting just below the search button. Closing: tap outside or Esc. Contents: search and the Saved pages row.
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
 
 **Article opens as a sheet above the card** (built 2026-12-08)
 - A bottom sheet with rounded top corners covers most of the screen. A strip of the card (about 8% of the height, i.e. the top of its image) stays visible above it under a light scrim. No scaling, parallax or dimming of the card beyond the scrim.
 - Width matches the card column, also on wide desktop windows.
-- Close: tap the strip, drag the sheet down, ×, Esc or browser back. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.
+- Close: tap the strip, drag the sheet down, ×, or Esc. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.
 - Following a link opens the new feed in a new column and leaves the sheet open in the old one (5.6).
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08; still open)
@@ -285,7 +285,7 @@ The address bar holds a hash route (hashes, so no server rewrites are needed on 
 - Names use underscores for spaces and drop the `Category:` prefix; other characters are percent-encoded (a `/` inside a title becomes `%2F`). Names starting with an underscore can't be Wikipedia titles, so the reserved words never clash with a category.
 - The URL follows the current card with `history.replaceState` (no extra history entries; new columns still push entries as before). The tab title is the page title. The article sheet and the panel are not in the URL.
 - Opening a link (first load, or editing the hash in the address bar): `{category}/{page}` opens that category positioned at the page (the locate step of 5.4); if the page isn't found there it opens in one of its own categories; if the page doesn't exist the category opens at a random page; if the category is unknown or empty, a random starter category opens. In every fallback the address bar is rewritten to the page actually shown. Search and saved links open as that feed; if they fail, a random starter opens.
-- **Dice button** (last in the card's right-hand column; an outline die face showing five pips): opens a fresh random start as a new column, as if the app had loaded with no hash. Back returns to the previous column (it pushes its own history entry; only the panel's entry, or one the browser made for an edited address, is ever reused).
+- **Dice button** (last in the card's right-hand column; an outline die face showing five pips): opens a fresh random start as a new column, as if the app had loaded with no hash. Back returns to the previous column.
 - Only the column on screen is in the URL: reloading or sharing restores that column, not the back stack. Category membership and order change over time, so a link means "this category, near this page".
 
 ## Appendix A: later (not POC)

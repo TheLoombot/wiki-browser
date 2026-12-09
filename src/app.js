@@ -38,7 +38,7 @@ function syncModal() {
 const panel = new PanelView(stage, {
   onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
   onSavedPages: () => openFeed(async () => SavedFeed.start(wiki, CONFIG, savedPages())),
-  onRequestClose: () => history.back(),
+  onRequestClose: () => panel.hide(),
 });
 
 // Back and forward are the browser's own (buttons, edge swipe, trackpad swipe, Alt+arrows);
@@ -112,7 +112,7 @@ function makeView(load) {
     onOpen: openArticle,
     onSearch: openPanel,
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
-    onRequestClose: () => history.back(),
+    onRequestClose: () => view.article.close(),
     onArticleChange: syncModal,
   });
   return view;
@@ -156,46 +156,30 @@ function finishEnter() {
   enterPrevious = null;
 }
 
-// Every history entry we make carries n, its position, so popstate can tell forward from back.
-let at = 0; // n of the entry on screen
-function pushEntry(state) {
-  at += 1;
-  history.pushState({ ...state, n: at }, '');
-}
-function replaceEntry(state) {
-  history.replaceState({ ...state, n: history.state?.n ?? at }, '');
-}
-
+// History holds columns only: one entry per column (feed), nothing for the article sheet or
+// the search popover. Back and forward therefore only ever move between columns; the overlays
+// close with their own controls (x, Esc, a tap outside, a drag down).
 function openArticle(title) {
-  dropForwardViews();
   views[depth].article.open(title);
-  pushEntry({ depth, modal: title, panel: false });
 }
 
 function openPanel() {
   if (panel.isOpen || article.isOpen || !views[depth]?.feed?.current) return;
-  dropForwardViews();
   panel.show();
-  pushEntry({ depth, modal: null, panel: true });
   panel.focusSearch(); // ready to type (the focus handler selects any previous query)
 }
 
-// Push a new feed onto the back stack. Called from the panel, its history entry is reused,
-// so back returns to the previous feed directly. Called from the article, the article's
-// entry is kept: back returns to the previous feed with the article open as we left it.
-// reuseEntry: the current history entry is not one of the column we are leaving, so it can
-// be replaced. True when the panel is open (it pushed its own entry) or when the address bar
-// was edited (the browser already made an entry). Otherwise (the dice, say) we push, so back
-// returns to the column we left.
-function openFeed(load, { reuseEntry = panel.isOpen } = {}) {
-  const fromArticle = article.isOpen; // its sheet stays open in the column we leave
+// Open a new column: push a history entry and slide the new feed in. If the article sheet
+// is open it stays open in the column we leave, as we left it, for when we come back.
+// reuseEntry: the browser already made the entry (the address bar was edited), so use it.
+function openFeed(load, { reuseEntry = false } = {}) {
   panel.hide();
   const previous = views[depth];
   dropForwardViews();
   depth += 1;
-  const state = { depth, modal: null, panel: false };
-  if (fromArticle || !reuseEntry) pushEntry(state);
-  else replaceEntry(state);
+  const state = { depth };
+  if (reuseEntry) history.replaceState(state, '');
+  else history.pushState(state, '');
   views[depth] = makeView(load);
   slideIntoNew(previous, views[depth]);
   syncModal();
@@ -209,7 +193,7 @@ function openFeed(load, { reuseEntry = panel.isOpen } = {}) {
 
 // Picking another category replaces the feed in this column instead of adding one. The old
 // feed stays (dimmed) until the new one has loaded, then the new one fades in over it. Back
-// still goes to the previous column: the panel's history entry is reused, as in openFeed.
+// still goes to the previous column (the entry is kept, not added to).
 let swapToken = 0;
 
 async function swapFeed(load) {
@@ -217,7 +201,7 @@ async function swapFeed(load) {
   const at = depth;
   const token = ++swapToken;
   panel.hide();
-  replaceEntry({ depth, modal: null, panel: false });
+  history.replaceState({ depth }, '');
   old.root.classList.add('loading-swap');
   const view = makeView(load);
   await view.ready;
@@ -246,47 +230,29 @@ async function swapFeed(load) {
 window.addEventListener('popstate', (e) => {
   // An entry we didn't create: the address bar was edited, so open what it now points at.
   if (!e.state) {
-    at += 1;
     openFeed(() => feedForRoute(parseRoute(location.hash)), { reuseEntry: true });
     return;
   }
-  let state = e.state;
-  const forward = (state.n ?? 0) > at;
-  at = state.n ?? at;
-  if (forward && (state.modal || state.panel)) {
-    // Browser forward goes to the next feed, it doesn't reopen an article or the panel we
-    // closed with back: land on the column as it is, without the overlay.
-    state = { depth: state.depth, modal: null, panel: false };
-    replaceEntry(state);
-    // That entry is only a stop on the way: carry on to the next one, if there is one (with
-    // none, history.forward() does nothing and we stay on the column).
-    setTimeout(() => history.forward(), 0);
-  }
-  if (state.depth !== depth) {
-    finishEnter();
-    const from = views[depth];
-    const dir = state.depth > depth ? 'fwd' : 'back';
-    depth = state.depth;
-    // A feed dropped from the stack (or lost on reload) is replaced by a fresh random one.
-    if (!views[depth]) views[depth] = makeView(randomFeed);
-    slideIntoNew(from, views[depth], dir);
-  }
-  // The column's own sheet is normally still open (or closed) as we left it; this makes
-  // it match the history entry, which matters for entries reached by forward or reload.
-  if (state.modal) views[depth]?.article.open(state.modal, { restore: true });
-  else views[depth]?.article.close();
-  syncModal();
-  if (state.panel && !panel.isOpen) panel.show();
-  else if (!state.panel && panel.isOpen) panel.hide();
+  const target = e.state.depth;
+  if (target === depth) return;
+  finishEnter();
+  panel.hide();
+  const from = views[depth];
+  const dir = target > depth ? 'fwd' : 'back';
+  depth = target;
+  // A feed dropped from the stack (or lost on reload) is replaced by a fresh random one.
+  if (!views[depth]) views[depth] = makeView(randomFeed);
+  slideIntoNew(from, views[depth], dir);
+  syncModal(); // each column keeps its own sheet, open or closed as we left it
 });
 
 window.addEventListener('keydown', (e) => {
   if (article.isOpen) {
-    if (e.key === 'Escape') history.back();
+    if (e.key === 'Escape') views[depth].article.close();
     return;
   }
   if (panel.isOpen) {
-    if (e.key === 'Escape') history.back();
+    if (e.key === 'Escape') panel.hide();
     return;
   }
   if (e.key === 'ArrowDown' || e.key === 'j') {
@@ -308,7 +274,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-at = history.state?.n ?? 0;
-replaceEntry({ depth: 0, modal: null, panel: false });
+history.replaceState({ depth: 0 }, '');
 views[0] = makeView(() => feedForRoute(parseRoute(location.hash)));
 views[0].show();
