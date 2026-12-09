@@ -61,7 +61,7 @@
 html, body {
   margin: 0;
   /* Stops Safari's swipe-to-navigate from fighting the swipe-back gesture. */
-  overscroll-behavior: none;
+  overscroll-behavior-y: none;
   height: 100%;
   background: var(--bg);
   color: var(--card-fg);
@@ -91,10 +91,9 @@ body.modal-open { overflow: hidden; }
 #stage.dragging .panel,
 #stage.dragging .panel-scrim { transition: none; }
 
-/* Swipe back (--back: 0 to 1): the previous feed sits just off the left edge and both
-   feeds move right together, 1:1 with the finger. Swipe forward (--fwd) mirrors it from
-   the right. With no next feed, a left drag only nudges the feed (--nudge, in px). */
-#stage { --back: 0; --fwd: 0; --nudge: 0; }
+/* Moving between feeds (--back or --fwd: 0 to 1): the neighbouring feed sits just off one
+   edge and both feeds slide together. */
+#stage { --back: 0; --fwd: 0; }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
@@ -103,7 +102,6 @@ body.modal-open { overflow: hidden; }
 .feed-wrap.loading-swap { opacity: 0.4; }
 .feed-wrap.swap-in { animation: swap-in 320ms var(--ease); }
 @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
-.feed-wrap.nudge { transform: translateX(calc(var(--nudge) * -1px)); }
 
 .feed {
   position: relative;
@@ -113,7 +111,7 @@ body.modal-open { overflow: hidden; }
   -webkit-user-select: none;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   /* Prepends are compensated in feed-view.js; browser scroll anchoring would double it. */
   overflow-anchor: none;
   scrollbar-width: none;
@@ -273,7 +271,7 @@ button {
   z-index: 5;
   max-height: min(55%, 420px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   padding: 0 0 6px;
   border-radius: 16px;
   background: rgba(20, 20, 26, 0.78);
@@ -564,7 +562,7 @@ button {
   z-index: 5;
   max-height: min(55%, 420px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   padding: 0 0 6px;
   border-radius: 16px;
   background: rgba(20, 20, 26, 0.78);
@@ -661,7 +659,7 @@ button {
   left: calc(50% - var(--col) / 2);
   width: var(--col);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   border-radius: 16px 16px 0 0;
   background: var(--article-bg);
   color: var(--article-fg);

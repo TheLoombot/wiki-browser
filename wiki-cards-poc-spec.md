@@ -173,14 +173,12 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Tap a card: the article opens in a modal; dismiss returns to the same card; an internal link opens that page as a card with working scroll both ways; back returns to the previous feed at the same card.
 - No unhandled errors on: empty category, page with no image, page with no description, HTTP 429.
 
-## 11. Explore panel and swipe back (built 2026-12-08; category and saved items updated 2026-12-09)
-**Swipe back and forward (drag right / left)**
-- Horizontal drags behave like swiping between cards vertically: the screens sit side by side and move together, 1:1 with the finger, with no parallax, shadow or dimming. They snap on release (a quick flick, or past halfway, commits).
-- The feeds form a strip: dragging left goes forward to a feed you backed out of (same as browser forward). Those feeds are kept in memory until a new history entry is pushed (opening an article or the panel, or following a link), which discards them, as the browser's forward history is. With no next feed, a left drag nudges the content up to 24 px and it springs back.
-- Equivalents: ← key forward, → key back.
-- With no overlay open, dragging right moves the current feed off to the right and the previous feed in from the left. Releasing past halfway goes back one feed (same as browser back, 5.6); otherwise it springs back.
-- On the first feed (nothing to go back to): nothing happens.
-- The trackpad swipe (two fingers) follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
+## 11. Explore panel and back/forward (built 2026-12-08; category and saved items updated 2026-12-09)
+**Back and forward (browser-native; custom drag removed 2026-12-09)**
+- The app has no swipe handling of its own. Back and forward are the browser's: buttons, the iOS edge swipe, the two-finger trackpad swipe, Alt+arrows. Horizontal overscroll is left to the browser (only vertical overscroll is contained), so those gestures work.
+- The feeds form a strip: back goes to the previous feed, forward to a feed you backed out of. Those feeds are kept in memory until a new history entry is pushed (opening an article or the panel, or following a link), which discards them, as the browser's forward history is.
+- The app animates the move: going forward the old feed slides off to the left and the new one comes in from the right; going back it is mirrored (320 ms, `--back` / `--fwd` in CSS).
+- Keys: → goes back and ← goes forward (when there is a feed to go to).
 
 **Explore panel (search button on each card)**
 - The category label is a full-width bar across the top (16 px text), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
@@ -190,17 +188,10 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - The panel shows a "Saved pages" row with a count (opens the saved pages feed as a new column) once something is saved. Saving categories was removed (2026-12-09, for now).
 - Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (a new column, pushed onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.
 
-**Gesture notes**
-- Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. Horizontal gestures are off while the article sheet or the panel is open.
-- A drag that ends over a card does not also open the article.
 
 ## 12. Forward navigation, panel, article sheet (all built 2026-12-08)
 
-**Forward navigation replaces the swipe-to-open panel** (built 2026-12-08)
-- The feeds form a horizontal strip: older feed, current feed, feeds you backed out of. Dragging right goes back (as now); dragging left goes forward when there is a feed to go forward to. Same side-by-side, 1:1 movement as swipe back; trackpad swipes work the same.
-- Forward already exists in browser history: backing out keeps the feeds in memory until a new link is followed, which discards them (as browser forward does). The gesture mirrors swipe back and uses that history.
-- With nothing to go forward to: a small rubber-band (the content nudges left a few pixels and springs back).
-- Keyboard: ← becomes forward; a new key opens the panel (suggested: `/` for search).
+**Forward navigation** (built 2026-12-08; its drag gestures were removed 2026-12-09, see section 11) uses the browser's history: backing out keeps the feeds in memory until a new link is followed, which discards them.
 
 **Panel (built 2026-12-08; opened from the search button since 2026-12-09)**
 - The panel is a popover over the card (rounded, blurred, like the category menu), starting just below the search button. Closing: tap outside, Esc or browser back. Contents: search and the Saved pages row.
@@ -211,7 +202,6 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Width matches the card column, also on wide desktop windows.
 - Close: tap the strip, drag the sheet down, ×, Esc or browser back. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.
 - Following a link opens the new feed in a new column and leaves the sheet open in the old one (5.6).
-- Horizontal gestures stay disabled while the sheet is open.
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08; still open)
 Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:

@@ -26,7 +26,7 @@ Open http://localhost:8000.
 - Cards zoom and pan slowly, cross-fade through more media from the page (video clips and GIFs first, then the largest photos; landscape photos sit over a blurred copy of themselves), and show captions from the page's first four intro sentences. Hold a finger or the mouse button to pause.
 - The dice button loads a random page (a fresh start in a new column; back returns).
 - Tap the magnifier button on a card, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
-- Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed; drag left (or ←) to go forward again. Forward only works after going back.
+- Back and forward are the browser's own (buttons, edge swipe, two-finger trackpad swipe, Alt+arrows), plus the → and ← keys. The app animates the slide. Forward only works after going back.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.
@@ -36,7 +36,7 @@ Open http://localhost:8000.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
 - `src/route.js`: permanent links (the address bar follows the card, `#/{category}/{page}`). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
-- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/gestures.js`, `src/sheet-drag.js`, `src/app.js`: UI, sheets, gestures and back stack.
+- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
 
 ## First run: browser checks (spec section 9)
 Open `checks.html` (e.g. http://localhost:8000/checks.html) and click Run checks; it tests CORS, the `Api-User-Agent` header, caching, image widths, the starting categories and more. Or by hand in devtools Network and Console:
