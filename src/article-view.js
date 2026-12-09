@@ -179,6 +179,7 @@ export class ArticleView {
       }
     }
 
+    reformat(frag);
     this.body.replaceChildren(frag);
     this.el.scrollTop = 0;
   }
@@ -203,6 +204,27 @@ export class ArticleView {
     const top = this.el.scrollTop + inside - this.header.offsetHeight - 12;
     this.el.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   }
+}
+
+// Reading layout: drop the notices that sit above the text, then move the infobox and
+// other side tables below the first paragraph, folded into a "Quick facts" disclosure.
+const NOISE = '.hatnote, .dablink, .ambox, .shortdescription, .sistersitebox, .toc, #toc';
+const SIDE_TABLES = 'table.infobox, table.sidebar, table.vertical-navbox, table.infobox_v2';
+
+function reformat(frag) {
+  for (const el of frag.querySelectorAll(NOISE)) el.remove();
+  const root = frag.querySelector('.mw-parser-output') ?? frag;
+
+  const tables = [...root.querySelectorAll(SIDE_TABLES)].filter((t) => !t.parentElement.closest(SIDE_TABLES));
+  if (!tables.length) return;
+  const facts = document.createElement('details');
+  facts.className = 'quick-facts';
+  facts.append(document.createElement('summary'), ...tables);
+  facts.firstChild.textContent = 'Quick facts';
+
+  const lead = [...root.children].find((el) => el.tagName === 'P' && el.textContent.trim().length > 40);
+  if (lead) lead.after(facts);
+  else root.prepend(facts);
 }
 
 function message(text) {

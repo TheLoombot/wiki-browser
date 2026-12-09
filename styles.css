@@ -414,12 +414,14 @@ button {
 }
 
 .article-body {
-  max-width: 720px;
+  max-width: 38rem;
   margin: 0 auto;
-  padding: 16px 16px 64px;
-  font-size: 16px;
-  line-height: 1.6;
+  padding: 20px 20px 72px;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.7;
 }
+.article-body p { margin: 0 0 1em; }
 .article-message { color: var(--article-muted); text-align: center; padding: 48px 0; }
 
 /* Minimal styling for parsed Wikipedia HTML. */
@@ -434,6 +436,7 @@ button {
 }
 .article-body h2 { font-size: 1.5em; border-bottom: 1px solid var(--article-border); padding-bottom: 4px; }
 .article-body table {
+  font-family: var(--font);
   display: block;
   max-width: 100%;
   overflow-x: auto;
@@ -441,6 +444,20 @@ button {
   font-size: 14px;
 }
 .article-body th, .article-body td { padding: 4px 6px; vertical-align: top; }
+.article-body .quick-facts {
+  margin: 0 0 1.2em;
+  border: 1px solid var(--article-border);
+  border-radius: 10px;
+  font-family: var(--font);
+}
+.article-body .quick-facts summary {
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.article-body .quick-facts[open] summary { border-bottom: 1px solid var(--article-border); }
+.article-body .quick-facts table { margin: 0; border: 0; }
 .article-body .infobox {
   float: none !important;
   width: 100% !important;
