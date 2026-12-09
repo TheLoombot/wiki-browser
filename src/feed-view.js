@@ -30,8 +30,9 @@ export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on a card's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onCurrent, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
+    this.onCurrent = onCurrent;
     this.onSearch = onSearch;
     this.onCategories = onCategories;
     this.feed = null;
@@ -327,6 +328,7 @@ export class FeedView {
     if (el === this.activeEl) return;
     const previous = this.activeEl;
     this.activeEl = el;
+    this.onCurrent?.(this);
     // Let the old card finish scrolling out before its photo is reset, so it doesn't jump.
     setTimeout(() => {
       if (previous === this.activeEl) return;

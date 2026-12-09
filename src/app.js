@@ -9,6 +9,7 @@ import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
 import { PanelView } from './panel-view.js';
 import { attachGestures } from './gestures.js';
+import { routeFor, parseRoute } from './route.js';
 
 const stage = document.getElementById('stage');
 const toast = document.getElementById('toast');
@@ -131,9 +132,45 @@ const categoryMenu = new CategoryMenu({
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
 });
 
+// The address bar follows the card on screen (replaceState: no history entries, no events).
+function syncUrl(view) {
+  if (view !== views[depth] || !view.feed?.current) return;
+  const route = routeFor(view.feed, view.feed.current);
+  if (route && route !== location.hash) history.replaceState(history.state, '', route);
+  document.title = view.feed.current.title;
+}
+
+// The feed a route points at. Anything that can't be found falls back, as the spec says: a
+// page missing from its category opens in one of its own; a missing page opens the category
+// at a random page; a missing category is a random starter category.
+async function feedForRoute(route) {
+  try {
+    if (route?.kind === 'saved') return SavedFeed.start(wiki, CONFIG, savedPages());
+    if (route?.kind === 'search') return await SearchFeed.start(wiki, CONFIG, route.query);
+    if (route?.kind === 'alone') return await Feed.openAt(wiki, CONFIG, route.page);
+    if (route?.kind === 'category') {
+      const title = `Category:${route.category}`;
+      if (route.page) {
+        const found = await wiki.pageWithCategories(route.page);
+        if (found) {
+          const known = found.categories.find((c) => c.title === title);
+          const feed = await Feed.locate(wiki, CONFIG, found.card, known ?? { title });
+          return feed ?? (await Feed.openAt(wiki, CONFIG, route.page));
+        }
+      }
+      const feed = await Feed.startIn(wiki, CONFIG, title);
+      if (feed) return feed;
+    }
+  } catch (err) {
+    console.warn('Could not open the link', err);
+  }
+  return randomFeed();
+}
+
 function makeView(load) {
-  return new FeedView(stage, {
+  const view = new FeedView(stage, {
     load,
+    onCurrent: syncUrl,
     onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
     onOpen: openArticle,
     onSearch: openPanel,
@@ -141,6 +178,7 @@ function makeView(load) {
     onRequestClose: () => history.back(),
     onArticleChange: syncModal,
   });
+  return view;
 }
 
 // Pushing a history entry discards the browser's forward history, so the feeds we
@@ -238,6 +276,7 @@ async function swapFeed(load) {
   // The old feed stays dimmed until the new one fully covers it, so it never brightens
   // mid-fade; it is removed when the fade-in ends (not on a timer that could cut it short).
   views[at] = view;
+  syncUrl(view);
   view.root.classList.add('swap-in');
   view.show();
   let done = false;
@@ -252,6 +291,11 @@ async function swapFeed(load) {
 }
 
 window.addEventListener('popstate', (e) => {
+  // An entry we didn't create: the address bar was edited, so open what it now points at.
+  if (!e.state) {
+    openFeed(() => feedForRoute(parseRoute(location.hash)));
+    return;
+  }
   const state = e.state ?? { depth: 0, modal: null, panel: false };
   if (state.depth !== depth) {
     finishEnter();
@@ -300,5 +344,5 @@ window.addEventListener('keydown', (e) => {
 });
 
 history.replaceState({ depth: 0, modal: null, panel: false }, '');
-views[0] = makeView(randomFeed);
+views[0] = makeView(() => feedForRoute(parseRoute(location.hash)));
 views[0].show();
