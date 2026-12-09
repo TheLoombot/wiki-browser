@@ -488,7 +488,7 @@ button {
   --g3: var(--pal-2-bg);
 }
 .card[data-cap="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); }
-.subtitle span {
+.subtitle > span {
   padding: 4px 10px;
   background: var(--cap-bg, #000);
   color: var(--cap-fg, #fff);
@@ -499,6 +499,18 @@ button {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+
+/* Word by word: the box moves to each word; words stay laid out but hidden until shown. */
+.subtitle.words > span { padding: 0; background: none; }
+.subtitle .w {
+  visibility: hidden;
+  padding: 4px 0;
+  background: var(--cap-bg, #000);
+  color: var(--cap-fg, #fff);
+}
+.subtitle .w:first-child { padding-left: 10px; }
+.subtitle .w:last-child { padding-right: 10px; }
+.subtitle .w.in { visibility: visible; }
 
 /* Saved items */
 .card-save {

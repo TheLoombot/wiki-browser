@@ -30,6 +30,19 @@ export function chunkCaptions(text) {
 
 const RESTART_MS = 1200; // blank pause before the captions loop
 
+const WORD_HOLD_MS = 900; // how long a finished caption stays up in word-by-word mode
+
+// Pause after a word, in ms: longer words and punctuation take longer, with jitter and the
+// odd hesitation, so it sounds less like a metronome.
+export function wordDelayMs(word, rand = Math.random) {
+  let ms = 190 + word.length * 24;
+  if (/[,;:]$/.test(word)) ms += 220;
+  else if (/[.!?]$/.test(word)) ms += 420;
+  ms *= 0.75 + rand() * 0.55;
+  if (rand() < 0.08) ms += 250;
+  return Math.round(ms);
+}
+
 // Reading time for one caption.
 export const captionMs = (caption) => Math.max(1600, caption.split(' ').length * 380);
 
@@ -44,10 +57,12 @@ export class CaptionPlayer {
     this.el = null;
   }
 
-  play(el, chunks) {
+  // wordByWord: reveal each caption a word at a time instead of all at once.
+  play(el, chunks, wordByWord = false) {
     this.stop();
     if (!chunks.length) return;
     this.el = el;
+    this.wordByWord = wordByWord;
     const verb = window.matchMedia?.('(pointer: coarse)').matches ? 'tap' : 'click';
     this.step(this.token, [...chunks, `(${verb} to read more)`], 0);
   }
@@ -75,12 +90,46 @@ export class CaptionPlayer {
       this.timer = setTimeout(() => this.step(token, chunks, 0), RESTART_MS);
       return;
     }
+    // The closing "read more" prompt always appears whole.
+    if (this.wordByWord && i < chunks.length - 1) {
+      this.revealWords(token, chunks, i);
+      return;
+    }
     this.show(chunks[i]);
     this.timer = setTimeout(() => this.step(token, chunks, i + 1), captionMs(chunks[i]));
   }
 
+  // Word by word: all the words are laid out up front (hidden) so the text doesn't shift as
+  // it appears; each is shown after a delay that varies like speech.
+  revealWords(token, chunks, i) {
+    const words = chunks[i].split(' ');
+    const spans = words.map((word, j) => {
+      const span = document.createElement('span');
+      span.className = 'w';
+      span.textContent = j < words.length - 1 ? `${word} ` : word;
+      return span;
+    });
+    this.el.classList.add('on', 'words');
+    this.el.firstChild.replaceChildren(...spans);
+    const next = (j) => {
+      if (token !== this.token) return;
+      if (!this.canRun() || this.held) {
+        this.timer = setTimeout(() => next(j), 250);
+        return;
+      }
+      if (j >= spans.length) {
+        this.timer = setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS);
+        return;
+      }
+      spans[j].classList.add('in');
+      this.timer = setTimeout(() => next(j + 1), wordDelayMs(words[j]));
+    };
+    next(0);
+  }
+
   show(text) {
     this.el.classList.toggle('on', Boolean(text));
+    this.el.classList.remove('words');
     this.el.firstChild.textContent = text;
   }
 }
