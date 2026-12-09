@@ -553,7 +553,65 @@ button {
 }
 .card-save[aria-pressed="true"],
 .article-save[aria-pressed="true"] { color: var(--accent); }
+.card-cats {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 100px);
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
 .panel-saved ul { margin-bottom: 8px; }
+/* Other categories for a page: drops down from the layers button, over the card. */
+.cat-menu {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 148px);
+  right: 12px;
+  left: 12px;
+  z-index: 5;
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(16, 16, 20, 0.96);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  --panel-muted: rgba(255, 255, 255, 0.6);
+  --panel-line: rgba(255, 255, 255, 0.14);
+}
+.cat-menu h3 {
+  margin: 10px 16px 4px;
+  color: var(--panel-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cat-menu p { margin: 8px 16px 14px; color: var(--panel-muted); }
+.cat-menu ul { list-style: none; margin: 0; padding: 0; }
+.cat-menu li button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--panel-line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.cat-menu li button:hover,
+.cat-menu li button:focus-visible { background: rgba(255, 255, 255, 0.08); }
+.cat-menu .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 .article-save {
   flex: none;
   width: 40px;

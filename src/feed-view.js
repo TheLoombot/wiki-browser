@@ -30,8 +30,9 @@ export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onLabel() is the tap on the category label at the top left (opens the panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onOpen, onLabel, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onCategories, onOpen, onLabel, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
+    this.onCategories = onCategories;
     this.feed = null;
     this.cardEls = new Map();
     this.visible = false;
@@ -235,7 +236,7 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      if (el.saveButton) el.append(el.saveButton);
+      if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
     };
 
@@ -272,8 +273,23 @@ export class FeedView {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); // not the card's open-article keys
     });
     setSaveButton(save, isPageSaved(card.pageid), card.title);
-    el.append(save, subtitle);
+    const cats = document.createElement('button');
+    cats.type = 'button';
+    cats.className = 'card-cats';
+    cats.setAttribute('aria-label', 'Other categories for this page');
+    cats.title = 'Other categories for this page';
+    cats.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
+    cats.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onCategories(card, el);
+    });
+    cats.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    });
+    el.append(save, cats, subtitle);
     el.saveButton = save;
+    el.catsButton = cats;
 
     el.addEventListener('click', () => this.onOpen(card.title));
     el.addEventListener('keydown', (e) => {

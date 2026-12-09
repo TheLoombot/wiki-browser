@@ -1,22 +1,18 @@
-// Explore panel: search, and the current card's other categories (spec sections 11, 12).
+// Explore panel: search and saved items (spec sections 11, 12).
 // It drops down from the top over the card, which stays visible below it under a scrim.
-import { pageWithCategories, categoryCounts } from './wiki.js';
 import { attachSheetDrag } from './sheet-drag.js';
 import { savedPages, savedCategories, isCategorySaved, toggleCategory } from './saved.js';
 
 export class PanelView {
   // getContext() returns { card, category } for the card on screen.
-  // onSearch(query); onCategory(card, category); onSavedPages(); onSavedCategory(title);
+  // onSearch(query); onSavedPages(); onSavedCategory(title);
   // onRequestClose().
-  constructor(stage, { getContext, onSearch, onCategory, onSavedPages, onSavedCategory, onRequestClose }) {
+  constructor(stage, { getContext, onSearch, onSavedPages, onSavedCategory, onRequestClose }) {
     this.onSavedPages = onSavedPages;
     this.onSavedCategory = onSavedCategory;
     this.stage = stage;
     this.getContext = getContext;
-    this.onCategory = onCategory;
     this.isOpen = false;
-    this.key = null;
-    this.token = 0;
 
     // Tapping the card below the panel closes it.
     this.scrim = document.createElement('div');
@@ -69,13 +65,9 @@ export class PanelView {
 
     const section = document.createElement('section');
     section.className = 'panel-categories';
-    this.heading = document.createElement('h3');
-    this.list = document.createElement('ul');
-    this.status = document.createElement('p');
-    this.status.className = 'panel-status';
     this.saved = document.createElement('div');
     this.saved.className = 'panel-saved';
-    section.append(this.saved, this.heading, this.status, this.list);
+    section.append(this.saved);
 
     const handle = document.createElement('div');
     handle.className = 'panel-handle';
@@ -109,7 +101,6 @@ export class PanelView {
 
   show() {
     this.renderSaved();
-    this.prepare();
     this.isOpen = true;
     this.el.inert = false;
     this.scrim.classList.add('open');
@@ -166,72 +157,6 @@ export class PanelView {
     });
     wrap.append(...plain);
     this.saved.replaceChildren(wrap, ...rows.filter((r) => r.tagName !== 'BUTTON'));
-  }
-
-  // Load the categories for the card on screen; reuses the last result for the same card.
-  async prepare() {
-    const { card, category } = this.getContext();
-    const key = `${card?.uid ?? ''}|${card?.pageid ?? ''}|${category ?? ''}`;
-    if (key === this.key) return;
-    this.key = key;
-    const token = ++this.token;
-    this.list.replaceChildren();
-
-    if (!card) {
-      this.heading.textContent = 'Categories';
-      this.setStatus('No card on screen');
-      return;
-    }
-    this.heading.textContent = `Other categories for ${card.title}`;
-    this.setStatus('Loading…');
-
-    try {
-      const found = await pageWithCategories(card.title);
-      if (token !== this.token) return;
-      const categories = (found?.categories ?? []).filter((c) => c.title !== category);
-      if (!categories.length) {
-        this.setStatus('No other categories');
-        return;
-      }
-      this.setStatus(null);
-      const counts = new Map();
-      for (const c of categories) {
-        const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        const name = textEl('span', c.title.replace(/^Category:/, ''));
-        name.className = 'panel-category-name';
-        const count = textEl('span', '');
-        count.className = 'panel-category-count';
-        counts.set(c.title, count);
-        button.append(name, count);
-        button.addEventListener('click', () => this.onCategory(card, c));
-        item.append(button);
-        this.list.append(item);
-      }
-      // Page counts are a nice-to-have: one extra call, and the list works without them.
-      const result = await categoryCounts(categories.map((c) => c.title)).catch(() => null);
-      if (token !== this.token || !result) return;
-      for (const [title, el] of counts) {
-        const n = result.get(title);
-        if (n !== undefined) el.textContent = `${n.toLocaleString()} ${n === 1 ? 'page' : 'pages'}`;
-      }
-    } catch (err) {
-      if (token !== this.token) return;
-      console.error(err);
-      this.key = null;
-      this.setStatus(err.message || 'Couldn’t load categories');
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.textContent = 'Retry';
-      retry.addEventListener('click', () => this.prepare());
-      this.status.append(' ', retry);
-    }
-  }
-
-  setStatus(text) {
-    this.status.hidden = !text;
-    this.status.textContent = text ?? '';
   }
 }
 

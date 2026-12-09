@@ -3,6 +3,7 @@
 import { CONFIG } from './config.js';
 import * as wiki from './wiki.js';
 import { onStatus } from './api.js';
+import { CategoryMenu } from './category-menu.js';
 import { Feed, SearchFeed, SavedFeed } from './feed.js';
 import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
@@ -47,7 +48,6 @@ const panel = new PanelView(stage, {
       if (!feed) throw new Error(`${title.replace(/^Category:/, '')} has no pages`);
       return feed;
     }),
-  onCategory: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onRequestClose: () => history.back(),
 });
 
@@ -133,9 +133,14 @@ onSavedChange(() => {
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
 
+const categoryMenu = new CategoryMenu({
+  onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
+});
+
 function makeView(load) {
   return new FeedView(stage, {
     load,
+    onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
     onOpen: openArticle,
     onLabel: openPanel,
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
