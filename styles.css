@@ -416,7 +416,10 @@ button {
   --kb-to: scale(var(--kb-s1)) translate(calc(var(--kb-x, 4%) * var(--kb-p1)), calc(var(--kb-y, 2%) * var(--kb-p1)));
   transform: var(--kb-from);
 }
-.slide.fit .photo { --lo: 1; --hi: 1.18; }
+/* A whole-photo slide is as wide as the card, so any sideways shift (or any scale below 1)
+   would open a gap at the left or right. It only zooms in (never below 1) and drifts up and
+   down, where the blurred backdrop shows anyway. */
+.slide.fit .photo { --lo: 1; --hi: 1.18; --kb-x: 0%; }
 .card.zoom-out .slide .photo {
   --kb-s0: var(--hi);
   --kb-s1: var(--lo);
