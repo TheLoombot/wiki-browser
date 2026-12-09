@@ -274,7 +274,7 @@ button {
   max-height: min(55%, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 0 6px;
+  padding: 0 0 6px;
   border-radius: 16px;
   background: rgba(20, 20, 26, 0.78);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -289,9 +289,11 @@ button {
 .panel:not([inert]) { pointer-events: auto; }
 .panel-search {
   display: flex;
+  align-items: stretch;
   gap: 8px;
-  padding: 0 12px 8px;
+  padding: 12px 12px 8px;
 }
+.panel-search button { padding: 0 16px; }
 .panel-search input {
   flex: 1;
   min-width: 0;
