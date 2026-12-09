@@ -58,7 +58,7 @@ body.modal-open { overflow: hidden; }
 .feed-wrap {
   position: absolute;
   inset: 0;
-  transition: transform 320ms var(--ease);
+  transition: transform 320ms var(--ease), opacity 200ms;
 }
 .feed-wrap[hidden] { display: none; }
 #stage.dragging .feed-wrap,
@@ -73,6 +73,10 @@ body.modal-open { overflow: hidden; }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
 .feed-wrap.fwd-in { transform: translateX(calc((1 - var(--fwd)) * 100%)); }
+/* Picking a category swaps the feed in this column: the old one dims while the new loads. */
+.feed-wrap.loading-swap { opacity: 0.4; }
+.feed-wrap.swap-in { animation: swap-in 320ms var(--ease); }
+@keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
 .feed-wrap.nudge { transform: translateX(calc(var(--nudge) * -1px)); }
 
 .feed {
@@ -455,4 +459,5 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .sheet-scrim, .article, .feed-wrap, .panel { transition-duration: 1ms; }
+  .feed-wrap.swap-in { animation-duration: 1ms; }
 }

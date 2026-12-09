@@ -32,7 +32,7 @@ const panel = new PanelView(stage, {
     return { card: feed?.current ?? null, category: feed?.category ?? null };
   },
   onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
-  onCategory: (card, category) => openFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
+  onCategory: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onRequestClose: () => history.back(),
 });
 
@@ -187,6 +187,34 @@ function openFeed(load) {
     views[oldest].destroy();
     views[oldest] = null;
   }
+}
+
+// Picking another category replaces the feed in this column instead of adding one. The old
+// feed stays (dimmed) until the new one has loaded, then the new one fades in over it. Back
+// still goes to the previous column: the panel's history entry is reused, as in openFeed.
+let swapToken = 0;
+
+async function swapFeed(load) {
+  const old = views[depth];
+  const at = depth;
+  const token = ++swapToken;
+  panel.hide();
+  history.replaceState({ depth, modal: null, panel: false }, '');
+  old.root.classList.add('loading-swap');
+  const view = makeView(load);
+  await view.ready;
+  old.root.classList.remove('loading-swap');
+  if (token !== swapToken || depth !== at || views[at] !== old) {
+    view.destroy();
+    return;
+  }
+  views[at] = view;
+  view.root.classList.add('swap-in');
+  view.show();
+  setTimeout(() => {
+    old.destroy();
+    view.root.classList.remove('swap-in');
+  }, SLIDE_MS);
 }
 
 window.addEventListener('popstate', (e) => {

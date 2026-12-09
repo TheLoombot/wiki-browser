@@ -50,7 +50,8 @@ export class FeedView {
     this.root.append(this.el, this.label, this.status);
     container.append(this.root);
 
-    this.start(load);
+    // Resolves once the feed is mounted, or its error is showing.
+    this.ready = this.start(load);
   }
 
   async start(load) {
