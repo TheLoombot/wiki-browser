@@ -160,7 +160,6 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - [x] CORS with `origin=*` works from `http://localhost:8000` (checked 2026-12-08). Also checked from the GitHub Pages origin (`https://theloombot.github.io`): all results identical.
 - [x] `Api-User-Agent` header: preflight passes (HTTP 200). The no-backend design works.
 - [x] `Cache-Control: s-maxage=3600, max-age=3600, public` is returned with `maxage`/`smaxage`; a repeat call took 4 ms with transfer size 0 (browser cache hit).
-- [ ] Shape and ordering of the call A response (generator + props).
 - [x] `cmstarthexsortkey` is inclusive in both directions (the app de-duplicates). Tie handling and hand-built continue: not tested.
 - [x] Non-standard thumbnail widths are not rejected: `pithumbsize=777` returned a URL for the 960 px file but reported width 777. So the reported width can differ from the file's real width; the app uses only 500, 960 and 1280.
 - [ ] Real anonymous rate limit: count calls until the first 429; note `Retry-After`.
@@ -290,6 +289,5 @@ Kept from the original brief for the offline / top-1M phase; unverified:
 - Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.
 - Dumps (`dumps.wikimedia.org/enwiki/latest/`), approx compressed: categorylinks 2.4 GiB, page 2.2 GiB, page_props 429 MiB, category 33 MiB. `categorylinks` now references `linktarget` (`cl_target_id`); size unknown.
 - `page_props`: `wikibase-shortdesc`; use `page_image` (not `page_image_free`), matching the any-licence decision. Filenames are not URLs.
-- Offline has no SQL source for the first-sentence fallback: **[open]** for that phase.
 - Do not use the image dump (licensing, size). Kiwix ZIM bundles are packaged pages, not data tables.
 - Avoid `api.wikimedia.org` routes (being deprecated from H2 2026).
