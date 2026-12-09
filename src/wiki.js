@@ -157,10 +157,13 @@ export function firstSentences(text, count) {
   return clean.slice(0, ends[Math.min(count, ends.length) - 1]);
 }
 
-// Further photos from a page for the Ken Burns slideshow: up to three large photographs
-// other than the card's own image (given as its URL). Cached; [] when there are none.
+// Further photos from a page for the Ken Burns slideshow: the largest images on the page
+// (by pixel count, any format, any name) other than the card's own lead image, which always
+// comes first. Cached; [] when there are none.
+const MIN_WIDTH = 500; // our smallest standard thumbnail width
+const MIN_HEIGHT = 400;
+const MAX_EXTRAS = 4; // plus the lead image: up to 5 photos in all
 const extras = new Map();
-const NOT_PHOTO = /flag|logo|icon|seal|coat[ _]of|map|signature|symbol|diagram|chart|commons/i;
 
 export const fileName = (url) => {
   const parts = url.split('/');
@@ -177,20 +180,20 @@ export async function extraImages(pageid, mainSrc) {
     const pages = await queryAll({
       pageids: pageid,
       generator: 'images',
-      gimlimit: 15,
+      gimlimit: 50,
       prop: 'imageinfo',
       iiprop: 'url|size|mime',
       iiurlwidth: thumbWidth,
     });
     const urls = pages
-      .map((p) => ({ title: p.title ?? '', info: p.imageinfo?.[0] }))
-      .filter(({ title, info }) => info && /^image\/(jpeg|webp|png)$/.test(info.mime))
-      .filter(({ title, info }) => info.width >= 700 && info.height >= 450 && !NOT_PHOTO.test(title))
-      .map(({ info }) => info.thumburl ?? info.url);
+      .map((p) => p.imageinfo?.[0])
+      .filter((info) => info?.mime?.startsWith('image/') && info.width >= MIN_WIDTH && info.height >= MIN_HEIGHT)
+      .sort((a, b) => b.width * b.height - a.width * a.height)
+      .map((info) => info.thumburl ?? info.url);
     extras.set(pageid, urls);
   }
   const main = mainSrc ? fileName(mainSrc) : null;
-  return extras.get(pageid).filter((u) => fileName(u) !== main).slice(0, 3);
+  return extras.get(pageid).filter((u) => fileName(u) !== main).slice(0, MAX_EXTRAS);
 }
 
 function toCard(page) {
