@@ -281,10 +281,6 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
 - The category-swap flicker is fixed.
 
-**Still open from the original spec**
-- Section 9 checklist: the shape and ordering of call A's response is unchecked.
-- Offline first-sentence fallback (Appendix A), for that later phase.
-
 **Housekeeping**
 - Everything is committed and the remote has all of it as of the end of this session.
 - `README.md` describes the current behaviour and files.
