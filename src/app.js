@@ -73,7 +73,8 @@ function syncUrl(view) {
   if (view !== views[depth] || !view.feed?.current) return;
   const route = routeFor(view.feed, view.feed.current);
   if (route && route !== location.hash) history.replaceState(history.state, '', route);
-  document.title = view.feed.current.title;
+  // The tab title, and the entry's name in the browser's back/forward menu: the column's name.
+  document.title = view.feed.alone ? view.feed.current.title : (view.feed.label ?? view.feed.current.title);
 }
 
 // The feed a route points at. Anything that can't be found falls back, as the spec says: a
