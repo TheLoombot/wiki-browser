@@ -555,7 +555,7 @@ button {
 .article-save[aria-pressed="true"] { color: var(--accent); }
 .card-cats {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 100px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 108px);
   right: 12px;
   z-index: 3;
   display: grid;
@@ -588,7 +588,7 @@ button {
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 152px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 160px);
   right: 12px;
   left: 12px;
   z-index: 5;
