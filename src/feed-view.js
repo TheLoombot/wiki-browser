@@ -25,7 +25,6 @@ const EDGE_TEXT = {
 const SCROLL_IDLE_MS = 150;
 
 const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -deep-b)
-const DOUBLE_TAP_MS = 260; // a second tap within this saves the page instead of opening it
 
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
@@ -276,21 +275,7 @@ export class FeedView {
     el.append(save, subtitle);
     el.saveButton = save;
 
-    // One tap opens the article; a second tap soon after saves the page instead (TikTok's
-    // double-tap to like), so a single tap waits a moment to see whether another follows.
-    let tapTimer = null;
-    el.addEventListener('click', (e) => {
-      if (tapTimer) {
-        clearTimeout(tapTimer);
-        tapTimer = null;
-        this.likeCard(card, el, e);
-        return;
-      }
-      tapTimer = setTimeout(() => {
-        tapTimer = null;
-        this.onOpen(card.title);
-      }, DOUBLE_TAP_MS);
-    });
+    el.addEventListener('click', () => this.onOpen(card.title));
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -322,23 +307,8 @@ export class FeedView {
     }, 600);
   }
 
-  // Double-tap: save the page (never unsave: a stray double-tap shouldn't undo a save) and pop
-  // a heart where the finger landed.
-  likeCard(card, el, event) {
-    if (!isPageSaved(card.pageid)) togglePage(card);
-    const rect = el.getBoundingClientRect();
-    const heart = document.createElement('div');
-    heart.className = 'heart-pop';
-    heart.textContent = '♥';
-    heart.setAttribute('aria-hidden', 'true');
-    heart.style.left = `${event.clientX - rect.left}px`;
-    heart.style.top = `${event.clientY - rect.top}px`;
-    el.append(heart);
-    heart.addEventListener('animationend', () => heart.remove(), { once: true });
-  }
-
-  // Cards with more slides available (photos, GIFs, short clips) cut between them like a
-  // video edit; see slideshow.js. The extra slides are fetched once the card has settled.
+  // Cards with more slides available (photos, GIFs, short clips) cross-fade through them; see
+  // slideshow.js. The extra slides are fetched once the card has settled.
   async startSlides(el) {
     if (!el.lead) return;
     try {
@@ -369,7 +339,7 @@ export class FeedView {
     const pageid = Number(el.dataset.pageid);
     try {
       const chunks = chunkCaptions(await introText(pageid));
-      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1', () => el.slideshow?.phrase());
+      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1');
     } catch (err) {
       console.warn('No captions', err);
     }

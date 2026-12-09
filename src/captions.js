@@ -63,13 +63,11 @@ export class CaptionPlayer {
   }
 
   // wordByWord: reveal each caption a word at a time instead of all at once.
-  // onPhrase() is called as each caption (not the closing prompt) appears.
-  play(el, chunks, wordByWord = false, onPhrase = null) {
+  play(el, chunks, wordByWord = false) {
     this.stop();
     if (!chunks.length) return;
     this.el = el;
     this.wordByWord = wordByWord;
-    this.onPhrase = onPhrase;
     const verb = window.matchMedia?.('(pointer: coarse)').matches ? 'tap' : 'click';
     this.step(this.token, [...chunks, `(${verb} to read more)`], 0);
   }
@@ -97,7 +95,6 @@ export class CaptionPlayer {
       this.timer = setTimeout(() => this.step(token, chunks, 0), RESTART_MS);
       return;
     }
-    if (i < chunks.length - 1) this.onPhrase?.();
     // The closing "read more" prompt always appears whole.
     if (this.wordByWord && i < chunks.length - 1) {
       this.revealWords(token, chunks, i);
