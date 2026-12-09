@@ -230,18 +230,25 @@ async function swapFeed(load) {
   old.root.classList.add('loading-swap');
   const view = makeView(load);
   await view.ready;
-  old.root.classList.remove('loading-swap');
   if (token !== swapToken || depth !== at || views[at] !== old) {
+    old.root.classList.remove('loading-swap');
     view.destroy();
     return;
   }
+  // The old feed stays dimmed until the new one fully covers it, so it never brightens
+  // mid-fade; it is removed when the fade-in ends (not on a timer that could cut it short).
   views[at] = view;
   view.root.classList.add('swap-in');
   view.show();
-  setTimeout(() => {
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
     old.destroy();
     view.root.classList.remove('swap-in');
-  }, SLIDE_MS);
+  };
+  view.root.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, SLIDE_MS * 2);
 }
 
 window.addEventListener('popstate', (e) => {
