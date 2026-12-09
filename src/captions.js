@@ -1,7 +1,7 @@
 // TikTok-style captions: the start of a page's intro, shown one or two lines at a time.
 
-const MAX_CHARS = 40; // about two lines in the card column
-const SOFT_BREAK_CHARS = 18; // break after a comma or full stop once a caption is this long
+const MAX_CHARS = 56; // about two to three lines in the card column
+const SOFT_BREAK_CHARS = 30; // break after a comma or full stop once a caption is this long
 
 // Split text into short captions. Parentheses (pronunciations, dates) are dropped to read well.
 export function chunkCaptions(text) {

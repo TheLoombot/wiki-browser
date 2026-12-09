@@ -134,8 +134,9 @@ const intros = new Map();
 
 export async function introText(pageid) {
   if (intros.has(pageid)) return intros.get(pageid);
-  const pages = await queryAll({ pageids: pageid, prop: 'extracts', exintro: 1, explaintext: 1, exchars: 500 });
-  const text = pages[0]?.extract?.trim() ?? '';
+  const pages = await queryAll({ pageids: pageid, prop: 'extracts', exintro: 1, explaintext: 1, exchars: 1500 });
+  // A cut-off extract ends in an ellipsis; captions just stop instead.
+  const text = (pages[0]?.extract ?? '').replace(/\s*(\.\.\.|…)\s*$/, '').trim();
   intros.set(pageid, text);
   return text;
 }
