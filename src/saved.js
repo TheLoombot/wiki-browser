@@ -48,4 +48,5 @@ export function setSaveButton(button, saved, title) {
   button.textContent = saved ? '★' : '☆';
   button.setAttribute('aria-pressed', String(saved));
   button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${title}`);
+  button.title = saved ? 'Remove from saved pages' : 'Save this page';
 }

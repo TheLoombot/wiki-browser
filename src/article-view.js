@@ -45,6 +45,7 @@ export class ArticleView {
     close.type = 'button';
     close.className = 'article-close';
     close.setAttribute('aria-label', 'Close article');
+    close.title = 'Close article';
     close.textContent = '×';
     close.addEventListener('click', onRequestClose);
     this.saveButton = document.createElement('button');
