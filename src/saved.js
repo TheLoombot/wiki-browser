@@ -55,3 +55,10 @@ export function toggleCategory(title) {
   commit();
   return true;
 }
+
+// A ☆/★ toggle button for a page.
+export function setSaveButton(button, saved, title) {
+  button.textContent = saved ? '★' : '☆';
+  button.setAttribute('aria-pressed', String(saved));
+  button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${title}`);
+}

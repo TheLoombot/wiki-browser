@@ -6,7 +6,6 @@ import { onStatus } from './api.js';
 import { Feed, SearchFeed, SavedFeed } from './feed.js';
 import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
-import { ArticleView } from './article-view.js';
 import { PanelView } from './panel-view.js';
 import { attachGestures } from './gestures.js';
 
@@ -22,10 +21,18 @@ onStatus((status) => {
 const views = [];
 let depth = 0;
 
-const article = new ArticleView(document.body, {
-  onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
-  onRequestClose: () => history.back(),
-});
+// The article sheet belongs to each column (FeedView), so it stays open, with its scroll
+// position, while we are in a later column. These helpers look at the column on screen.
+const article = {
+  get isOpen() {
+    return Boolean(views[depth]?.article.isOpen);
+  },
+};
+
+// Page scrolling is locked while the sheet of the column on screen is open.
+function syncModal() {
+  document.body.classList.toggle('modal-open', article.isOpen);
+}
 
 const panel = new PanelView(stage, {
   getContext: () => {
@@ -121,13 +128,20 @@ attachGestures(stage, {
 
 onSavedChange(() => {
   for (const view of views) view?.refreshSaved();
-  article.refreshSaved();
+  for (const view of views) view?.article.refreshSaved();
 });
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
 
 function makeView(load) {
-  return new FeedView(stage, { load, onOpen: openArticle, onLabel: openPanel });
+  return new FeedView(stage, {
+    load,
+    onOpen: openArticle,
+    onLabel: openPanel,
+    onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
+    onRequestClose: () => history.back(),
+    onArticleChange: syncModal,
+  });
 }
 
 // Pushing a history entry discards the browser's forward history, so the feeds we
@@ -168,7 +182,7 @@ function finishEnter() {
 
 function openArticle(title) {
   dropForwardViews();
-  article.open(title);
+  views[depth].article.open(title);
   history.pushState({ depth, modal: title, panel: false }, '');
 }
 
@@ -183,8 +197,7 @@ function openPanel() {
 // so back returns to the previous feed directly. Called from the article, the article's
 // entry is kept: back returns to the previous feed with the article open as we left it.
 function openFeed(load) {
-  const fromArticle = article.isOpen;
-  article.close();
+  const fromArticle = article.isOpen; // its sheet stays open in the column we leave
   panel.hide();
   const previous = views[depth];
   dropForwardViews();
@@ -194,6 +207,7 @@ function openFeed(load) {
   else history.replaceState(state, '');
   views[depth] = makeView(load);
   slideIntoNew(previous, views[depth]);
+  syncModal();
 
   const oldest = depth - CONFIG.maxFeedsInStack;
   if (oldest >= 0 && views[oldest]) {
@@ -241,8 +255,11 @@ window.addEventListener('popstate', (e) => {
     views[depth].show();
     resetSlide();
   }
-  if (state.modal) article.open(state.modal, { restore: true });
-  else article.close();
+  // The column's own sheet is normally still open (or closed) as we left it; this makes
+  // it match the history entry, which matters for entries reached by forward or reload.
+  if (state.modal) views[depth]?.article.open(state.modal, { restore: true });
+  else views[depth]?.article.close();
+  syncModal();
   if (state.panel && !panel.isOpen) panel.show();
   else if (!state.panel && panel.isOpen) panel.hide();
 });

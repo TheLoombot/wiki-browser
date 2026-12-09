@@ -1,5 +1,6 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
-import { isPageSaved, togglePage } from './saved.js';
+import { isPageSaved, togglePage, setSaveButton } from './saved.js';
+import { ArticleView } from './article-view.js';
 import { introText, extraImages } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 
@@ -29,7 +30,8 @@ const SLIDE_MS = 7000; // time per photo in the slideshow
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onLabel() is the tap on the category label at the top left (opens the panel).
-  constructor(container, { load, onOpen, onLabel }) {
+  // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
+  constructor(container, { load, onOpen, onLabel, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
     this.feed = null;
     this.cardEls = new Map();
@@ -72,6 +74,9 @@ export class FeedView {
     });
     this.root.append(this.el, this.label, this.status);
     container.append(this.root);
+    // The article sheet belongs to this column: it moves with it and keeps its state
+    // (scroll position, what's loaded) while the column is off screen.
+    this.article = new ArticleView(this.root, { onFollow, onRequestClose, onChange: onArticleChange });
 
     // Resolves once the feed is mounted, or its error is showing.
     this.ready = this.start(load);
@@ -363,7 +368,7 @@ export class FeedView {
   captionsMayRun() {
     return (
       this.visible &&
-      !document.body.classList.contains('modal-open') &&
+      !this.article.isOpen &&
       !document.querySelector('.panel-scrim.open')
     );
   }
@@ -445,12 +450,6 @@ export class FeedView {
     this.observer?.disconnect();
     this.root.remove();
   }
-}
-
-export function setSaveButton(button, saved, title) {
-  button.textContent = saved ? '★' : '☆';
-  button.setAttribute('aria-pressed', String(saved));
-  button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${title}`);
 }
 
 function textEl(tag, text) {

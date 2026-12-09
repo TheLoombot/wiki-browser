@@ -1,8 +1,7 @@
 // Full-article sheet over the feed (spec sections 5.5, 12): a bottom sheet the width
 // of the card column, with a strip of the card still visible above it.
 import { articleHtml, pageWithCategories } from './wiki.js';
-import { isPageSaved, togglePage } from './saved.js';
-import { setSaveButton } from './feed-view.js';
+import { isPageSaved, togglePage, setSaveButton } from './saved.js';
 import { classifyLink } from './links.js';
 import { attachSheetDrag } from './sheet-drag.js';
 
@@ -13,8 +12,9 @@ const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
 export class ArticleView {
   // onFollow(title): an internal article link was tapped. onRequestClose(): close button,
   // tap on the card strip, or a drag down.
-  constructor(root, { onFollow, onRequestClose }) {
+  constructor(root, { onFollow, onRequestClose, onChange = () => {} }) {
     this.onFollow = onFollow;
+    this.onChange = onChange;
     this.onRequestClose = onRequestClose;
     this.openTitle = null;
     this.token = 0;
@@ -119,7 +119,6 @@ export class ArticleView {
     const token = ++this.token;
     this.openTitle = title;
     clearTimeout(this.hideTimer);
-    document.body.classList.add('modal-open');
     this.heading.textContent = title;
     this.page = null;
     this.saveButton.hidden = true;
@@ -133,6 +132,7 @@ export class ArticleView {
       this.layer.classList.add('open');
     }
     this.closeButton.focus({ preventScroll: true });
+    this.onChange();
 
     try {
       let data = this.articles.get(title);
@@ -164,7 +164,7 @@ export class ArticleView {
     if (this.openTitle) this.scrolls.set(this.openTitle, this.el.scrollTop);
     this.openTitle = null;
     this.layer.classList.remove('open');
-    document.body.classList.remove('modal-open');
+    this.onChange();
     // Keep the content while the sheet slides away.
     this.hideTimer = setTimeout(() => {
       this.layer.hidden = true;

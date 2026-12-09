@@ -543,7 +543,7 @@ button {
 
 /* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
 .sheet-layer {
-  position: fixed;
+  position: absolute; /* inside its column, so it travels with it */
   inset: 0;
   z-index: 10;
 }
