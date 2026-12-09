@@ -1,6 +1,6 @@
 # Wiki Cards POC: spec
 
-Status: draft v6 (2026-12-09), synced to the build (sections 15–17 are new). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+Status: draft v7 (2026-12-09, end of day), synced to the build (sections 15–18 are new). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
 A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages and categories can be saved. The browser calls the MediaWiki Action API directly.
@@ -257,25 +257,42 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.
 - Colours stay Wikipedia-like (white or dark page, blue links); the palette is deliberately not used in the article sheet. Collapsible sections are not planned.
 
-## 18. Open items (as of 2026-12-09)
-**TODOs**
-- Keyboard review (section 13), including whether to add keys for saving, and a key help overlay.
-- Wrong-card jank (section 14): one cause found and fixed; the other suspects are unverified.
-- Later, small: remove the `Card jump?` console trace from `feed-view.js` once the wrong-card bug is settled.
+## 18. Open items and follow-ups (as of the end of 2026-12-09)
 
-**Tested in a browser (2026-12-09):** the features built this session work well overall. The category-swap flicker is gone (fixed by keeping the old feed dimmed until the new one has fully faded in). Not specifically confirmed yet: removing a card from the saved pages feed.
+**TODO**
+1. **Keyboard review** (section 13): go through every binding. Open questions: Space and Page Up/Down to scroll cards; key behaviour while the search box or the article has focus; a key help overlay; a key for saving.
+2. **Wrong-card jank** (section 14): one cause found and fixed (back-loads mid-fling). Still unverified suspects: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`. Watch for recurrence; the `Card jump?` console warning prints an event trace if it happens.
+3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
 
-**Decided 2026-12-09**
-- Rate limit: no concern; intro text and extra photos are fetched after 0.6 s on a card.
-- Licensing and attribution of the extra photos: not a concern (POC); no filter.
-- Captions: word by word on two cards in five; one colour per card.
-- Palette: used on cards, captions, the category bar and the save star only. The article sheet keeps a standard Wikipedia-like look.
+**To check in a real browser or on a phone** (built but not confirmed):
+- Video clips in the slideshow, especially on iPhone Safari (mp4 vs WebM choice, pages whose clips are `.ogv` only, such as Octopus; good test pages: Hummingbird, Lightning, Aurora, Black hole, Mount Etna, Rubik's Cube).
+- Animated GIFs (Pendulum has several) and the 7-slide order: videos, then GIFs, then large stills.
+- The blurred backdrop for landscape photos after the fix that stops sideways drift (no gaps at left or right).
+- The starter category list loading from `data/starter-categories.json` on a cold load, including on GitHub Pages.
+- Removing a card from the saved pages feed after confirmation.
+
+**Possible follow-ups (not started)**
+- **Bigger starter list.** `data/starter-categories.json` is built from a random 1,500 of the roughly 60,000 vital articles (991 categories). A full run is about 8,000 calls (Level 4 only: about 1,400); see section 7. Awards, rosters and "people from X" categories are kept; selection is uniform.
+- **Slideshow quality.** Ranking is by size only, so a big diagram or flag can outrank a good photo, and a page full of still GIFs would rank them above its photos. Videos have no size cap other than the 720 px width.
+- **Video-feel ideas, parked** (brainstormed 2026-12-09): narration with the browser's speech synthesis, sound and music with a mute toggle, WebGL transitions, autoplay to the next card, story-style progress bars, a grain/vignette/colour finish, preloading the next slide. Tried and dropped: video-style cuts timed to captions, random transitions, double-tap to save.
+- **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
+
+**Decided, no longer open**
+- Rate limit and call volume: not a concern (no problems in testing); the intro-text and extra-slide calls stay as they are. (Ad hoc scripts that call Wikipedia quickly do get 429s; the starter script backs off and retries.)
+- Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
+- Captions: first 4 sentences, one colour per card, word by word on two cards in five, with length-proportional pauses and punctuation pauses.
 - Saved pages feed: unsaving removes the card, after confirmation.
-- Collapsible article sections and updating `checks.html`: not wanted.
+- Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
+- Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
+- The category-swap flicker is fixed.
 
-**Still open**
-- Spec checklist item unchecked in section 9: the shape and ordering of call A's response. (The real anonymous rate limit is no longer a concern.)
-- Offline first-sentence fallback (Appendix A), for that phase.
+**Still open from the original spec**
+- Section 9 checklist: the shape and ordering of call A's response is unchecked.
+- Offline first-sentence fallback (Appendix A), for that later phase.
+
+**Housekeeping**
+- Everything is committed and the remote has all of it as of the end of this session.
+- `README.md` describes the current behaviour and files.
 
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
