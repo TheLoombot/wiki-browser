@@ -190,6 +190,7 @@ function openPanel() {
   dropForwardViews();
   panel.show();
   history.pushState({ depth, modal: null, panel: true }, '');
+  panel.focusSearch(); // ready to type (the focus handler selects any previous query)
 }
 
 // Push a new feed onto the back stack. Called from the panel, its history entry is reused,
