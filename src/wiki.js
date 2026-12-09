@@ -157,16 +157,16 @@ export function firstSentences(text, count) {
   return clean.slice(0, ends[Math.min(count, ends.length) - 1]);
 }
 
-// Further slides for the card's slideshow, from the files on the page. Real motion first: up to
-// 2 videos (a browser-playable transcode), then the largest images by pixel count (any format,
-// any name; animated GIFs are images too). The card's own lead image is not included (it always
+// Further slides for the card's slideshow, from the files on the page. Motion is preferred:
+// videos first (a browser-playable transcode), then GIFs (largest first), then the other
+// images by pixel count (any format, any name). The card's own lead image is not included (it always
 // comes first). Cached; [] when there are none. Each slide is
 // { kind: 'image' | 'video', src, poster, width, height }.
 const MIN_WIDTH = 500; // our smallest standard thumbnail width
 const MIN_HEIGHT = 400;
-const MIN_VIDEO_WIDTH = 240;
-const MAX_VIDEOS = 2;
-const MAX_EXTRAS = 4; // plus the lead image: up to 5 slides in all
+const MIN_MOTION_WIDTH = 240; // clips and GIFs may be smaller than photos
+const MAX_GIF_BYTES = 8e6; // larger GIFs use the (possibly still) thumbnail instead of the file
+const MAX_EXTRAS = 6; // plus the lead image: up to 7 slides in all
 const MAX_VIDEO_WIDTH = 720; // transcodes wider than this are skipped (they are big)
 // Files never used for the slideshow (by file name).
 const EXCLUDED_FILES = new Set(['Commons-logo.svg']);
@@ -206,18 +206,24 @@ export async function extraImages(pageid, mainSrc) {
     });
     const files = pages.map((p) => p.imageinfo?.[0]).filter(Boolean);
     const area = (f) => f.width * f.height;
+    const bigFirst = (a, b) => area(b) - area(a);
+    const toSlide = (f, kind, src) => ({ kind, src, poster: f.thumburl ?? null, width: f.width, height: f.height });
     const videos = files
-      .filter((f) => f.mediatype === 'VIDEO' && f.width >= MIN_VIDEO_WIDTH)
-      .sort((a, b) => area(b) - area(a))
-      .map((f) => ({ kind: 'video', src: pickVideoSource(f), poster: f.thumburl, width: f.width, height: f.height }))
-      .filter((v) => v.src && v.poster)
-      .slice(0, MAX_VIDEOS);
+      .filter((f) => f.mediatype === 'VIDEO' && f.width >= MIN_MOTION_WIDTH)
+      .sort(bigFirst)
+      .map((f) => toSlide(f, 'video', pickVideoSource(f)))
+      .filter((v) => v.src && v.poster);
+    const isGif = (f) => f.mime === 'image/gif';
+    const gifs = files
+      .filter((f) => isGif(f) && f.width >= MIN_MOTION_WIDTH)
+      .sort(bigFirst)
+      // The file itself animates; a thumbnail of a big GIF may be a still frame.
+      .map((f) => toSlide(f, 'image', f.size <= MAX_GIF_BYTES ? f.url : (f.thumburl ?? f.url)));
     const images = files
-      .filter((f) => f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
-      .sort((a, b) => area(b) - area(a))
-      .map((f) => ({ kind: 'image', src: f.thumburl ?? f.url, poster: null, width: f.width, height: f.height }))
-      .filter((i) => !EXCLUDED_FILES.has(fileName(i.src)));
-    extras.set(pageid, [...videos, ...images]);
+      .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
+      .sort(bigFirst)
+      .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
+    extras.set(pageid, [...videos, ...gifs, ...images].filter((slide) => !EXCLUDED_FILES.has(fileName(slide.src))));
   }
   const main = mainSrc ? fileName(mainSrc) : null;
   return extras
