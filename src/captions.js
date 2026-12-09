@@ -28,6 +28,8 @@ export function chunkCaptions(text) {
   return chunks;
 }
 
+const RESTART_MS = 1200; // blank pause before the captions loop
+
 // Reading time for one caption.
 export const captionMs = (caption) => Math.max(1600, caption.split(' ').length * 380);
 
@@ -46,7 +48,8 @@ export class CaptionPlayer {
     this.stop();
     if (!chunks.length) return;
     this.el = el;
-    this.step(this.token, chunks, 0);
+    const verb = window.matchMedia?.('(pointer: coarse)').matches ? 'tap' : 'click';
+    this.step(this.token, [...chunks, `(${verb} to read more)`], 0);
   }
 
   hold(held) {
@@ -67,7 +70,9 @@ export class CaptionPlayer {
       return;
     }
     if (i >= chunks.length) {
+      // Start over after a short blank, until the card changes.
       this.show('');
+      this.timer = setTimeout(() => this.step(token, chunks, 0), RESTART_MS);
       return;
     }
     this.show(chunks[i]);
