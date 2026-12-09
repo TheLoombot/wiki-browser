@@ -17,8 +17,11 @@ Open http://localhost:8000.
 ## Use
 - Scroll (or swipe, or arrow keys / j k) to move through the category.
 - Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
-- Tap a link in the article to open that page as a card in one of its categories.
+- Tap a link in the article to open that page as a card in one of its categories, in a new column. The article stays open in the column you left; browser back (or a swipe right) returns to it as you left it.
 - Browser back returns to the previous feed.
+- ☆/★ saves a page (on a card or in the article header). The panel saves the current category, lists saved categories and opens your saved pages.
+- Picking a category in the panel swaps the current column; search, saved pages and article links open a new column.
+- Cards zoom and pan slowly, cycle through extra photos, and show captions from the page's intro. Hold a finger or the mouse button to pause.
 - Tap the category label (top left), or press `/`, to open the explore panel: search, and the card's other categories. Close it with ×, Esc, a tap on the card below, or a drag up.
 - Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed; drag left (or ←) to go forward again. Forward only works after going back.
 
@@ -28,6 +31,7 @@ Open http://localhost:8000.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
+- `src/saved.js`: saved pages and categories (localStorage). `src/captions.js`: caption splitting and playback.
 - `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/gestures.js`, `src/sheet-drag.js`, `src/app.js`: UI, sheets, gestures and back stack.
 
 ## First run: browser checks (spec section 9)
