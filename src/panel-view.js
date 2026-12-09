@@ -46,6 +46,17 @@ export class PanelView {
     this.input.placeholder = 'Search Wikipedia';
     this.input.enterKeyHint = 'search';
     this.input.setAttribute('aria-label', 'Search Wikipedia');
+    // Focusing the box highlights any previous query so typing replaces it.
+    let justFocused = false;
+    this.input.addEventListener('focus', () => {
+      this.input.select();
+      justFocused = true;
+    });
+    // The mouse-up that finishes a click would otherwise collapse the selection.
+    this.input.addEventListener('mouseup', (e) => {
+      if (justFocused) e.preventDefault();
+      justFocused = false;
+    });
     const submit = document.createElement('button');
     submit.type = 'submit';
     submit.textContent = 'Search';
