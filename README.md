@@ -22,6 +22,7 @@ Open http://localhost:8000.
 - ☆/★ saves a page (on a card or in the article header). The panel opens your saved pages.
 - The layers button on a card lists the page's other categories; picking one swaps the current column; search, saved pages and article links open a new column.
 - Cards zoom and pan slowly, cross-fade through more media from the page (video clips and GIFs first, then the largest photos; landscape photos sit over a blurred copy of themselves), and show captions from the page's first four intro sentences. Hold a finger or the mouse button to pause.
+- The dice button loads a random page (a fresh start, replacing the current column).
 - Tap the magnifier button on a card, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
 - Drag right (or two-finger trackpad swipe, or the → key) to go back to the previous feed; drag left (or ←) to go forward again. Forward only works after going back.
 

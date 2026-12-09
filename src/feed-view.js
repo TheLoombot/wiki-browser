@@ -30,8 +30,9 @@ export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on a card's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onCurrent, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onRandom, onCurrent, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
+    this.onRandom = onRandom;
     this.onCurrent = onCurrent;
     this.onSearch = onSearch;
     this.onCategories = onCategories;
@@ -237,7 +238,7 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton);
+      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton, el.randomButton);
       el.append(subtitle);
     };
 
@@ -303,10 +304,24 @@ export class FeedView {
     search.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
     });
-    el.append(save, cats, search, subtitle);
+    const random = document.createElement('button');
+    random.type = 'button';
+    random.className = 'card-random';
+    random.setAttribute('aria-label', 'Random page');
+    random.title = 'Random page';
+    random.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><path d="M3.5 7 12 12l8.5-5M12 12v10"/><circle cx="12.0" cy="7.0" r="1.15" fill="currentColor" stroke="none"/><circle cx="5.79" cy="11.05" r="1.15" fill="currentColor" stroke="none"/><circle cx="9.71" cy="17.95" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.12" cy="13.25" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.25" cy="14.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="18.38" cy="15.75" r="1.15" fill="currentColor" stroke="none"/></svg>';
+    random.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onRandom();
+    });
+    random.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    });
+    el.append(save, cats, search, random, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
     el.searchButton = search;
+    el.randomButton = random;
     // Pages we have looked up before (in another category, say) show their badge at once.
     const known = knownCategories(card.title);
     if (known !== undefined) this.showCategoryCount(el, known);

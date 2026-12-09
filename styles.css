@@ -267,7 +267,7 @@ button {
 
 .panel {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 216px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 272px);
   left: 12px;
   right: 12px;
   z-index: 5;
@@ -511,7 +511,8 @@ button {
 .card-save[aria-pressed="true"],
 .article-save[aria-pressed="true"] { color: var(--accent); }
 .card-cats,
-.card-search {
+.card-search,
+.card-random {
   position: absolute;
   top: calc(max(10px, env(safe-area-inset-top)) + 108px);
   right: 12px;
@@ -527,6 +528,9 @@ button {
 }
 .card-search {
   top: calc(max(10px, env(safe-area-inset-top)) + 164px);
+}
+.card-random {
+  top: calc(max(10px, env(safe-area-inset-top)) + 220px);
 }
 .card-cats .cats-badge {
   position: absolute;
@@ -549,7 +553,7 @@ button {
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 216px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 272px);
   right: 12px;
   left: 12px;
   z-index: 5;

@@ -11,7 +11,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 ## 2. Scope
 
 **In scope (POC)**
-- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), and the search button (section 11). Card presentation (Ken Burns, captions, palette) is section 15.
+- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), the search button (section 11) and the dice button (random page, section 19). Card presentation (Ken Burns, captions, palette) is section 15.
 - Article view: tapping a card opens the full article as a sheet over the card (5.5).
 - Vertical scroll to the next or previous member page of the current category.
 - First load: random category from the starter list (section 7), random start page.
@@ -297,6 +297,7 @@ The address bar holds a hash route (hashes, so no server rewrites are needed on 
 - Names use underscores for spaces and drop the `Category:` prefix; other characters are percent-encoded (a `/` inside a title becomes `%2F`). Names starting with an underscore can't be Wikipedia titles, so the reserved words never clash with a category.
 - The URL follows the current card with `history.replaceState` (no extra history entries; new columns still push entries as before). The tab title is the page title. The article sheet and the panel are not in the URL.
 - Opening a link (first load, or editing the hash in the address bar): `{category}/{page}` opens that category positioned at the page (the locate step of 5.4); if the page isn't found there it opens in one of its own categories; if the page doesn't exist the category opens at a random page; if the category is unknown or empty, a random starter category opens. In every fallback the address bar is rewritten to the page actually shown. Search and saved links open as that feed; if they fail, a random starter opens.
+- **Dice button** (last in the card's right-hand column; an angled die showing faces 1, 2 and 3 with real pip layouts): replaces the current column with a fresh random start, as if the app had loaded with no hash. Back returns to the previous column, as with a category swap.
 - Only the column on screen is in the URL: reloading or sharing restores that column, not the back stack. Category membership and order change over time, so a link means "this category, near this page".
 
 ## Appendix A: later (not POC)
