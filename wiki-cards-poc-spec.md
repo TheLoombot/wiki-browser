@@ -129,7 +129,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - First load: about 1–2 calls. Each new batch of 20 cards: 1 call, plus 1 for the extract fallback if needed. No per-card calls.
 - About 1–2 calls per 20 cards, so scrolling alone stays far under 200/hour **[my inference]**.
 - Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
-- **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. Decision (2026-12-09): keep as is; watch the console for 429s and revisit if they appear.
+- **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. No problems seen in testing (2026-12-09).
 
 ## 7. Starting categories
 Accepted as proposed, then checked with `checks.html` on 2026-12-08: "Capitals in Europe" does not exist (replaced by "Capital cities in Europe", 52 pages) and "Cocktails" has only 2 direct pages (replaced by "Cocktails with gin", 85 pages). Page counts are direct pages only; subcategories are not shown. "Volcanoes of Japan" has just 7 pages and loops quickly; swap it if that feels thin.
@@ -265,13 +265,12 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 **TODOs**
 - Keyboard review (section 13), including whether to add keys for saving, and a key help overlay.
 - Wrong-card jank (section 14): one cause found and fixed; the other suspects are unverified.
-- Category-swap flicker: the old and new feeds were reported flashing back and forth a few times before settling. A fix was made (the old feed stays dimmed until the new one has fully faded in) from reading the code, not from reproducing it. Unconfirmed.
 - Later, small: remove the `Card jump?` console trace from `feed-view.js` once the wrong-card bug is settled.
 
-**Unverified in a browser** (all built 2026-12-09 without being run in a browser or on a phone): the article sheet tied to its column (state, scroll and history on back and forward), category swap in place, footnote scrolling, the saved pages feature, Ken Burns (zoom-out cards, slideshow cross-fades, pause on hold, long-press behaviour on iOS Safari), captions (sentence cut, chunking, word-by-word, read-more loop), the palette and the animated gradients.
+**Tested in a browser (2026-12-09):** the features built this session work well overall. The category-swap flicker is gone (fixed by keeping the old feed dimmed until the new one has fully faded in). Not specifically confirmed yet: removing a card from the saved pages feed.
 
 **Decided 2026-12-09**
-- Rate limit: keep fetching intro text and extra photos after 0.6 s on a card; revisit only if 429s show up.
+- Rate limit: no concern; intro text and extra photos are fetched after 0.6 s on a card.
 - Licensing and attribution of the extra photos: not a concern (POC); no filter.
 - Captions: word by word on two cards in five; one colour per card.
 - Palette: used on cards, captions, the category bar and the save star only. The article sheet keeps a standard Wikipedia-like look.
@@ -279,7 +278,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Collapsible article sections and updating `checks.html`: not wanted.
 
 **Still open**
-- Spec checklist items unchecked in section 9: the shape and ordering of call A's response, and the real anonymous rate limit.
+- Spec checklist item unchecked in section 9: the shape and ordering of call A's response. (The real anonymous rate limit is no longer a concern.)
 - Offline first-sentence fallback (Appendix A), for that phase.
 
 ## Appendix A: later (not POC)
