@@ -108,6 +108,7 @@ export class FeedView {
     this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
     this.label.hidden = !feed.label;
     this.label.replaceChildren(textEl('span', feed.label));
+    this.label.title = feed.label ?? ''; // the full name, when the bar cuts it off
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
     this.observer = new IntersectionObserver((entries) => this.onIntersect(entries), {
