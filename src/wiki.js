@@ -141,7 +141,7 @@ export async function introText(pageid) {
   return text;
 }
 
-const INTRO_SENTENCES = 5;
+const INTRO_SENTENCES = 4;
 const ABBREVIATIONS = /(?:^|[\s.])(?:[A-Z]|Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|No|Mt|Inc|Ltd|Co|Prof|Gen|Col|Lt|Sgt|Rev|Hon|c|ca)\.$/;
 
 // The first `count` whole sentences of the text (fewer if it has fewer).
