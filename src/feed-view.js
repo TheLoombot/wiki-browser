@@ -262,6 +262,13 @@ export class FeedView {
     save.dataset.pageid = card.pageid;
     save.addEventListener('click', (e) => {
       e.stopPropagation();
+      // In the saved pages feed, unsaving removes the card (after asking).
+      if (this.feed?.kind === 'saved' && isPageSaved(card.pageid)) {
+        if (!window.confirm(`Remove “${card.title}” from saved pages?`)) return;
+        togglePage(card);
+        this.removeCard(card);
+        return;
+      }
       togglePage(card);
     });
     save.addEventListener('keydown', (e) => {
@@ -371,6 +378,23 @@ export class FeedView {
       !this.article.isOpen &&
       !document.querySelector('.panel-scrim.open')
     );
+  }
+
+  removeCard(card) {
+    const el = this.cardEls.get(card.uid);
+    if (!el) return;
+    if (el === this.activeEl) {
+      this.captions.stop();
+      this.activeEl = null;
+    }
+    this.observer.unobserve(el);
+    el.remove();
+    this.cardEls.delete(card.uid);
+    this.feed.remove(card.uid);
+    if (!this.feed.cards.length) {
+      this.label.hidden = true;
+      this.showStatus('No saved pages left');
+    }
   }
 
   // Called when the saved list changes: refresh the bookmark on each card.

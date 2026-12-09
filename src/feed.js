@@ -45,6 +45,15 @@ export class Feed {
     if (i !== -1) this.index = i;
   }
 
+  // Drop a card (used when a page is unsaved from the saved pages feed).
+  remove(uid) {
+    const i = this.cards.findIndex((c) => c.uid === uid);
+    if (i === -1) return;
+    this.cards.splice(i, 1);
+    if (i < this.index) this.index--;
+    else if (this.index >= this.cards.length) this.index = Math.max(0, this.cards.length - 1);
+  }
+
   // Indices of loaded cards that should trigger a prefetch.
   wantsMore() {
     const d = this.config.prefetchDistance;
