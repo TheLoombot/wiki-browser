@@ -263,11 +263,8 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 2. **Wrong-card jank** (section 14): one cause found and fixed (back-loads mid-fling). Still unverified suspects: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`. Watch for recurrence; the `Card jump?` console warning prints an event trace if it happens.
 3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
 
-**Browser checks:** everything built on 2026-12-09 (video clips, GIFs and the slide order, the blurred backdrop without side gaps, the starter list, saved-feed removal) has been checked and works.
-
-- **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
-
 **Decided, no longer open**
+- **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
 - Rate limit and call volume: not a concern (no problems in testing); the intro-text and extra-slide calls stay as they are. (Ad hoc scripts that call Wikipedia quickly do get 429s; the starter script backs off and retries.)
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
 - Captions: first 4 sentences, one colour per card, word by word on two cards in five, with length-proportional pauses and punctuation pauses.
