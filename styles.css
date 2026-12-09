@@ -335,7 +335,10 @@ button {
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
 /* Ken Burns: photos on the card on screen zoom and drift; extra photos cross-fade in turn. */
+/* Resting pose = the first frame of the animation, so starting it doesn't make the photo jump. */
 .card.has-image img {
+  --kb-from: scale(1.1) translate(calc(var(--kb-x, 4%) * -0.8), calc(var(--kb-y, 2%) * -0.8));
+  transform: var(--kb-from);
   opacity: 0;
   transition: opacity 900ms ease;
 }
@@ -345,7 +348,7 @@ button {
 @keyframes ken-burns {
   /* Start already zoomed in and off to one side, then sweep to the other side. Offsets are
      kept within the spare image the zoom gives (half of scale - 1), so no edges show. */
-  from { transform: scale(1.1) translate(calc(var(--kb-x, 4%) * -0.8), calc(var(--kb-y, 2%) * -0.8)); }
+  from { transform: var(--kb-from); }
   to { transform: scale(1.35) translate(var(--kb-x, 4%), var(--kb-y, 2%)); }
 }
 

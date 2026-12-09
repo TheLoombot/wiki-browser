@@ -265,9 +265,13 @@ export class FeedView {
   activate(el) {
     if (el === this.activeEl) return;
     const previous = this.activeEl;
-    previous?.classList.remove('active');
-    this.stopSlides(previous);
     this.activeEl = el;
+    // Let the old card finish scrolling out before its photo is reset, so it doesn't jump.
+    setTimeout(() => {
+      if (previous === this.activeEl) return;
+      previous?.classList.remove('active');
+      this.stopSlides(previous);
+    }, 700);
     el.classList.add('active');
     this.captions.stop();
     clearTimeout(this.captionTimer);
@@ -311,17 +315,18 @@ export class FeedView {
           at = (at + 1) % imgs.length;
           imgs[at].classList.add('show');
         }
-        this.slideTimer = setTimeout(tick, SLIDE_MS);
+        el.slideTimer = setTimeout(tick, SLIDE_MS);
       };
-      this.slideTimer = setTimeout(tick, SLIDE_MS);
+      el.slideTimer = setTimeout(tick, SLIDE_MS);
     } catch (err) {
       console.warn('No extra images', err);
     }
   }
 
   stopSlides(el) {
-    clearTimeout(this.slideTimer);
-    if (!el?.extraImgs) return;
+    if (!el) return;
+    clearTimeout(el.slideTimer);
+    if (!el.extraImgs) return;
     // Back to the card's own image for next time.
     for (const img of el.querySelectorAll('img')) img.classList.remove('show');
     el.querySelector('img')?.classList.add('show');
