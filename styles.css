@@ -19,22 +19,38 @@
   /* How much of the card shows above the article sheet. */
   --sheet-top: max(56px, 8dvh);
 
-  /* App-wide palette: bright colours with a text colour that reads on them (7 pairs).
-     Captions take one per card; the save star uses the first as its accent. */
+  /* App-wide palette, seven tones. Each has a bright colour with a text colour that reads on
+     it (caption background and text, the category bar's underline) and two deep shades for
+     gradients (cards without an image, the category bar). A card picks one tone from its
+     title; see the data-pal rules below. */
   --pal-0-bg: #ffd23f; /* sunshine */
   --pal-0-fg: #16130a;
+  --pal-0-deep-a: #7a5f00;
+  --pal-0-deep-b: #2b2200;
   --pal-1-bg: #3ddc97; /* mint */
   --pal-1-fg: #04251a;
+  --pal-1-deep-a: #10613f;
+  --pal-1-deep-b: #07261b;
   --pal-2-bg: #4cc9f0; /* sky */
   --pal-2-fg: #041f2b;
+  --pal-2-deep-a: #0e5170;
+  --pal-2-deep-b: #08222f;
   --pal-3-bg: #ff5c93; /* pink */
   --pal-3-fg: #1c0610;
+  --pal-3-deep-a: #7a1d42;
+  --pal-3-deep-b: #2b0b18;
   --pal-4-bg: #6c4cf0; /* violet */
   --pal-4-fg: #ffffff;
+  --pal-4-deep-a: #3a2793;
+  --pal-4-deep-b: #150d38;
   --pal-5-bg: #ffffff; /* paper */
   --pal-5-fg: #111111;
+  --pal-5-deep-a: #454e60;
+  --pal-5-deep-b: #161a22;
   --pal-6-bg: #000000; /* ink */
   --pal-6-fg: #ffffff;
+  --pal-6-deep-a: #3a424d;
+  --pal-6-deep-b: #101216;
   --accent: var(--pal-0-bg);
 }
 
@@ -125,16 +141,18 @@ body.modal-open { overflow: hidden; }
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) 16px 10px;
   border: 0;
+  border-bottom: 3px solid var(--tone-bg, transparent);
   border-radius: 0;
-  background: rgba(0, 0, 0, 0.55);
-  color: var(--muted);
+  /* Tinted with the tone of the card on screen. */
+  background: linear-gradient(90deg, var(--tone-deep-a, #222), var(--tone-deep-b, #111));
+  color: #fff;
   font-size: 16px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 .feed-label span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.feed-label:hover, .feed-label:focus-visible { background: rgba(0, 0, 0, 0.7); color: #fff; }
+.feed-label:hover, .feed-label:focus-visible { filter: brightness(1.2); color: #fff; }
 .feed-label[hidden] { display: none; }
 
 .feed-status {
@@ -165,7 +183,7 @@ body.modal-open { overflow: hidden; }
   gap: 16px;
   padding: 32px 24px;
   cursor: pointer;
-  background: linear-gradient(160deg, hsl(var(--hue, 220) 45% 28%), hsl(var(--hue, 220) 40% 12%));
+  background: linear-gradient(160deg, var(--tone-deep-a, #243a5e), var(--tone-deep-b, #0f1724));
 }
 .card:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
 
@@ -408,17 +426,53 @@ button {
 }
 .subtitle.on { opacity: 1; }
 .card:not(.has-image) .subtitle { top: auto; bottom: 14%; transform: none; }
-.card[data-pal="0"] { --cap-bg: var(--pal-0-bg); --cap-fg: var(--pal-0-fg); }
-.card[data-pal="1"] { --cap-bg: var(--pal-1-bg); --cap-fg: var(--pal-1-fg); }
-.card[data-pal="2"] { --cap-bg: var(--pal-2-bg); --cap-fg: var(--pal-2-fg); }
-.card[data-pal="3"] { --cap-bg: var(--pal-3-bg); --cap-fg: var(--pal-3-fg); }
-.card[data-pal="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); }
-.card[data-pal="5"] { --cap-bg: var(--pal-5-bg); --cap-fg: var(--pal-5-fg); }
-.card[data-pal="6"] { --cap-bg: var(--pal-6-bg); --cap-fg: var(--pal-6-fg); }
+/* A card (and its feed, for the category bar) takes its tone from data-pal. */
+.card[data-pal="0"], .feed-wrap[data-pal="0"] {
+  --tone-bg: var(--pal-0-bg);
+  --tone-fg: var(--pal-0-fg);
+  --tone-deep-a: var(--pal-0-deep-a);
+  --tone-deep-b: var(--pal-0-deep-b);
+}
+.card[data-pal="1"], .feed-wrap[data-pal="1"] {
+  --tone-bg: var(--pal-1-bg);
+  --tone-fg: var(--pal-1-fg);
+  --tone-deep-a: var(--pal-1-deep-a);
+  --tone-deep-b: var(--pal-1-deep-b);
+}
+.card[data-pal="2"], .feed-wrap[data-pal="2"] {
+  --tone-bg: var(--pal-2-bg);
+  --tone-fg: var(--pal-2-fg);
+  --tone-deep-a: var(--pal-2-deep-a);
+  --tone-deep-b: var(--pal-2-deep-b);
+}
+.card[data-pal="3"], .feed-wrap[data-pal="3"] {
+  --tone-bg: var(--pal-3-bg);
+  --tone-fg: var(--pal-3-fg);
+  --tone-deep-a: var(--pal-3-deep-a);
+  --tone-deep-b: var(--pal-3-deep-b);
+}
+.card[data-pal="4"], .feed-wrap[data-pal="4"] {
+  --tone-bg: var(--pal-4-bg);
+  --tone-fg: var(--pal-4-fg);
+  --tone-deep-a: var(--pal-4-deep-a);
+  --tone-deep-b: var(--pal-4-deep-b);
+}
+.card[data-pal="5"], .feed-wrap[data-pal="5"] {
+  --tone-bg: var(--pal-5-bg);
+  --tone-fg: var(--pal-5-fg);
+  --tone-deep-a: var(--pal-5-deep-a);
+  --tone-deep-b: var(--pal-5-deep-b);
+}
+.card[data-pal="6"], .feed-wrap[data-pal="6"] {
+  --tone-bg: var(--pal-6-bg);
+  --tone-fg: var(--pal-6-fg);
+  --tone-deep-a: var(--pal-6-deep-a);
+  --tone-deep-b: var(--pal-6-deep-b);
+}
 .subtitle span {
   padding: 4px 10px;
-  background: var(--cap-bg, #000);
-  color: var(--cap-fg, #fff);
+  background: var(--tone-bg, #000);
+  color: var(--tone-fg, #fff);
   font-family: var(--font);
   font-size: 20px;
   font-weight: 700;

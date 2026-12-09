@@ -216,7 +216,6 @@ export class FeedView {
 
     const textOnly = () => {
       el.classList.remove('has-image');
-      el.style.setProperty('--hue', hue(card.title));
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
       if (el.saveButton) el.append(el.saveButton);
@@ -281,6 +280,7 @@ export class FeedView {
       this.stopSlides(previous);
     }, 700);
     el.classList.add('active');
+    this.root.dataset.pal = el.dataset.pal; // tints the category bar
     this.captions.stop();
     clearTimeout(this.captionTimer);
     this.captionTimer = setTimeout(() => {
@@ -461,7 +461,7 @@ function button(label, onClick) {
   return el;
 }
 
-// Stable background hue per title for cards without an image.
+// Stable number per title: picks a card's palette tone and Ken Burns direction.
 function hue(title) {
   let h = 0;
   for (const ch of title) h = (h * 31 + ch.codePointAt(0)) % 360;
