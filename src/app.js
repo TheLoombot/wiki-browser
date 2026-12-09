@@ -37,10 +37,6 @@ function syncModal() {
 }
 
 const panel = new PanelView(stage, {
-  getContext: () => {
-    const feed = views[depth]?.feed;
-    return { card: feed?.current ?? null, category: feed?.category ?? null };
-  },
   onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
   onSavedPages: () => openFeed(async () => SavedFeed.start(wiki, CONFIG, savedPages())),
   onRequestClose: () => history.back(),

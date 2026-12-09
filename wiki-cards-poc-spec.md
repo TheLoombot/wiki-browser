@@ -1,6 +1,6 @@
 # Wiki Cards POC: spec
 
-Status: draft v7 (2026-12-09, end of day), synced to the build (sections 15–18 are new). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+Status: draft v8 (2026-12-09, end of day), synced to the build (sections 15–19 are new). Items marked **[verify]** are original-spec assumptions that were never separately written up as checked; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
 A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages can be saved. The browser calls the MediaWiki Action API directly.
@@ -17,12 +17,12 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 - First load: random category from the starter list (section 7), random start page.
 - Operation "open article P in feed" (5.4), triggered by tapping an internal article link in the article view.
 - Back stack: return to the previous feed after following a link (5.6).
-- Search and the explore panel (section 11); saving pages (section 16).
+- Search and the explore panel (section 11); saving pages (section 16); permanent links, the dice (random page) button and the open-on-Wikipedia link (sections 19 and 17).
 
 **Out of scope (POC)**
 - Backend, proxy, OAuth, accounts.
 - Subcategories (only pages are shown).
-- Showing categories on the card.
+- Showing categories on the card itself (they sit behind the layers button, section 11).
 - Offline data, top-1M articles, pageviews ranking (see Appendix A).
 - Syncing saved items across devices (saves live in this browser only).
 - Attribution (deferred; see section 8).
@@ -194,7 +194,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Horizontal movement only counts when clearly more horizontal than vertical, so vertical scrolling is unaffected. Horizontal gestures are off while the article sheet or the panel is open.
 - A drag that ends over a card does not also open the article.
 
-## 12. Forward navigation, label-opened panel, article sheet (all built 2026-12-08)
+## 12. Forward navigation, panel, article sheet (all built 2026-12-08)
 
 **Forward navigation replaces the swipe-to-open panel** (built 2026-12-08)
 - The feeds form a horizontal strip: older feed, current feed, feeds you backed out of. Dragging right goes back (as now); dragging left goes forward when there is a feed to go forward to. Same side-by-side, 1:1 movement as swipe back; trackpad swipes work the same.
@@ -275,13 +275,15 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Rate limit and call volume: not a concern (no problems in testing); the intro-text and extra-slide calls stay as they are. (Ad hoc scripts that call Wikipedia quickly do get 429s; the starter script backs off and retries.)
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
 - Captions: first 4 sentences, one colour per card, word by word on two cards in five, with length-proportional pauses and punctuation pauses.
-- Saved pages feed: unsaving removes the card, after confirmation.
+- Saved pages feed: unsaving removes the card, after confirmation. Saved categories were removed (for now).
+- Card buttons (right column): ☆ save, layers (other categories, with a count badge), magnifier (search and saved pages), dice (random page, opens a new column). The category bar is plain text.
+- Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
 - Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
 - The category-swap flicker is fixed.
 
 **Housekeeping**
-- Everything is committed and the remote has all of it as of the end of this session.
+- Everything is committed and pushed (local `main` matches `origin/main`).
 - `README.md` describes the current behaviour and files.
 
 ## 19. Permanent links (built 2026-12-09)

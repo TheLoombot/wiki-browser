@@ -3,13 +3,11 @@
 import { savedPages } from './saved.js';
 
 export class PanelView {
-  // getContext() returns { card, category } for the card on screen.
   // onSearch(query); onSavedPages();
   // onRequestClose().
-  constructor(stage, { getContext, onSearch, onSavedPages, onRequestClose }) {
+  constructor(stage, { onSearch, onSavedPages, onRequestClose }) {
     this.onSavedPages = onSavedPages;
     this.stage = stage;
-    this.getContext = getContext;
     this.isOpen = false;
 
     // Tapping the card behind the panel closes it (the scrim is invisible).

@@ -106,9 +106,7 @@ export class FeedView {
     // The bar's tone belongs to the category, so it is the same on every card and every visit.
     this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
     this.label.hidden = !feed.label;
-    this.label.setAttribute('aria-label', `${feed.label}: explore`);
     this.label.replaceChildren(textEl('span', feed.label));
-    this.label.lastChild.setAttribute('aria-hidden', 'true');
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
     this.observer = new IntersectionObserver((entries) => this.onIntersect(entries), {
