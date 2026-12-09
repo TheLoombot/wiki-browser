@@ -69,6 +69,7 @@ export class FeedView {
     for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, this.release);
     this.lastScroll = 0;
     this.pendingBack = []; // back batches held until scrolling stops
+    this.pendingFwd = []; // likewise for forward batches
     this.el.addEventListener('scroll', () => {
       this.lastScroll = performance.now();
       clearTimeout(this.scrollTimer);
@@ -131,17 +132,22 @@ export class FeedView {
     }
     const els = event.cards.map((c) => this.renderCard(c));
     this.log('insert', { side: event.side, n: els.length, scrollTop: this.el.scrollTop });
-    if (event.side === 'fwd') {
-      this.edges.fwd.before(...els);
-      for (const el of els) this.observer.observe(el);
-    } else if (this.visible && performance.now() - this.lastScroll < SCROLL_IDLE_MS) {
-      // Writing scrollTop mid-fling leaves the browser's pending snap point at its old pixel
-      // offset, which now holds a different card (we landed 20 cards off). Wait for it to stop.
-      this.pendingBack.push(els);
-      this.log('deferred', { n: els.length });
+    if (this.visible && performance.now() - this.lastScroll < SCROLL_IDLE_MS) {
+      // Writing scrollTop (back) or growing the content (fwd) mid-fling leaves the browser's
+      // pending snap point at its old pixel offset, which can now hold a different card (we
+      // landed 20 cards off, and once 5 back). Wait for the scroll to stop.
+      (event.side === 'fwd' ? this.pendingFwd : this.pendingBack).push(els);
+      this.log('deferred', { side: event.side, n: els.length });
+    } else if (event.side === 'fwd') {
+      this.insertFwd(els);
     } else {
       this.insertBack(els);
     }
+  }
+
+  insertFwd(els) {
+    this.edges.fwd.before(...els);
+    for (const el of els) this.observer.observe(el);
   }
 
   insertBack(els) {
@@ -157,6 +163,7 @@ export class FeedView {
   }
 
   onScrollIdle() {
+    for (const els of this.pendingFwd.splice(0)) this.insertFwd(els);
     for (const els of this.pendingBack.splice(0)) this.insertBack(els);
     this.checkLanding();
   }
@@ -504,7 +511,7 @@ export class FeedView {
   // card, or a reversal of direction right after cards were inserted or we scrolled ourselves.
   traceCurrent(before, entry) {
     const delta = this.feed.index - before;
-    this.log('current', { uid: entry.target.dataset.uid, ratio: +entry.intersectionRatio.toFixed(2), delta });
+    this.log('current', { uid: entry.target.dataset.uid, ratio: +entry.intersectionRatio.toFixed(2), delta, scrollTop: this.el.scrollTop });
     if (!delta) return;
     const now = performance.now();
     const ours = this.trace.some(

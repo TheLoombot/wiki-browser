@@ -227,7 +227,7 @@ Sometimes the feed jumps to the wrong card, seemingly when the user is scrolling
 - Edge markers loading more at the same time as the user scrolls, and wrap-around at the ends of a category.
 - Keyboard stepping (`step`) while loads are in flight.
 
-Found so far: a back-load landing mid-fling left the browser's pending snap point at its old pixel offset, which then held a card from the new batch (20 cards off). Fix: back batches are held until scrolling stops, then inserted with the position correction. `feed-view.js` still logs `Card jump?` warnings with an event trace. Still unverified suspects from the review: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`.
+Found so far: a back-load landing mid-fling left the browser's pending snap point at its old pixel offset, which then held a card from the new batch (20 cards off). Fix: back batches are held until scrolling stops, then inserted with the position correction. Forward batches are held the same way (added 2026-12-09 after a trace showed a 5-card reversal right after a forward insert). `feed-view.js` still logs `Card jump?` warnings with an event trace. Still unverified suspects from the review: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`.
 
 ## 15. Card presentation (built 2026-12-08 and 2026-12-09)
 Everything here runs on the card that is "active": at least 60% on screen (the same threshold that sets the feed's current card). It is a visual layer only; it does not change which card is current.
