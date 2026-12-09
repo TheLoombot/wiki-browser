@@ -30,7 +30,7 @@ export function chunkCaptions(text) {
 
 const RESTART_MS = 1200; // blank pause before the captions loop
 
-const WORD_HOLD_MS = 900; // how long a finished caption stays up in word-by-word mode
+const WORD_HOLD_MS = 400; // how long a finished caption stays up in word-by-word mode
 
 // Pause after a word, in ms: longer words and punctuation take longer, with jitter and the
 // odd hesitation, so it sounds less like a metronome.
@@ -117,12 +117,12 @@ export class CaptionPlayer {
         this.timer = setTimeout(() => next(j), 250);
         return;
       }
-      if (j >= spans.length) {
-        this.timer = setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS);
-        return;
-      }
       spans[j].classList.add('in');
-      this.timer = setTimeout(() => next(j + 1), wordDelayMs(words[j]));
+      // After the last word, go straight to the short hold (no per-word pause on top of it).
+      this.timer =
+        j === spans.length - 1
+          ? setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS)
+          : setTimeout(() => next(j + 1), wordDelayMs(words[j]));
     };
     next(0);
   }
