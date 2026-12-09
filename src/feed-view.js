@@ -1,7 +1,7 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage, setSaveButton } from './saved.js';
 import { ArticleView } from './article-view.js';
-import { introText, extraImages } from './wiki.js';
+import { introText, extraImages, pageWithCategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 
@@ -209,6 +209,7 @@ export class FeedView {
     el.className = 'card';
     el.dataset.uid = card.uid;
     el.dataset.pageid = card.pageid;
+    el.dataset.title = card.title;
     el.style.setProperty('--kb-x', `${((hue(card.title) % 7) - 3) * 1.4 || 3}%`);
     el.style.setProperty('--kb-y', `${((hue(card.title) % 5) - 2) * 1.2 || 2}%`);
     if (card.title.length % 2) el.classList.add('zoom-out');
@@ -282,6 +283,7 @@ export class FeedView {
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
     cats.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (el.catCount === 0) return;
       this.onCategories(card, el);
     });
     cats.addEventListener('keydown', (e) => {
@@ -320,7 +322,32 @@ export class FeedView {
     this.captionTimer = setTimeout(() => {
       this.startCaptions(el);
       this.startSlides(el);
+      this.countCategories(el);
     }, 600);
+  }
+
+  // The layers button shows how many other categories the page is in, and is disabled when
+  // there are none. Looked up once the card has settled (the menu reuses the same cached call).
+  async countCategories(el) {
+    if (el.catCount !== undefined) return;
+    try {
+      const found = await pageWithCategories(el.dataset.title);
+      const current = this.feed?.category;
+      const others = (found?.categories ?? []).filter((c) => c.title !== current).length;
+      el.catCount = others;
+      const button = el.catsButton;
+      button.querySelector('.cats-badge')?.remove();
+      button.classList.toggle('empty', others === 0);
+      button.setAttribute('aria-disabled', others === 0 ? 'true' : 'false');
+      if (others > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'cats-badge';
+        badge.textContent = String(others);
+        button.append(badge);
+      }
+    } catch (err) {
+      console.warn('No category count', err);
+    }
   }
 
   // Cards with more slides available (photos, GIFs, short clips) cross-fade through them; see

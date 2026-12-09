@@ -567,6 +567,23 @@ button {
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
 }
+.card-cats .cats-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #111;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  pointer-events: none;
+}
+.card-cats.empty { opacity: 0.35; cursor: default; }
 .panel-saved ul { margin-bottom: 8px; }
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
