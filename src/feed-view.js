@@ -28,10 +28,11 @@ const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -de
 
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
-  // onLabel() is the tap on the category label at the top left (opens the panel).
+  // onSearch() is the tap on a card's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onCategories, onOpen, onLabel, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
+    this.onSearch = onSearch;
     this.onCategories = onCategories;
     this.feed = null;
     this.cardEls = new Map();
@@ -42,11 +43,9 @@ export class FeedView {
     this.root = document.createElement('section');
     this.root.className = 'feed-wrap';
     this.root.hidden = true;
-    this.label = document.createElement('button');
-    this.label.type = 'button';
+    this.label = document.createElement('div');
     this.label.className = 'feed-label';
     this.label.hidden = true;
-    this.label.addEventListener('click', onLabel);
     this.status = document.createElement('div');
     this.status.className = 'feed-status';
     this.el = document.createElement('div');
@@ -106,7 +105,7 @@ export class FeedView {
     this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
     this.label.hidden = !feed.label;
     this.label.setAttribute('aria-label', `${feed.label}: explore`);
-    this.label.replaceChildren(textEl('span', feed.label), textEl('span', '▾'));
+    this.label.replaceChildren(textEl('span', feed.label));
     this.label.lastChild.setAttribute('aria-hidden', 'true');
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
@@ -237,7 +236,7 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      if (el.saveButton) el.append(el.saveButton, el.catsButton);
+      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton);
       el.append(subtitle);
     };
 
@@ -289,9 +288,24 @@ export class FeedView {
     cats.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
     });
-    el.append(save, cats, subtitle);
+    const search = document.createElement('button');
+    search.type = 'button';
+    search.className = 'card-search';
+    search.setAttribute('aria-label', 'Search and saved pages');
+    search.title = 'Search and saved pages';
+    search.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
+    search.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onSearch();
+    });
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    });
+    el.append(save, cats, search, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
+    el.searchButton = search;
     // Pages we have looked up before (in another category, say) show their badge at once.
     const known = knownCategories(card.title);
     if (known !== undefined) this.showCategoryCount(el, known);

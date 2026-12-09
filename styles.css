@@ -120,7 +120,7 @@ body.modal-open { overflow: hidden; }
 }
 .feed::-webkit-scrollbar { display: none; }
 
-/* Category label: a full-width bar across the top; a button that opens the explore panel. */
+/* Category label: a full-width bar across the top. */
 .feed-label {
   position: absolute;
   top: 0;
@@ -141,10 +141,8 @@ body.modal-open { overflow: hidden; }
   font-size: 16px;
   text-align: left;
   white-space: nowrap;
-  cursor: pointer;
 }
 .feed-label span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.feed-label:hover, .feed-label:focus-visible { filter: brightness(1.2); color: #fff; }
 .feed-label[hidden] { display: none; }
 
 .feed-status {
@@ -553,7 +551,8 @@ button {
 }
 .card-save[aria-pressed="true"],
 .article-save[aria-pressed="true"] { color: var(--accent); }
-.card-cats {
+.card-cats,
+.card-search {
   position: absolute;
   top: calc(max(10px, env(safe-area-inset-top)) + 108px);
   right: 12px;
@@ -566,6 +565,9 @@ button {
   border: 0;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
+}
+.card-search {
+  top: calc(max(10px, env(safe-area-inset-top)) + 164px);
 }
 .card-cats .cats-badge {
   position: absolute;
@@ -588,7 +590,7 @@ button {
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 160px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 216px);
   right: 12px;
   left: 12px;
   z-index: 5;

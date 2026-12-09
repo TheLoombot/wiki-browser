@@ -11,7 +11,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 ## 2. Scope
 
 **In scope (POC)**
-- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), and the category bar is a button (section 11). Card presentation (Ken Burns, captions, palette) is section 15.
+- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), and the search button (section 11). Card presentation (Ken Burns, captions, palette) is section 15.
 - Article view: tapping a card opens the full article as a sheet over the card (5.5).
 - Vertical scroll to the next or previous member page of the current category.
 - First load: random category from the starter list (section 7), random start page.
@@ -182,8 +182,8 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - On the first feed (nothing to go back to): nothing happens.
 - The trackpad swipe (two fingers) follows the system's scroll direction, like vertical scrolling, and moves the screens 1:1 with the fingers; it ends when the swipe, including its momentum, stops, then snaps the same way as a touch drag.
 
-**Explore panel (tap the category label)**
-- The category label is a full-width bar across the top (16 px text, name left, ▾ right), tinted by category (15.5). It is a button with a chevron (also on search feeds, saved pages and lone-article feeds). Tapping it, or pressing `/` (which also focuses the search box), opens the panel.
+**Explore panel (search button on each card)**
+- The category label is a full-width bar across the top (16 px text), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
 - The panel drops down from the top over the card as a sheet; the card stays visible below it under a scrim. Close: tap the card below, drag the header or bottom handle up (touch), ×, Esc or browser back. The panel has its own history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
 - **Layers button (on each card, under the save button):** opens a small menu over the card listing the page's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts). The button carries a small badge with the number of other categories and is dimmed and inert when there are none. The count comes from the same call as the list (call B), made once a card has settled (after 0.6 s, like captions) and cached, so opening the menu then costs only the page counts. It closes on a tap elsewhere or Escape and has no history entry. Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. It **replaces the feed in the current column** instead of adding one: the old feed dims while the new one loads, then the new one fades in over it. The panel's history entry is reused, so back goes to the previous column, not to the old category.
@@ -202,9 +202,8 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - With nothing to go forward to: a small rubber-band (the content nudges left a few pixels and springs back).
 - Keyboard: ← becomes forward; a new key opens the panel (suggested: `/` for search).
 
-**Panel opens from the category label** (built 2026-12-08)
-- The label (now a full-width bar, section 11) is a tappable button (with a chevron). It stays tappable on search feeds and lone-article feeds, since search lives in the panel.
-- The panel drops down from the label as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents unchanged (search, the card's other categories with counts).
+**Panel (built 2026-12-08; opened from the search button since 2026-12-09)**
+- The panel drops down from the top as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents: search and the Saved pages row.
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
 
 **Article opens as a sheet above the card** (built 2026-12-08)

@@ -136,7 +136,7 @@ function makeView(load) {
     load,
     onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
     onOpen: openArticle,
-    onLabel: openPanel,
+    onSearch: openPanel,
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
     onRequestClose: () => history.back(),
     onArticleChange: syncModal,
