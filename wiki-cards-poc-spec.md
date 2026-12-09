@@ -3,7 +3,7 @@
 Status: draft v7 (2026-12-09, end of day), synced to the build (sections 15–18 are new). Items marked **[verify]** are untested; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
-A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages and categories can be saved. The browser calls the MediaWiki Action API directly.
+A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages can be saved. The browser calls the MediaWiki Action API directly.
 
 ## 1a. Config
 All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallback scan 4 x 500, max 3 categories tried, cache 3600 s, 429 backoff, max 5 retries, image widths, 20 feeds in back stack) and `ALLOW_NONFREE_IMAGES` live in one config object, to tune after measuring 429s. Defaults accepted by the user.
@@ -17,7 +17,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 - First load: random category from the starter list (section 7), random start page.
 - Operation "open article P in feed" (5.4), triggered by tapping an internal article link in the article view.
 - Back stack: return to the previous feed after following a link (5.6).
-- Search and the explore panel (section 11); saving pages and categories (section 16).
+- Search and the explore panel (section 11); saving pages (section 16).
 
 **Out of scope (POC)**
 - Backend, proxy, OAuth, accounts.
@@ -187,7 +187,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - The panel drops down from the top over the card as a sheet; the card stays visible below it under a scrim. Close: tap the card below, drag the header or bottom handle up (touch), ×, Esc or browser back. The panel has its own history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
 - **Layers button (on each card, under the save button):** opens a small menu over the card listing the page's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts). Categories load only when the menu opens, so unopened cards cost no calls; because of that the button has no count badge and shows on every card (a page with none gets "No other categories"). It closes on a tap elsewhere or Escape and has no history entry. Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. It **replaces the feed in the current column** instead of adding one: the old feed dims while the new one loads, then the new one fades in over it. The panel's history entry is reused, so back goes to the previous column, not to the old category.
-- The panel shows: a "Save this category" toggle (☆/★) for the current feed's category; "Saved pages" with a count (opens the saved pages feed as a new column); and "Saved categories" as quick picks (each replaces the current column's feed, at a random position in that category).
+- The panel shows a "Saved pages" row with a count (opens the saved pages feed as a new column) once something is saved. Saving categories was removed (2026-12-09, for now).
 - Search: `list=search`, namespace 0, 20 results per batch. Results open as a card feed in result order (a new column, pushed onto the back stack). The feed starts at the first result, nothing before it ("Start of results"), and wraps to the first result after the last.
 
 **Gesture notes**
@@ -243,10 +243,10 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 
 **15.5 Category bar.** A full-width bar at the top. Its tone is chosen from the category name only, so it is the same on every card and every visit (two categories can share a tone). Deep gradient background, white text, and a 3 px underline in the tone's bright colour. Search and saved feeds use their own label for the tone.
 
-## 16. Saved pages and categories (built 2026-12-09)
-- Stored in this browser's `localStorage` (key `wiki-cards-saved`): saved pages (id, title, description, image, date) and saved categories, newest first. No account or sync.
+## 16. Saved pages (built 2026-12-09; saved categories removed)
+- Stored in this browser's `localStorage` (key `wiki-cards-saved`): saved pages (id, title, description, image, date), newest first. No account or sync.
 - A ☆/★ button on every card (top right, below the category bar) and in the article header saves or unsaves the page. All buttons update together. Saving from the article fetches the page's card data (call B) so it has an image and description.
-- The panel (section 11) saves the current category and lists saved categories and saved pages.
+- The panel (section 11) opens the saved pages.
 - Saved pages open as a feed ("Saved pages"): starts at the most recently saved page and goes through them newest to oldest, then loops back to the newest (scrolling up from the newest goes to the oldest). Nothing is fetched; the list is local. It opens as a new column.
 - Unsaving a card from inside the saved pages feed asks for confirmation, then removes every copy of the page from the feed at once (an empty feed shows "No saved pages left"). Unsaving anywhere else needs no confirmation and removes nothing.
 

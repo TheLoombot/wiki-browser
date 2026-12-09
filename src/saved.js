@@ -1,4 +1,4 @@
-// Saved pages and categories, kept in this browser's localStorage (no account or sync).
+// Saved pages, kept in this browser's localStorage (no account or sync).
 const KEY = 'wiki-cards-saved';
 
 let data = load();
@@ -7,9 +7,9 @@ const listeners = new Set();
 function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY));
-    return { pages: parsed?.pages ?? [], categories: parsed?.categories ?? [] };
+    return { pages: parsed?.pages ?? [] };
   } catch {
-    return { pages: [], categories: [] };
+    return { pages: [] };
   }
 }
 
@@ -28,9 +28,7 @@ export function onSavedChange(listener) {
 
 // Newest first.
 export const savedPages = () => data.pages.slice();
-export const savedCategories = () => data.categories.slice();
 export const isPageSaved = (pageid) => data.pages.some((p) => p.pageid === pageid);
-export const isCategorySaved = (title) => data.categories.some((c) => c.title === title);
 
 // card: { pageid, title, description, image }. Returns whether the page is now saved.
 export function togglePage(card) {
@@ -41,17 +39,6 @@ export function togglePage(card) {
   }
   const { pageid, title, description = null, image = null } = card;
   data.pages.unshift({ pageid, title, description, image, savedAt: Date.now() });
-  commit();
-  return true;
-}
-
-export function toggleCategory(title) {
-  if (isCategorySaved(title)) {
-    data.categories = data.categories.filter((c) => c.title !== title);
-    commit();
-    return false;
-  }
-  data.categories.unshift({ title, savedAt: Date.now() });
   commit();
   return true;
 }

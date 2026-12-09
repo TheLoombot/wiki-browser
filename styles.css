@@ -571,47 +571,53 @@ button {
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 148px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 152px);
   right: 12px;
   left: 12px;
   z-index: 5;
-  max-height: 55%;
+  max-height: min(55%, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgba(16, 16, 20, 0.96);
+  padding: 6px 0;
+  border-radius: 16px;
+  background: rgba(20, 20, 26, 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   --panel-muted: rgba(255, 255, 255, 0.6);
-  --panel-line: rgba(255, 255, 255, 0.14);
+  animation: cat-menu-in 160ms ease-out;
+}
+@keyframes cat-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
 .cat-menu h3 {
-  margin: 10px 16px 4px;
+  margin: 8px 18px 4px;
   color: var(--panel-muted);
-  font-size: 13px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
-.cat-menu p { margin: 8px 16px 14px; color: var(--panel-muted); }
-.cat-menu ul { list-style: none; margin: 0; padding: 0; }
+.cat-menu p { margin: 8px 18px 12px; color: var(--panel-muted); }
+.cat-menu ul { list-style: none; margin: 0; padding: 0 6px; }
 .cat-menu li button {
   display: flex;
   width: 100%;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 11px 12px;
   border: 0;
-  border-bottom: 1px solid var(--panel-line);
-  border-radius: 0;
+  border-radius: 10px;
   background: none;
   color: inherit;
   font: inherit;
+  font-size: 16px;
   text-align: left;
 }
 .cat-menu li button:hover,
-.cat-menu li button:focus-visible { background: rgba(255, 255, 255, 0.08); }
-.cat-menu .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
+.cat-menu li button:focus-visible { background: rgba(255, 255, 255, 0.12); }
+.cat-menu .panel-category-count { flex: none; color: var(--panel-muted); font-size: 13px; }
 .article-save {
   flex: none;
   width: 40px;

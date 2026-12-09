@@ -42,12 +42,6 @@ const panel = new PanelView(stage, {
   },
   onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
   onSavedPages: () => openFeed(async () => SavedFeed.start(wiki, CONFIG, savedPages())),
-  onSavedCategory: (title) =>
-    swapFeed(async () => {
-      const feed = await Feed.startIn(wiki, CONFIG, title);
-      if (!feed) throw new Error(`${title.replace(/^Category:/, '')} has no pages`);
-      return feed;
-    }),
   onRequestClose: () => history.back(),
 });
 

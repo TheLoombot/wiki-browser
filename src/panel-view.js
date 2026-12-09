@@ -1,15 +1,14 @@
 // Explore panel: search and saved items (spec sections 11, 12).
 // It drops down from the top over the card, which stays visible below it under a scrim.
 import { attachSheetDrag } from './sheet-drag.js';
-import { savedPages, savedCategories, isCategorySaved, toggleCategory } from './saved.js';
+import { savedPages } from './saved.js';
 
 export class PanelView {
   // getContext() returns { card, category } for the card on screen.
-  // onSearch(query); onSavedPages(); onSavedCategory(title);
+  // onSearch(query); onSavedPages();
   // onRequestClose().
-  constructor(stage, { getContext, onSearch, onSavedPages, onSavedCategory, onRequestClose }) {
+  constructor(stage, { getContext, onSearch, onSavedPages, onRequestClose }) {
     this.onSavedPages = onSavedPages;
-    this.onSavedCategory = onSavedCategory;
     this.stage = stage;
     this.getContext = getContext;
     this.isOpen = false;
@@ -115,48 +114,20 @@ export class PanelView {
     this.setProgress(0);
   }
 
-  // Saved items sit above the card's categories: save/unsave this category, the saved
-  // pages, and the saved categories as quick picks.
+  // The saved pages row (only once something is saved).
   renderSaved() {
-    const { category } = this.getContext();
-    const rows = [];
-    if (category) {
-      const name = category.replace(/^Category:/, '');
-      const saved = isCategorySaved(category);
-      const toggle = rowButton(`${saved ? '★ Saved' : '☆ Save'} this category`, name);
-      toggle.addEventListener('click', () => {
-        toggleCategory(category);
-        this.renderSaved();
-      });
-      rows.push(toggle);
-    }
     const pages = savedPages();
-    if (pages.length) {
-      const open = rowButton('Saved pages', `${pages.length.toLocaleString()} ${pages.length === 1 ? 'page' : 'pages'}`);
-      open.addEventListener('click', () => this.onSavedPages());
-      rows.push(open);
+    if (!pages.length) {
+      this.saved.replaceChildren();
+      return;
     }
-    const categories = savedCategories();
-    if (categories.length) {
-      const heading = textEl('h3', 'Saved categories');
-      const list = document.createElement('ul');
-      for (const c of categories) {
-        const item = document.createElement('li');
-        const button = rowButton(c.title.replace(/^Category:/, ''), '');
-        button.addEventListener('click', () => this.onSavedCategory(c.title));
-        item.append(button);
-        list.append(item);
-      }
-      rows.push(heading, list);
-    }
-    const wrap = document.createElement('ul');
-    const plain = rows.filter((r) => r.tagName === 'BUTTON').map((b) => {
-      const li = document.createElement('li');
-      li.append(b);
-      return li;
-    });
-    wrap.append(...plain);
-    this.saved.replaceChildren(wrap, ...rows.filter((r) => r.tagName !== 'BUTTON'));
+    const open = rowButton('Saved pages', `${pages.length.toLocaleString()} ${pages.length === 1 ? 'page' : 'pages'}`);
+    open.addEventListener('click', () => this.onSavedPages());
+    const item = document.createElement('li');
+    item.append(open);
+    const list = document.createElement('ul');
+    list.append(item);
+    this.saved.replaceChildren(list);
   }
 }
 
