@@ -140,6 +140,42 @@ export async function introText(pageid) {
   return text;
 }
 
+// Further photos from a page for the Ken Burns slideshow: up to three large photographs
+// other than the card's own image (given as its URL). Cached; [] when there are none.
+const extras = new Map();
+const NOT_PHOTO = /flag|logo|icon|seal|coat[ _]of|map|signature|symbol|diagram|chart|commons/i;
+
+export const fileName = (url) => {
+  const parts = url.split('/');
+  const name = url.includes('/thumb/') ? parts[parts.length - 2] : parts.at(-1);
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+export async function extraImages(pageid, mainSrc) {
+  if (!extras.has(pageid)) {
+    const pages = await queryAll({
+      pageids: pageid,
+      generator: 'images',
+      gimlimit: 15,
+      prop: 'imageinfo',
+      iiprop: 'url|size|mime',
+      iiurlwidth: thumbWidth,
+    });
+    const urls = pages
+      .map((p) => ({ title: p.title ?? '', info: p.imageinfo?.[0] }))
+      .filter(({ title, info }) => info && /^image\/(jpeg|webp|png)$/.test(info.mime))
+      .filter(({ title, info }) => info.width >= 700 && info.height >= 450 && !NOT_PHOTO.test(title))
+      .map(({ info }) => info.thumburl ?? info.url);
+    extras.set(pageid, urls);
+  }
+  const main = mainSrc ? fileName(mainSrc) : null;
+  return extras.get(pageid).filter((u) => fileName(u) !== main).slice(0, 3);
+}
+
 function toCard(page) {
   return {
     pageid: page.pageid,

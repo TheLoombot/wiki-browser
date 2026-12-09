@@ -1,6 +1,6 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage } from './saved.js';
-import { introText } from './wiki.js';
+import { introText, extraImages } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
@@ -21,6 +21,8 @@ const EDGE_TEXT = {
 
 // Quiet time after the last scroll event before we treat scrolling (a fling included) as over.
 const SCROLL_IDLE_MS = 150;
+
+const SLIDE_MS = 7000; // time per photo in the slideshow
 
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
@@ -192,8 +194,8 @@ export class FeedView {
     el.className = 'card';
     el.dataset.uid = card.uid;
     el.dataset.pageid = card.pageid;
-    el.style.setProperty('--kb-x', `${(hue(card.title) % 5) - 2}%`);
-    el.style.setProperty('--kb-y', `${(hue(card.title) % 3) - 1}%`);
+    el.style.setProperty('--kb-x', `${((hue(card.title) % 7) - 3) * 1.4 || 3}%`);
+    el.style.setProperty('--kb-y', `${((hue(card.title) % 5) - 2) * 1.2 || 2}%`);
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';
     subtitle.setAttribute('aria-hidden', 'true');
@@ -220,6 +222,7 @@ export class FeedView {
       img.loading = 'lazy';
       img.decoding = 'async';
       img.draggable = false;
+      img.classList.add('show');
       img.addEventListener('error', textOnly, { once: true });
       const caption = document.createElement('div');
       caption.className = 'card-caption';
@@ -260,12 +263,62 @@ export class FeedView {
   // short pause so fast scrolling doesn't fetch for every card, its captions.
   activate(el) {
     if (el === this.activeEl) return;
-    this.activeEl?.classList.remove('active');
+    const previous = this.activeEl;
+    previous?.classList.remove('active');
+    this.stopSlides(previous);
     this.activeEl = el;
     el.classList.add('active');
     this.captions.stop();
     clearTimeout(this.captionTimer);
-    this.captionTimer = setTimeout(() => this.startCaptions(el), 600);
+    this.captionTimer = setTimeout(() => {
+      this.startCaptions(el);
+      this.startSlides(el);
+    }, 600);
+  }
+
+  // Cards with more photos available cross-fade through them (each with its own pan and
+  // zoom). The extra images are fetched once the card has settled on screen.
+  async startSlides(el) {
+    const main = el.querySelector('img');
+    if (!main) return;
+    try {
+      const urls = await extraImages(Number(el.dataset.pageid), main.getAttribute('src'));
+      if (el !== this.activeEl || !urls.length) return;
+      if (!el.extraImgs) {
+        el.extraImgs = urls.map((src) => {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = '';
+          img.decoding = 'async';
+          img.draggable = false;
+          img.addEventListener('error', () => img.remove(), { once: true });
+          main.after(img);
+          return img;
+        });
+      }
+      const imgs = [main, ...el.extraImgs].filter((img) => img.isConnected);
+      let at = Math.max(0, imgs.findIndex((img) => img.classList.contains('show')));
+      const tick = () => {
+        if (el !== this.activeEl) return;
+        if (this.captionsMayRun() && !this.captions.held) {
+          imgs[at].classList.remove('show');
+          at = (at + 1) % imgs.length;
+          imgs[at].classList.add('show');
+        }
+        this.slideTimer = setTimeout(tick, SLIDE_MS);
+      };
+      this.slideTimer = setTimeout(tick, SLIDE_MS);
+    } catch (err) {
+      console.warn('No extra images', err);
+    }
+  }
+
+  stopSlides(el) {
+    clearTimeout(this.slideTimer);
+    if (!el?.extraImgs) return;
+    // Back to the card's own image for next time.
+    for (const img of el.querySelectorAll('img')) img.classList.remove('show');
+    el.querySelector('img')?.classList.add('show');
   }
 
   async startCaptions(el) {
