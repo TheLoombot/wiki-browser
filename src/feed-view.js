@@ -325,7 +325,11 @@ export class FeedView {
           el.slideshow.add(slides);
         }
       }
-      if (el === this.activeEl) el.slideshow.start();
+      if (el === this.activeEl) {
+        el.slideshow.start();
+        // A real clip beats a still lead: move on to it as soon as we know it exists.
+        if (el.slideshow.at === 0 && el.slideshow.slides[1]?.media.tagName === 'VIDEO') el.slideshow.next();
+      }
     } catch (err) {
       console.warn('No extra slides', err);
     }
