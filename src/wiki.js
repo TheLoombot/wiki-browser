@@ -157,12 +157,17 @@ export function firstSentences(text, count) {
   return clean.slice(0, ends[Math.min(count, ends.length) - 1]);
 }
 
-// Further photos from a page for the Ken Burns slideshow: the largest images on the page
-// (by pixel count, any format, any name) other than the card's own lead image, which always
-// comes first. Cached; [] when there are none.
+// Further slides for the card's slideshow, from the files on the page. Real motion first: up to
+// 2 videos (a browser-playable transcode), then the largest images by pixel count (any format,
+// any name; animated GIFs are images too). The card's own lead image is not included (it always
+// comes first). Cached; [] when there are none. Each slide is
+// { kind: 'image' | 'video', src, poster, width, height }.
 const MIN_WIDTH = 500; // our smallest standard thumbnail width
 const MIN_HEIGHT = 400;
-const MAX_EXTRAS = 4; // plus the lead image: up to 5 photos in all
+const MIN_VIDEO_WIDTH = 240;
+const MAX_VIDEOS = 2;
+const MAX_EXTRAS = 4; // plus the lead image: up to 5 slides in all
+const MAX_VIDEO_WIDTH = 720; // transcodes wider than this are skipped (they are big)
 // Files never used for the slideshow (by file name).
 const EXCLUDED_FILES = new Set(['Commons-logo.svg']);
 const extras = new Map();
@@ -177,6 +182,18 @@ export const fileName = (url) => {
   }
 };
 
+// The best transcode this browser can play: the widest up to MAX_VIDEO_WIDTH, preferring
+// H.264 mp4 (plays everywhere, including Safari) over WebM.
+function pickVideoSource(info) {
+  const video = typeof document === 'undefined' ? null : document.createElement('video');
+  const playable = (type) => !video || video.canPlayType(type) !== '';
+  const options = (info.derivatives ?? [])
+    .filter((d) => d.src && d.type && playable(d.type) && (!d.width || d.width <= MAX_VIDEO_WIDTH))
+    .sort((a, b) => Number(/mp4/.test(b.type)) - Number(/mp4/.test(a.type)) || (b.width ?? 0) - (a.width ?? 0));
+  if (options.length) return options[0].src;
+  return playable(info.mime) ? info.url : null;
+}
+
 export async function extraImages(pageid, mainSrc) {
   if (!extras.has(pageid)) {
     const pages = await queryAll({
@@ -184,19 +201,29 @@ export async function extraImages(pageid, mainSrc) {
       generator: 'images',
       gimlimit: 50,
       prop: 'imageinfo',
-      iiprop: 'url|size|mime',
+      iiprop: 'url|size|mime|mediatype|derivatives',
       iiurlwidth: thumbWidth,
     });
-    const urls = pages
-      .map((p) => p.imageinfo?.[0])
-      .filter((info) => info?.mime?.startsWith('image/') && info.width >= MIN_WIDTH && info.height >= MIN_HEIGHT)
-      .sort((a, b) => b.width * b.height - a.width * a.height)
-      .map((info) => info.thumburl ?? info.url)
-      .filter((url) => !EXCLUDED_FILES.has(fileName(url)));
-    extras.set(pageid, urls);
+    const files = pages.map((p) => p.imageinfo?.[0]).filter(Boolean);
+    const area = (f) => f.width * f.height;
+    const videos = files
+      .filter((f) => f.mediatype === 'VIDEO' && f.width >= MIN_VIDEO_WIDTH)
+      .sort((a, b) => area(b) - area(a))
+      .map((f) => ({ kind: 'video', src: pickVideoSource(f), poster: f.thumburl, width: f.width, height: f.height }))
+      .filter((v) => v.src && v.poster)
+      .slice(0, MAX_VIDEOS);
+    const images = files
+      .filter((f) => f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
+      .sort((a, b) => area(b) - area(a))
+      .map((f) => ({ kind: 'image', src: f.thumburl ?? f.url, poster: null, width: f.width, height: f.height }))
+      .filter((i) => !EXCLUDED_FILES.has(fileName(i.src)));
+    extras.set(pageid, [...videos, ...images]);
   }
   const main = mainSrc ? fileName(mainSrc) : null;
-  return extras.get(pageid).filter((u) => fileName(u) !== main).slice(0, MAX_EXTRAS);
+  return extras
+    .get(pageid)
+    .filter((slide) => slide.kind === 'video' || fileName(slide.src) !== main)
+    .slice(0, MAX_EXTRAS);
 }
 
 function toCard(page) {

@@ -212,15 +212,9 @@ body.modal-open { overflow: hidden; }
   padding: 0;
   background: #111;
 }
-.card.has-image img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .card-caption {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -375,37 +369,73 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.06); }
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
-/* Ken Burns: photos on the card on screen zoom and drift; extra photos cross-fade in turn. */
-/* Photos aren't interactive (the card is): stops Safari's long-press photo menu. */
-.card img {
+/* The slideshow behind a card: .slide elements (a photo, GIF or video clip each), one .show at
+   a time. Slides are cut, not faded, mostly (see slideshow.js). */
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 150ms;
+  /* Photos aren't interactive (the card is): stops Safari's long-press photo menu. */
   pointer-events: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
+.slide.show { opacity: 1; z-index: 1; }
+.slide.leaving { z-index: 0; }
+.slide .photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Landscape and square photos: whole photo over a blurred copy of itself. */
+.slide.fit .photo { object-fit: contain; }
+.slide .backdrop {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(26px) brightness(0.6) saturate(1.3);
+}
+.cut-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
 
-/* Resting pose = the first frame of the animation, so starting it doesn't make the photo jump.
-   Most cards zoom in; .zoom-out cards (about half) start close and pull back instead. */
-.card.has-image img {
-  --kb-s0: 1.1;
-  --kb-s1: 1.35;
+/* Ken Burns: photos on the card on screen zoom and drift. Resting pose = the first frame of
+   the animation, so starting it doesn't make the photo jump. Most cards zoom in; .zoom-out
+   cards (about half) start close and pull back instead. Whole-photo (.fit) slides zoom less. */
+.slide .photo {
+  --lo: 1.1;
+  --hi: 1.35;
+  --kb-s0: var(--lo);
+  --kb-s1: var(--hi);
   --kb-p0: -0.8;
   --kb-p1: 1;
   --kb-from: scale(var(--kb-s0)) translate(calc(var(--kb-x, 4%) * var(--kb-p0)), calc(var(--kb-y, 2%) * var(--kb-p0)));
   --kb-to: scale(var(--kb-s1)) translate(calc(var(--kb-x, 4%) * var(--kb-p1)), calc(var(--kb-y, 2%) * var(--kb-p1)));
   transform: var(--kb-from);
-  opacity: 0;
-  transition: opacity 900ms ease;
 }
-.card.zoom-out.has-image img {
-  --kb-s0: 1.35;
-  --kb-s1: 1.1;
+.slide.fit .photo { --lo: 1; --hi: 1.18; }
+.card.zoom-out .slide .photo {
+  --kb-s0: var(--hi);
+  --kb-s1: var(--lo);
   --kb-p0: 1;
   --kb-p1: -0.8;
 }
-.card.has-image img.show { opacity: 1; }
-.card.has-image.active img.show,
-.card.has-image.active img.leaving { animation: ken-burns 14s ease-in-out infinite alternate var(--kb-state, running); }
+.card.active .slide:not(.motion).show .photo,
+.card.active .slide:not(.motion).leaving .photo { animation: ken-burns 14s ease-in-out infinite alternate var(--kb-state, running); }
+/* Video clips move by themselves: no zoom. */
+.slide.motion .photo { transform: none; }
 /* Mouse or finger held down: freeze the zoom where it is. */
 .feed-wrap.held { --kb-state: paused; }
 @keyframes ken-burns {
@@ -415,6 +445,29 @@ button {
   to { transform: var(--kb-to); }
 }
 
+/* Double-tap to save: a heart pops where you tapped. */
+.heart-pop {
+  position: absolute;
+  z-index: 4;
+  margin: -48px 0 0 -48px;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  color: var(--pal-1-bg);
+  font-size: 84px;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  animation: heart-pop 800ms var(--ease) forwards;
+}
+@keyframes heart-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  25% { transform: scale(1.2); opacity: 1; }
+  60% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1) translateY(-24px); opacity: 0; }
+}
+
 /* Captions: a line or two at a time, mid-screen, on a solid background (TikTok style).
    Cards without an image have their title in the middle, so captions sit lower there. */
 .subtitle {
@@ -422,7 +475,7 @@ button {
   left: 20px;
   right: 20px;
   top: var(--sub-top, 50%);
-  z-index: 1;
+  z-index: 3;
   transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
@@ -517,7 +570,7 @@ button {
   position: absolute;
   top: calc(max(10px, env(safe-area-inset-top)) + 52px);
   right: 12px;
-  z-index: 1;
+  z-index: 3;
   width: 40px;
   height: 40px;
   padding: 0;
@@ -684,8 +737,7 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .sheet-scrim, .article, .feed-wrap, .panel { transition-duration: 1ms; }
   .feed-wrap.swap-in { animation-duration: 1ms; }
-  .card.has-image.active img.show,
-  .card.has-image.active img.leaving { animation: none; }
+  .card.active .slide .photo { animation: none !important; }
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
 }

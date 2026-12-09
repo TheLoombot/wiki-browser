@@ -3,6 +3,7 @@ import { isPageSaved, togglePage, setSaveButton } from './saved.js';
 import { ArticleView } from './article-view.js';
 import { introText, extraImages } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
+import { makeSlide, Slideshow } from './slideshow.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
@@ -24,8 +25,7 @@ const EDGE_TEXT = {
 const SCROLL_IDLE_MS = 150;
 
 const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -deep-b)
-const FADE_MS = 900; // keep in sync with the image opacity transition in styles.css
-const SLIDE_MS = 7000; // time per photo in the slideshow
+const DOUBLE_TAP_MS = 260; // a second tap within this saves the page instead of opening it
 
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
@@ -60,6 +60,7 @@ export class FeedView {
     const hold = (held) => {
       this.captions.hold(held);
       this.root.classList.toggle('held', held);
+      this.activeEl?.slideshow?.refresh(); // pauses video clips
     };
     this.root.addEventListener('pointerdown', () => hold(true));
     // On the window: a drag captures the pointer elsewhere, so the root never sees its release.
@@ -230,6 +231,8 @@ export class FeedView {
     el.setAttribute('aria-label', `Open article: ${card.title}`);
 
     const textOnly = () => {
+      el.lead = null;
+      el.slideshow?.stop();
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
@@ -239,19 +242,14 @@ export class FeedView {
 
     if (card.image) {
       el.classList.add('has-image');
-      const img = document.createElement('img');
-      img.src = card.image.src;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.draggable = false;
-      img.classList.add('show');
-      img.addEventListener('error', textOnly, { once: true });
+      const lead = makeSlide({ ...card.image, onError: textOnly });
+      lead.classList.add('show');
+      el.lead = lead;
       const caption = document.createElement('div');
       caption.className = 'card-caption';
       caption.append(textEl('h2', card.title));
       if (card.description) caption.append(textEl('p', card.description));
-      el.append(img, caption);
+      el.append(lead, caption);
     } else {
       textOnly();
     }
@@ -278,7 +276,21 @@ export class FeedView {
     el.append(save, subtitle);
     el.saveButton = save;
 
-    el.addEventListener('click', () => this.onOpen(card.title));
+    // One tap opens the article; a second tap soon after saves the page instead (TikTok's
+    // double-tap to like), so a single tap waits a moment to see whether another follows.
+    let tapTimer = null;
+    el.addEventListener('click', (e) => {
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = null;
+        this.likeCard(card, el, e);
+        return;
+      }
+      tapTimer = setTimeout(() => {
+        tapTimer = null;
+        this.onOpen(card.title);
+      }, DOUBLE_TAP_MS);
+    });
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -310,62 +322,54 @@ export class FeedView {
     }, 600);
   }
 
-  // Cards with more photos available cross-fade through them (each with its own pan and
-  // zoom). The extra images are fetched once the card has settled on screen.
+  // Double-tap: save the page (never unsave: a stray double-tap shouldn't undo a save) and pop
+  // a heart where the finger landed.
+  likeCard(card, el, event) {
+    if (!isPageSaved(card.pageid)) togglePage(card);
+    const rect = el.getBoundingClientRect();
+    const heart = document.createElement('div');
+    heart.className = 'heart-pop';
+    heart.textContent = '♥';
+    heart.setAttribute('aria-hidden', 'true');
+    heart.style.left = `${event.clientX - rect.left}px`;
+    heart.style.top = `${event.clientY - rect.top}px`;
+    el.append(heart);
+    heart.addEventListener('animationend', () => heart.remove(), { once: true });
+  }
+
+  // Cards with more slides available (photos, GIFs, short clips) cut between them like a
+  // video edit; see slideshow.js. The extra slides are fetched once the card has settled.
   async startSlides(el) {
-    const main = el.querySelector('img');
-    if (!main) return;
+    if (!el.lead) return;
     try {
-      const urls = await extraImages(Number(el.dataset.pageid), main.getAttribute('src'));
-      if (el !== this.activeEl || !urls.length) return;
-      if (!el.extraImgs) {
-        el.extraImgs = urls.map((src) => {
-          const img = document.createElement('img');
-          img.src = src;
-          img.alt = '';
-          img.decoding = 'async';
-          img.draggable = false;
-          img.addEventListener('error', () => img.remove(), { once: true });
-          main.after(img);
-          return img;
+      if (!el.slideshow) {
+        const lead = el.lead;
+        el.slideshow = new Slideshow(el, lead, {
+          canRun: () => this.captionsMayRun(),
+          isHeld: () => this.captions.held,
         });
-      }
-      const imgs = [main, ...el.extraImgs].filter((img) => img.isConnected);
-      let at = Math.max(0, imgs.findIndex((img) => img.classList.contains('show')));
-      const tick = () => {
-        if (el !== this.activeEl) return;
-        if (this.captionsMayRun() && !this.captions.held) {
-          // The outgoing photo keeps zooming while it fades out (.leaving), instead of
-          // snapping back to its start the moment it stops being shown.
-          const outgoing = imgs[at];
-          outgoing.classList.remove('show');
-          outgoing.classList.add('leaving');
-          setTimeout(() => outgoing.classList.remove('leaving'), FADE_MS + 100);
-          at = (at + 1) % imgs.length;
-          imgs[at].classList.add('show');
+        const found = await extraImages(Number(el.dataset.pageid), lead.media.getAttribute('src'));
+        if (found.length) {
+          const slides = found.map((slide) => makeSlide(slide));
+          lead.after(...slides.slice().reverse()); // keep DOM order = play order
+          el.slideshow.add(slides);
         }
-        el.slideTimer = setTimeout(tick, SLIDE_MS);
-      };
-      el.slideTimer = setTimeout(tick, SLIDE_MS);
+      }
+      if (el === this.activeEl) el.slideshow.start();
     } catch (err) {
-      console.warn('No extra images', err);
+      console.warn('No extra slides', err);
     }
   }
 
   stopSlides(el) {
-    if (!el) return;
-    clearTimeout(el.slideTimer);
-    if (!el.extraImgs) return;
-    // Back to the card's own image for next time.
-    for (const img of el.querySelectorAll('img')) img.classList.remove('show');
-    el.querySelector('img')?.classList.add('show');
+    el?.slideshow?.stop();
   }
 
   async startCaptions(el) {
     const pageid = Number(el.dataset.pageid);
     try {
       const chunks = chunkCaptions(await introText(pageid));
-      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1');
+      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1', () => el.slideshow?.phrase());
     } catch (err) {
       console.warn('No captions', err);
     }
