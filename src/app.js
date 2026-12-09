@@ -156,17 +156,27 @@ function finishEnter() {
   enterPrevious = null;
 }
 
+// Every history entry we make carries n, its position, so popstate can tell forward from back.
+let at = 0; // n of the entry on screen
+function pushEntry(state) {
+  at += 1;
+  history.pushState({ ...state, n: at }, '');
+}
+function replaceEntry(state) {
+  history.replaceState({ ...state, n: history.state?.n ?? at }, '');
+}
+
 function openArticle(title) {
   dropForwardViews();
   views[depth].article.open(title);
-  history.pushState({ depth, modal: title, panel: false }, '');
+  pushEntry({ depth, modal: title, panel: false });
 }
 
 function openPanel() {
   if (panel.isOpen || article.isOpen || !views[depth]?.feed?.current) return;
   dropForwardViews();
   panel.show();
-  history.pushState({ depth, modal: null, panel: true }, '');
+  pushEntry({ depth, modal: null, panel: true });
   panel.focusSearch(); // ready to type (the focus handler selects any previous query)
 }
 
@@ -184,8 +194,8 @@ function openFeed(load, { reuseEntry = panel.isOpen } = {}) {
   dropForwardViews();
   depth += 1;
   const state = { depth, modal: null, panel: false };
-  if (fromArticle || !reuseEntry) history.pushState(state, '');
-  else history.replaceState(state, '');
+  if (fromArticle || !reuseEntry) pushEntry(state);
+  else replaceEntry(state);
   views[depth] = makeView(load);
   slideIntoNew(previous, views[depth]);
   syncModal();
@@ -207,7 +217,7 @@ async function swapFeed(load) {
   const at = depth;
   const token = ++swapToken;
   panel.hide();
-  history.replaceState({ depth, modal: null, panel: false }, '');
+  replaceEntry({ depth, modal: null, panel: false });
   old.root.classList.add('loading-swap');
   const view = makeView(load);
   await view.ready;
@@ -236,10 +246,19 @@ async function swapFeed(load) {
 window.addEventListener('popstate', (e) => {
   // An entry we didn't create: the address bar was edited, so open what it now points at.
   if (!e.state) {
+    at += 1;
     openFeed(() => feedForRoute(parseRoute(location.hash)), { reuseEntry: true });
     return;
   }
-  const state = e.state ?? { depth: 0, modal: null, panel: false };
+  let state = e.state;
+  const forward = (state.n ?? 0) > at;
+  at = state.n ?? at;
+  if (forward && (state.modal || state.panel)) {
+    // Browser forward goes to the next feed, it doesn't reopen an article or the panel we
+    // closed with back: land on the column as it is, without the overlay.
+    state = { depth: state.depth, modal: null, panel: false };
+    replaceEntry(state);
+  }
   if (state.depth !== depth) {
     finishEnter();
     const from = views[depth];
@@ -286,6 +305,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-history.replaceState({ depth: 0, modal: null, panel: false }, '');
+at = history.state?.n ?? 0;
+replaceEntry({ depth: 0, modal: null, panel: false });
 views[0] = makeView(() => feedForRoute(parseRoute(location.hash)));
 views[0].show();

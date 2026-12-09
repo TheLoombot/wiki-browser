@@ -179,6 +179,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - The feeds form a strip: back goes to the previous feed, forward to a feed you backed out of. Those feeds are kept in memory until a new history entry is pushed (opening an article or the panel, or following a link), which discards them, as the browser's forward history is.
 - The app animates the move: going forward the old feed slides off to the left and the new one comes in from the right; going back it is mirrored (320 ms, `--back` / `--fwd` in CSS).
 - Keys: → goes back and ← goes forward (when there is a feed to go to).
+- Browser forward never reopens the article sheet or the panel that back closed: each history entry carries its position (`n`), and a forward move onto an entry that has an overlay lands on the column without it. Back onto such an entry (from the next column) still shows the article as you left it.
 
 **Explore panel (search button on each card)**
 - The category label is a full-width bar across the top (16 px text), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
