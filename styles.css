@@ -554,7 +554,7 @@ button {
   max-height: min(55%, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 6px 0;
+  padding: 0 0 6px;
   border-radius: 16px;
   background: rgba(20, 20, 26, 0.78);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -568,7 +568,14 @@ button {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
 .cat-menu h3 {
-  margin: 8px 18px 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 14px 18px 8px;
+  background: rgba(24, 24, 30, 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--panel-muted);
   font-size: 12px;
   font-weight: 600;
