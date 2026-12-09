@@ -166,15 +166,19 @@ function openPanel() {
   history.pushState({ depth, modal: null, panel: true }, '');
 }
 
-// Push a new feed onto the back stack. Called from an overlay (article modal or
-// panel): its history entry is reused, so back returns to the previous feed directly.
+// Push a new feed onto the back stack. Called from the panel, its history entry is reused,
+// so back returns to the previous feed directly. Called from the article, the article's
+// entry is kept: back returns to the previous feed with the article open as we left it.
 function openFeed(load) {
+  const fromArticle = article.isOpen;
   article.close();
   panel.hide();
   const previous = views[depth];
   dropForwardViews();
   depth += 1;
-  history.replaceState({ depth, modal: null, panel: false }, '');
+  const state = { depth, modal: null, panel: false };
+  if (fromArticle) history.pushState(state, '');
+  else history.replaceState(state, '');
   views[depth] = makeView(load);
   slideIntoNew(previous, views[depth]);
 
@@ -196,7 +200,7 @@ window.addEventListener('popstate', (e) => {
     views[depth].show();
     resetSlide();
   }
-  if (state.modal) article.open(state.modal);
+  if (state.modal) article.open(state.modal, { restore: true });
   else article.close();
   if (state.panel && !panel.isOpen) panel.show();
   else if (!state.panel && panel.isOpen) panel.hide();

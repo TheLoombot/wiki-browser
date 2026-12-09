@@ -5,6 +5,7 @@ import { classifyLink } from './links.js';
 import { attachSheetDrag } from './sheet-drag.js';
 
 const WIKI_BASE = 'https://en.wikipedia.org/wiki/';
+const MAX_CACHED = 10;
 const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
 
 export class ArticleView {
@@ -16,6 +17,10 @@ export class ArticleView {
     this.openTitle = null;
     this.token = 0;
     this.hideTimer = null;
+    // Parsed articles and where the reader was in them, so an article we followed a link
+    // away from reopens instantly, at the same spot, when we come back to it.
+    this.articles = new Map();
+    this.scrolls = new Map();
 
     this.layer = document.createElement('div');
     this.layer.className = 'sheet-layer';
@@ -83,7 +88,8 @@ export class ArticleView {
     this.scrim.style.opacity = '';
   }
 
-  async open(title) {
+  // restore: come back to where the reader left off (history back) rather than the top.
+  async open(title, { restore = false } = {}) {
     if (this.isOpen && this.openTitle === title) return;
     const token = ++this.token;
     this.openTitle = title;
@@ -102,9 +108,15 @@ export class ArticleView {
     this.closeButton.focus({ preventScroll: true });
 
     try {
-      const data = await articleHtml(title);
-      if (token !== this.token) return;
+      let data = this.articles.get(title);
+      if (!data) {
+        data = await articleHtml(title);
+        if (token !== this.token) return;
+        this.articles.set(title, data);
+        if (this.articles.size > MAX_CACHED) this.articles.delete(this.articles.keys().next().value);
+      }
       this.render(data);
+      if (restore) this.el.scrollTop = this.scrolls.get(title) ?? 0;
     } catch (err) {
       if (token !== this.token) return;
       console.error(err);
@@ -122,6 +134,7 @@ export class ArticleView {
   close() {
     if (!this.isOpen) return;
     this.token++;
+    if (this.openTitle) this.scrolls.set(this.openTitle, this.el.scrollTop);
     this.openTitle = null;
     this.layer.classList.remove('open');
     document.body.classList.remove('modal-open');
