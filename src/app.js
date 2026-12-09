@@ -170,7 +170,7 @@ async function feedForRoute(route) {
 function makeView(load) {
   const view = new FeedView(stage, {
     load,
-    onRandom: () => swapFeed(randomFeed),
+    onRandom: () => openFeed(randomFeed),
     onCurrent: syncUrl,
     onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
     onOpen: openArticle,

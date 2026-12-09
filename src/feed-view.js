@@ -309,7 +309,8 @@ export class FeedView {
     random.className = 'card-random';
     random.setAttribute('aria-label', 'Random page');
     random.title = 'Random page';
-    random.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><path d="M3.5 7 12 12l8.5-5M12 12v10"/><circle cx="12.0" cy="7.0" r="1.15" fill="currentColor" stroke="none"/><circle cx="5.79" cy="11.05" r="1.15" fill="currentColor" stroke="none"/><circle cx="9.71" cy="17.95" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.12" cy="13.25" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.25" cy="14.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="18.38" cy="15.75" r="1.15" fill="currentColor" stroke="none"/></svg>';
+    random.innerHTML =
+      '<svg viewBox="0 0 24 24" width="28" height="28" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7 12 2l8.5 5L12 12z" fill="#fff"/><path d="M3.5 7 12 12v10l-8.5-5z" fill="#c9c9cf"/><path d="M12 12l8.5-5v10L12 22z" fill="#e4e4e8"/><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="12.0" cy="7.0" r="1.3" fill="#1a1a1f"/><circle cx="6.05" cy="11.5" r="1.3" fill="#1a1a1f"/><circle cx="9.45" cy="17.5" r="1.3" fill="#1a1a1f"/><circle cx="13.7" cy="13.0" r="1.3" fill="#1a1a1f"/><circle cx="16.25" cy="14.5" r="1.3" fill="#1a1a1f"/><circle cx="18.8" cy="16.0" r="1.3" fill="#1a1a1f"/></svg>';
     random.addEventListener('click', (e) => {
       e.stopPropagation();
       this.onRandom();
