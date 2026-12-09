@@ -134,19 +134,18 @@ const intros = new Map();
 
 export async function introText(pageid) {
   if (intros.has(pageid)) return intros.get(pageid);
-  // The whole intro; we cut it ourselves, at a sentence end (exchars cuts mid-sentence and
-  // makes the API warn).
+  // The whole intro, cut ourselves at a sentence end (exchars cuts mid-sentence).
   const pages = await queryAll({ pageids: pageid, prop: 'extracts', exintro: 1, explaintext: 1 });
-  const text = trimToSentences(pages[0]?.extract ?? '', INTRO_MAX_CHARS);
+  const text = firstSentences(pages[0]?.extract ?? '', INTRO_SENTENCES);
   intros.set(pageid, text);
   return text;
 }
 
-const INTRO_MAX_CHARS = 1500;
+const INTRO_SENTENCES = 5;
 const ABBREVIATIONS = /(?:^|[\s.])(?:[A-Z]|Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|No|Mt|Inc|Ltd|Co|Prof|Gen|Col|Lt|Sgt|Rev|Hon|c|ca)\.$/;
 
-// The longest run of whole sentences within max characters (always at least the first one).
-export function trimToSentences(text, max) {
+// The first `count` whole sentences of the text (fewer if it has fewer).
+export function firstSentences(text, count) {
   const clean = text.replace(/\s+/g, ' ').trim();
   const ends = [];
   const re = /[.!?]["”')\]]*(?=\s+["“(\[]?[A-Z0-9]|$)/g;
@@ -154,9 +153,8 @@ export function trimToSentences(text, max) {
     const end = m.index + m[0].length;
     if (!ABBREVIATIONS.test(clean.slice(0, m.index + 1))) ends.push(end);
   }
-  if (!ends.length) return clean.length <= max ? clean : '';
-  const fits = ends.filter((e) => e <= max);
-  return clean.slice(0, fits.length ? fits.at(-1) : ends[0]);
+  if (!ends.length) return clean;
+  return clean.slice(0, ends[Math.min(count, ends.length) - 1]);
 }
 
 // Further photos from a page for the Ken Burns slideshow: up to three large photographs
