@@ -14,7 +14,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 - Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the only other control on it is the save button (section 16), and the category bar is a button (section 11). Card presentation (Ken Burns, captions, palette) is section 15.
 - Article view: tapping a card opens the full article as a sheet over the card (5.5).
 - Vertical scroll to the next or previous member page of the current category.
-- First load: random category from a hardcoded list of 10, random start page.
+- First load: random category from the starter list (section 7), random start page.
 - Operation "open article P in feed" (5.4), triggered by tapping an internal article link in the article view.
 - Back stack: return to the previous feed after following a link (5.6).
 - Search and the explore panel (section 11); saving pages and categories (section 16).
@@ -91,7 +91,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - End of category in a direction: wrap around to the other end and keep loading (the same page can then appear again). This includes a one-page category, which repeats its one card.
 
 ### 5.3 First load
-1. Pick a random category from the list in section 7.
+1. Pick a random category from the list in section 7 (uniform).
 2. Pick a random prefix S: one letter A–Z **[default]**.
 3. Call A with `cmstartsortkeyprefix=S&cmdir=asc`. If the result is empty (prefix past the end), call again with no start, from the beginning.
 4. Pick a random card from that batch as the current card. Cards before it in the batch are its previous cards; then load more in both directions as in 5.2.
@@ -131,18 +131,14 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
 - **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. No problems seen in testing (2026-12-09).
 
-## 7. Starting categories
-Accepted as proposed, then checked with `checks.html` on 2026-12-08: "Capitals in Europe" does not exist (replaced by "Capital cities in Europe", 52 pages) and "Cocktails" has only 2 direct pages (replaced by "Cocktails with gin", 85 pages). Page counts are direct pages only; subcategories are not shown. "Volcanoes of Japan" has just 7 pages and loops quickly; swap it if that feels thin.
-1. Category:Nobel laureates in Physics
-2. Category:French Impressionist painters
-3. Category:Volcanoes of Japan
-4. Category:Capital cities in Europe
-5. Category:Chemical elements
-6. Category:Programming languages
-7. Category:Jazz standards
-8. Category:Cocktails with gin
-9. Category:Board games
-10. Category:Dinosaur genera
+## 7. Starting categories (replaced 2026-12-09)
+The original hand-picked list of 10 is gone. Starting categories now come from `data/starter-categories.json` (category title, number of pages, and how many of the sampled vital articles are in it), built offline by `scripts/build-starters.mjs`, which anyone can re-run:
+- Source: Wikipedia's Vital Articles, levels 4 and 5 (about 60,000 articles in 58 list pages). The committed file was built from a random sample of 1,500 of them, not the full set (by decision: no big run).
+- Each article's visible categories are collected (about 10 per article), then filtered: names with births, deaths, years, centuries, decades, stubs, lists, maintenance words, MPs, crime and victim words, "by country/year/…", alumni, expatriates and similar are dropped; a category must be in at least 2 of the sampled articles and hold 30–3,000 pages.
+- Result: 991 categories. The file is about 60 KB and is fetched once at startup (`src/starters.js`).
+- The app picks a category uniformly at random and tries up to 10 if it turns out empty. Awards, rosters and "people from X" categories are kept (decided).
+- To rebuild: `node scripts/build-starters.mjs --sample 1500` (or without `--sample` for everything: about 8,000 calls and 30–45 minutes; Level 4 only is `--levels 4`, about 1,400 calls).
+- `checks.html` tests a random 10 from the list.
 
 ## 8. Licensing and attribution
 Decision: **deferred**. No attribution in the POC. It is required before any public release.

@@ -25,17 +25,4 @@ export const CONFIG = {
   allowNonfreeImages: true,
 
   maxFeedsInStack: 20,
-
-  startCategories: [
-    'Category:Nobel laureates in Physics',
-    'Category:French Impressionist painters',
-    'Category:Volcanoes of Japan',
-    'Category:Capital cities in Europe',
-    'Category:Chemical elements',
-    'Category:Programming languages',
-    'Category:Jazz standards',
-    'Category:Cocktails with gin',
-    'Category:Board games',
-    'Category:Dinosaur genera',
-  ],
 };

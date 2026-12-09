@@ -4,11 +4,14 @@
 // `wiki` is injected (listMembers, cardDetails, pageWithCategories) so the
 // logic can be tested without the network.
 
+import { loadStarterCategories } from './starters.js';
+
 // Direction states: idle | loading | end | limit | error
 // Category feeds always wrap, even a one-page category, which repeats its one
 // card. 'end' only happens before the first search result.
 const SIDES = { fwd: 'asc', back: 'desc' };
 const MAX_DUPLICATE_ROUNDS = 5;
+const MAX_START_TRIES = 10;
 
 export class Feed {
   constructor(wiki, config, category) {
@@ -161,7 +164,9 @@ export class Feed {
 
   // 5.3 First load: random category, random sort-key prefix, random card in the batch.
   static async startRandom(wiki, config, rand = Math.random) {
-    for (const category of shuffle(config.startCategories, rand)) {
+    const categories = await (config.loadStarters ?? loadStarterCategories)();
+    // Uniform over the whole list; an empty category just means trying another.
+    for (const category of shuffle(categories, rand).slice(0, MAX_START_TRIES)) {
       const feed = await Feed.startIn(wiki, config, category, rand);
       if (feed) return feed;
     }

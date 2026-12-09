@@ -27,7 +27,8 @@ Open http://localhost:8000.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.
-- `src/config.js`: all tunable values, the starting categories, `Api-User-Agent`.
+- `src/config.js`: all tunable values and `Api-User-Agent`.
+- `data/starter-categories.json`, `src/starters.js`, `scripts/build-starters.mjs`: the starter categories, how the app loads them, and the script that builds them from Wikipedia's Vital Articles.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
