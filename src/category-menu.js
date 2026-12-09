@@ -44,7 +44,7 @@ export class CategoryMenu {
     // Clicks in the menu must not reach the card (which opens the article).
     this.el.addEventListener('click', (e) => e.stopPropagation());
     this.el.addEventListener('keydown', (e) => e.stopPropagation());
-    this.show(`Other categories for ${card.title}`, 'Loading…');
+    this.show(`Other Categories Containing ${card.title}`, 'Loading…');
     host.append(this.el);
     document.addEventListener('pointerdown', this.onOutside, true);
     document.addEventListener('keydown', this.onKey);
