@@ -31,6 +31,20 @@ export function makeSlide({ kind = 'image', src, poster = null, width, height, o
     media.poster = poster;
     media.src = src;
     media.disablePictureInPicture = true;
+    // The poster is what shows while the clip loads: fetch it now so the cross-fade has
+    // something to fade in (otherwise the first view cuts to the video).
+    slide.posterReady = false;
+    slide.posterWait = new Promise((resolve) => {
+      const done = () => {
+        slide.posterReady = true;
+        resolve();
+      };
+      if (!poster) return done();
+      const img = new Image();
+      img.onload = img.onerror = done;
+      img.src = poster;
+      setTimeout(done, 4000);
+    });
   } else {
     media = document.createElement('img');
     media.src = src;
@@ -109,6 +123,11 @@ export class Slideshow {
   next() {
     if (!this.running) return;
     if (!this.canRun() || this.isHeld()) {
+      this.timer = setTimeout(() => this.next(), 250);
+      return;
+    }
+    const upcoming = this.slides[(this.at + 1) % this.slides.length];
+    if (upcoming.posterReady === false) {
       this.timer = setTimeout(() => this.next(), 250);
       return;
     }

@@ -327,8 +327,13 @@ export class FeedView {
       }
       if (el === this.activeEl) {
         el.slideshow.start();
-        // A real clip beats a still lead: move on to it as soon as we know it exists.
-        if (el.slideshow.at === 0 && el.slideshow.slides[1]?.media.tagName === 'VIDEO') el.slideshow.next();
+        // A real clip beats a still lead: move on to it as soon as we know it exists (and its
+        // poster has loaded, so it cross-fades instead of cutting).
+        const clip = el.slideshow.slides[1];
+        if (clip?.media.tagName === 'VIDEO') {
+          await clip.posterWait;
+          if (el === this.activeEl && el.slideshow.at === 0) el.slideshow.next();
+        }
       }
     } catch (err) {
       console.warn('No extra slides', err);
