@@ -291,7 +291,7 @@ button {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 12px 12px 8px;
+  padding: 18px 16px 10px;
 }
 .panel-search button { padding: 0 16px; }
 .panel-search input {
