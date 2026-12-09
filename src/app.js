@@ -258,6 +258,9 @@ window.addEventListener('popstate', (e) => {
     // closed with back: land on the column as it is, without the overlay.
     state = { depth: state.depth, modal: null, panel: false };
     replaceEntry(state);
+    // That entry is only a stop on the way: carry on to the next one, if there is one (with
+    // none, history.forward() does nothing and we stay on the column).
+    setTimeout(() => history.forward(), 0);
   }
   if (state.depth !== depth) {
     finishEnter();
