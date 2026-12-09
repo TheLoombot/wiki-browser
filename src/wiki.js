@@ -126,7 +126,7 @@ export async function articleHtml(title) {
     disableeditsection: 1,
     disabletoc: 1,
   });
-  return { title: data.parse.title, displaytitle: data.parse.displaytitle, html: data.parse.text };
+  return { pageid: data.parse.pageid, title: data.parse.title, displaytitle: data.parse.displaytitle, html: data.parse.text };
 }
 
 function toCard(page) {

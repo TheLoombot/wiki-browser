@@ -2,11 +2,15 @@
 // It drops down from the top over the card, which stays visible below it under a scrim.
 import { pageWithCategories, categoryCounts } from './wiki.js';
 import { attachSheetDrag } from './sheet-drag.js';
+import { savedPages, savedCategories, isCategorySaved, toggleCategory } from './saved.js';
 
 export class PanelView {
   // getContext() returns { card, category } for the card on screen.
-  // onSearch(query); onCategory(card, category); onRequestClose().
-  constructor(stage, { getContext, onSearch, onCategory, onRequestClose }) {
+  // onSearch(query); onCategory(card, category); onSavedPages(); onSavedCategory(title);
+  // onRequestClose().
+  constructor(stage, { getContext, onSearch, onCategory, onSavedPages, onSavedCategory, onRequestClose }) {
+    this.onSavedPages = onSavedPages;
+    this.onSavedCategory = onSavedCategory;
     this.stage = stage;
     this.getContext = getContext;
     this.onCategory = onCategory;
@@ -58,7 +62,9 @@ export class PanelView {
     this.list = document.createElement('ul');
     this.status = document.createElement('p');
     this.status.className = 'panel-status';
-    section.append(this.heading, this.status, this.list);
+    this.saved = document.createElement('div');
+    this.saved.className = 'panel-saved';
+    section.append(this.saved, this.heading, this.status, this.list);
 
     const handle = document.createElement('div');
     handle.className = 'panel-handle';
@@ -91,6 +97,7 @@ export class PanelView {
   }
 
   show() {
+    this.renderSaved();
     this.prepare();
     this.isOpen = true;
     this.el.inert = false;
@@ -104,6 +111,50 @@ export class PanelView {
     this.scrim.classList.remove('open');
     this.input.blur();
     this.setProgress(0);
+  }
+
+  // Saved items sit above the card's categories: save/unsave this category, the saved
+  // pages, and the saved categories as quick picks.
+  renderSaved() {
+    const { category } = this.getContext();
+    const rows = [];
+    if (category) {
+      const name = category.replace(/^Category:/, '');
+      const saved = isCategorySaved(category);
+      const toggle = rowButton(`${saved ? '★ Saved' : '☆ Save'} this category`, name);
+      toggle.addEventListener('click', () => {
+        toggleCategory(category);
+        this.renderSaved();
+      });
+      rows.push(toggle);
+    }
+    const pages = savedPages();
+    if (pages.length) {
+      const open = rowButton('Saved pages', `${pages.length.toLocaleString()} ${pages.length === 1 ? 'page' : 'pages'}`);
+      open.addEventListener('click', () => this.onSavedPages());
+      rows.push(open);
+    }
+    const categories = savedCategories();
+    if (categories.length) {
+      const heading = textEl('h3', 'Saved categories');
+      const list = document.createElement('ul');
+      for (const c of categories) {
+        const item = document.createElement('li');
+        const button = rowButton(c.title.replace(/^Category:/, ''), '');
+        button.addEventListener('click', () => this.onSavedCategory(c.title));
+        item.append(button);
+        list.append(item);
+      }
+      rows.push(heading, list);
+    }
+    const wrap = document.createElement('ul');
+    const plain = rows.filter((r) => r.tagName === 'BUTTON').map((b) => {
+      const li = document.createElement('li');
+      li.append(b);
+      return li;
+    });
+    wrap.append(...plain);
+    this.saved.replaceChildren(wrap, ...rows.filter((r) => r.tagName !== 'BUTTON'));
   }
 
   // Load the categories for the card on screen; reuses the last result for the same card.
@@ -171,6 +222,14 @@ export class PanelView {
     this.status.hidden = !text;
     this.status.textContent = text ?? '';
   }
+}
+
+function rowButton(label, detail) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.append(textEl('span', label), textEl('span', detail));
+  button.lastChild.className = 'panel-category-count';
+  return button;
 }
 
 function textEl(tag, text) {

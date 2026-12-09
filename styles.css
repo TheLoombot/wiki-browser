@@ -334,6 +334,33 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.06); }
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
+/* Saved items */
+.card-save {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  right: 12px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+.panel-saved ul { margin-bottom: 8px; }
+.article-save {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  border-color: var(--article-border);
+}
+.article-save[hidden] { display: none; }
+
 /* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
 .sheet-layer {
   position: fixed;

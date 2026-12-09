@@ -1,4 +1,5 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
+import { isPageSaved, togglePage } from './saved.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
@@ -9,6 +10,10 @@ const EDGE_TEXT = {
   search: {
     fwd: { end: 'End of results', limit: 'End of feed' },
     back: { end: 'Start of results', limit: 'End of feed' },
+  },
+  saved: {
+    fwd: { end: 'End of saved pages' },
+    back: { end: 'Start of saved pages' },
   },
 };
 
@@ -185,6 +190,7 @@ export class FeedView {
       el.style.setProperty('--hue', hue(card.title));
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
+      if (el.saveButton) el.append(el.saveButton);
     };
 
     if (card.image) {
@@ -205,6 +211,21 @@ export class FeedView {
       textOnly();
     }
 
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'card-save';
+    save.dataset.pageid = card.pageid;
+    save.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePage(card);
+    });
+    save.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); // not the card's open-article keys
+    });
+    setSaveButton(save, isPageSaved(card.pageid), card.title);
+    el.append(save);
+    el.saveButton = save;
+
     el.addEventListener('click', () => this.onOpen(card.title));
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -214,6 +235,14 @@ export class FeedView {
     });
     this.cardEls.set(card.uid, el);
     return el;
+  }
+
+  // Called when the saved list changes: refresh the bookmark on each card.
+  refreshSaved() {
+    for (const button of this.el.querySelectorAll('.card-save')) {
+      const title = button.closest('.card')?.querySelector('h2')?.textContent ?? '';
+      setSaveButton(button, isPageSaved(Number(button.dataset.pageid)), title);
+    }
   }
 
   // The card or edge marker at the top of the viewport.
@@ -284,6 +313,12 @@ export class FeedView {
     this.observer?.disconnect();
     this.root.remove();
   }
+}
+
+export function setSaveButton(button, saved, title) {
+  button.textContent = saved ? '★' : '☆';
+  button.setAttribute('aria-pressed', String(saved));
+  button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${title}`);
 }
 
 function textEl(tag, text) {

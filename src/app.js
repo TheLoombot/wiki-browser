@@ -3,7 +3,8 @@
 import { CONFIG } from './config.js';
 import * as wiki from './wiki.js';
 import { onStatus } from './api.js';
-import { Feed, SearchFeed } from './feed.js';
+import { Feed, SearchFeed, SavedFeed } from './feed.js';
+import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
 import { ArticleView } from './article-view.js';
 import { PanelView } from './panel-view.js';
@@ -32,6 +33,13 @@ const panel = new PanelView(stage, {
     return { card: feed?.current ?? null, category: feed?.category ?? null };
   },
   onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
+  onSavedPages: () => openFeed(async () => SavedFeed.start(wiki, CONFIG, savedPages())),
+  onSavedCategory: (title) =>
+    swapFeed(async () => {
+      const feed = await Feed.startIn(wiki, CONFIG, title);
+      if (!feed) throw new Error(`${title.replace(/^Category:/, '')} has no pages`);
+      return feed;
+    }),
   onCategory: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onRequestClose: () => history.back(),
 });
@@ -109,6 +117,11 @@ attachGestures(stage, {
   back: backGesture,
   forward: forwardGesture,
   nudge: nudgeGesture,
+});
+
+onSavedChange(() => {
+  for (const view of views) view?.refreshSaved();
+  article.refreshSaved();
 });
 
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);

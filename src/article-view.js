@@ -1,6 +1,8 @@
 // Full-article sheet over the feed (spec sections 5.5, 12): a bottom sheet the width
 // of the card column, with a strip of the card still visible above it.
-import { articleHtml } from './wiki.js';
+import { articleHtml, pageWithCategories } from './wiki.js';
+import { isPageSaved, togglePage } from './saved.js';
+import { setSaveButton } from './feed-view.js';
 import { classifyLink } from './links.js';
 import { attachSheetDrag } from './sheet-drag.js';
 
@@ -45,7 +47,12 @@ export class ArticleView {
     close.setAttribute('aria-label', 'Close article');
     close.textContent = '×';
     close.addEventListener('click', onRequestClose);
-    header.append(this.heading, close);
+    this.saveButton = document.createElement('button');
+    this.saveButton.type = 'button';
+    this.saveButton.className = 'article-save';
+    this.saveButton.hidden = true;
+    this.saveButton.addEventListener('click', () => this.toggleSave());
+    header.append(this.heading, this.saveButton, close);
 
     this.body = document.createElement('div');
     this.body.className = 'article-body';
@@ -83,6 +90,24 @@ export class ArticleView {
     return this.layer.classList.contains('open');
   }
 
+  // The page shown, for saving. Saving needs its card (image, description), fetched on demand.
+  async toggleSave() {
+    const page = this.page;
+    if (!page) return;
+    if (!isPageSaved(page.pageid)) {
+      const found = await pageWithCategories(page.title).catch(() => null);
+      togglePage(found?.card ?? { pageid: page.pageid, title: page.title });
+    } else {
+      togglePage({ pageid: page.pageid });
+    }
+    this.refreshSaved();
+  }
+
+  refreshSaved() {
+    if (!this.page) return;
+    setSaveButton(this.saveButton, isPageSaved(this.page.pageid), this.page.title);
+  }
+
   clearDrag() {
     this.el.style.transform = '';
     this.scrim.style.opacity = '';
@@ -96,6 +121,8 @@ export class ArticleView {
     clearTimeout(this.hideTimer);
     document.body.classList.add('modal-open');
     this.heading.textContent = title;
+    this.page = null;
+    this.saveButton.hidden = true;
     this.body.replaceChildren(message('Loading…'));
     this.el.scrollTop = 0;
 
@@ -142,11 +169,16 @@ export class ArticleView {
     this.hideTimer = setTimeout(() => {
       this.layer.hidden = true;
       this.body.replaceChildren();
+      this.page = null;
+      this.saveButton.hidden = true;
       this.clearDrag();
     }, SLIDE_MS + 30);
   }
 
-  render({ title, displaytitle, html }) {
+  render({ pageid, title, displaytitle, html }) {
+    this.page = pageid ? { pageid, title } : null;
+    this.saveButton.hidden = !this.page;
+    this.refreshSaved();
     const purify = window.DOMPurify;
     // Never insert article HTML unsanitized.
     if (!purify) throw new Error('The HTML sanitizer failed to load');

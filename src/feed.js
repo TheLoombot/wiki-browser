@@ -325,6 +325,29 @@ export class SearchFeed extends Feed {
   }
 }
 
+// The saved pages as a feed: a fixed list, nothing to load in either direction.
+export class SavedFeed extends Feed {
+  constructor(wiki, config) {
+    super(wiki, config, null);
+    this.kind = 'saved';
+  }
+
+  get label() {
+    return 'Saved pages';
+  }
+
+  static start(wiki, config, pages) {
+    if (!pages.length) throw new Error('No saved pages yet');
+    const cards = pages.map(({ pageid, title, description, image }) => ({ pageid, title, description, image }));
+    const feed = new SavedFeed(wiki, config);
+    feed.seed([], cards[0], cards.slice(1));
+    feed.back.done = true;
+    feed.fwd.done = true;
+    feed.settle();
+    return feed;
+  }
+}
+
 function newSide() {
   return { cont: null, startHex: null, wrapped: false, done: false, state: 'idle', count: 0, error: null };
 }
