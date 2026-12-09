@@ -164,7 +164,11 @@ export class FeedView {
       img.decoding = 'async';
       img.draggable = false;
       img.addEventListener('error', textOnly, { once: true });
-      el.append(img, textEl('h2', card.title));
+      const caption = document.createElement('div');
+      caption.className = 'card-caption';
+      caption.append(textEl('h2', card.title));
+      if (card.description) caption.append(textEl('p', card.description));
+      el.append(img, caption);
     } else {
       textOnly();
     }

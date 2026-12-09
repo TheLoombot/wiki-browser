@@ -90,27 +90,29 @@ body.modal-open { overflow: hidden; }
 }
 .feed::-webkit-scrollbar { display: none; }
 
-/* Category label: a button that opens the explore panel. */
+/* Category label: a full-width bar across the top; a button that opens the explore panel. */
 .feed-label {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: 16px;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 32px);
-  padding: 5px 12px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
   border: 0;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.55);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 .feed-label span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.feed-label:hover, .feed-label:focus-visible { background: rgba(0, 0, 0, 0.65); color: #fff; }
+.feed-label:hover, .feed-label:focus-visible { background: rgba(0, 0, 0, 0.7); color: #fff; }
 .feed-label[hidden] { display: none; }
 
 .feed-status {
@@ -172,10 +174,13 @@ body.modal-open { overflow: hidden; }
   height: 100%;
   object-fit: cover;
 }
-.card.has-image h2 {
+.card-caption {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 96px 24px max(32px, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
