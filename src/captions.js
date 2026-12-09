@@ -32,14 +32,15 @@ const RESTART_MS = 1200; // blank pause before the captions loop
 
 const WORD_HOLD_MS = 400; // how long a finished caption stays up in word-by-word mode
 
-// Pause after a word, in ms: longer words and punctuation take longer, with jitter and the
-// odd hesitation, so it sounds less like a metronome.
+// Pause after a word, in ms: proportional to its length (letters and digits), with random
+// variation of about 20% either way, plus a slight extra pause after punctuation.
 export function wordDelayMs(word, rand = Math.random) {
-  let ms = 190 + word.length * 24;
-  if (/[,;:]$/.test(word)) ms += 220;
-  else if (/[.!?]$/.test(word)) ms += 420;
-  ms *= 0.75 + rand() * 0.55;
-  if (rand() < 0.08) ms += 250;
+  const length = word.replace(/[^\p{L}\p{N}]/gu, '').length;
+  let ms = Math.min(800, 70 + length * 48);
+  const end = word.replace(/["”’')\]]+$/, '');
+  if (/[.!?…]$/.test(end)) ms += 250;
+  else if (/[,;:\u2013\u2014-]$/.test(end)) ms += 150;
+  ms *= 0.8 + rand() * 0.4;
   return Math.round(ms);
 }
 
