@@ -279,7 +279,6 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Offline first-sentence fallback (Appendix A) remains **[open]** for that phase.
 
 **Housekeeping**
-- Many commits since the last push are local only.
 - `README.md` was updated with this spec revision.
 
 ## Appendix A: later (not POC)
