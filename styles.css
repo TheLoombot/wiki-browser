@@ -345,6 +345,8 @@ button {
 .card.has-image img.show { opacity: 1; }
 .card.has-image.active img.show,
 .card.has-image.active img.leaving { animation: ken-burns 14s ease-in-out infinite alternate; }
+/* Mouse or finger held down: freeze the zoom where it is. */
+.feed-wrap.held img { animation-play-state: paused; }
 @keyframes ken-burns {
   /* Start already zoomed in and off to one side, then sweep to the other side. Offsets are
      kept within the spare image the zoom gives (half of scale - 1), so no edges show. */

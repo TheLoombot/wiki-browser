@@ -53,9 +53,14 @@ export class FeedView {
     this.captions = new CaptionPlayer(() => this.captionsMayRun());
     this.captionTimer = null;
     this.activeEl = null;
-    this.root.addEventListener('pointerdown', () => this.captions.hold(true));
+    // Holding a finger or the mouse button pauses captions, the slideshow and the zoom.
+    const hold = (held) => {
+      this.captions.hold(held);
+      this.root.classList.toggle('held', held);
+    };
+    this.root.addEventListener('pointerdown', () => hold(true));
     for (const type of ['pointerup', 'pointercancel']) {
-      this.root.addEventListener(type, () => this.captions.hold(false));
+      this.root.addEventListener(type, () => hold(false));
     }
     this.lastScroll = 0;
     this.pendingBack = []; // back batches held until scrolling stops
