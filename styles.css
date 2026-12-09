@@ -617,6 +617,18 @@ button {
   border-color: var(--article-border);
 }
 .article-save[hidden] { display: none; }
+.article-wiki {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--article-border);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+.article-wiki:hover, .article-wiki:focus-visible { background: rgba(127, 127, 127, 0.15); }
 
 /* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
 .sheet-layer {

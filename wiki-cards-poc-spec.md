@@ -250,6 +250,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Unsaving a card from inside the saved pages feed asks for confirmation, then removes every copy of the page from the feed at once (an empty feed shows "No saved pages left"). Unsaving anywhere else needs no confirmation and removes nothing.
 
 ## 17. Article reading layout (built 2026-12-09)
+- **Open on Wikipedia:** an ↗ button in the article header (before ☆ and ×) links to `en.wikipedia.org/wiki/<title>` for the article shown. It opens in a new tab (`noopener`) and follows the sheet when you follow links inside it.
 - Notices are removed: hatnotes, maintenance banners, short-description lines, the contents box.
 - The infobox and other side tables (infobox, sidebar, vertical navbox) are moved below the first paragraph and folded into a collapsed "Quick facts" box.
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.

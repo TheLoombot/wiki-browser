@@ -52,7 +52,15 @@ export class ArticleView {
     this.saveButton.className = 'article-save';
     this.saveButton.hidden = true;
     this.saveButton.addEventListener('click', () => this.toggleSave());
-    header.append(this.heading, this.saveButton, close);
+    this.wikiLink = document.createElement('a');
+    this.wikiLink.className = 'article-wiki';
+    this.wikiLink.target = '_blank';
+    this.wikiLink.rel = 'noopener noreferrer';
+    this.wikiLink.title = 'Open on Wikipedia';
+    this.wikiLink.setAttribute('aria-label', 'Open on Wikipedia');
+    this.wikiLink.innerHTML =
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+    header.append(this.heading, this.wikiLink, this.saveButton, close);
 
     this.body = document.createElement('div');
     this.body.className = 'article-body';
@@ -130,6 +138,7 @@ export class ArticleView {
     this.openTitle = title;
     clearTimeout(this.hideTimer);
     this.heading.textContent = title;
+    this.wikiLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
     this.page = null;
     this.saveButton.hidden = true;
     this.body.replaceChildren(message('Loading…'));
