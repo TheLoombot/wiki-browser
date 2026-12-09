@@ -1,5 +1,7 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage } from './saved.js';
+import { introText } from './wiki.js';
+import { chunkCaptions, CaptionPlayer } from './captions.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
@@ -45,6 +47,13 @@ export class FeedView {
     this.el.className = 'feed';
     this.trace = [];
     this.scrollTimer = null;
+    this.captions = new CaptionPlayer(() => this.captionsMayRun());
+    this.captionTimer = null;
+    this.activeEl = null;
+    this.root.addEventListener('pointerdown', () => this.captions.hold(true));
+    for (const type of ['pointerup', 'pointercancel']) {
+      this.root.addEventListener(type, () => this.captions.hold(false));
+    }
     this.lastScroll = 0;
     this.pendingBack = []; // back batches held until scrolling stops
     this.el.addEventListener('scroll', () => {
@@ -146,6 +155,7 @@ export class FeedView {
         const before = this.feed.index;
         this.feed.setCurrent(Number(entry.target.dataset.uid));
         this.traceCurrent(before, entry);
+        if (entry.intersectionRatio >= 0.6) this.activate(entry.target);
         this.prefetch();
       }
     }
@@ -181,6 +191,14 @@ export class FeedView {
     const el = document.createElement('article');
     el.className = 'card';
     el.dataset.uid = card.uid;
+    el.dataset.pageid = card.pageid;
+    el.style.setProperty('--kb-x', `${(hue(card.title) % 5) - 2}%`);
+    el.style.setProperty('--kb-y', `${(hue(card.title) % 3) - 1}%`);
+    const subtitle = document.createElement('div');
+    subtitle.className = 'subtitle';
+    subtitle.setAttribute('aria-hidden', 'true');
+    subtitle.append(document.createElement('span'));
+    el.subtitle = subtitle;
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', `Open article: ${card.title}`);
@@ -191,6 +209,7 @@ export class FeedView {
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
       if (el.saveButton) el.append(el.saveButton);
+      el.append(subtitle);
     };
 
     if (card.image) {
@@ -223,7 +242,7 @@ export class FeedView {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); // not the card's open-article keys
     });
     setSaveButton(save, isPageSaved(card.pageid), card.title);
-    el.append(save);
+    el.append(save, subtitle);
     el.saveButton = save;
 
     el.addEventListener('click', () => this.onOpen(card.title));
@@ -235,6 +254,37 @@ export class FeedView {
     });
     this.cardEls.set(card.uid, el);
     return el;
+  }
+
+  // The card settled on screen: start its Ken Burns zoom (CSS, via .active) and, after a
+  // short pause so fast scrolling doesn't fetch for every card, its captions.
+  activate(el) {
+    if (el === this.activeEl) return;
+    this.activeEl?.classList.remove('active');
+    this.activeEl = el;
+    el.classList.add('active');
+    this.captions.stop();
+    clearTimeout(this.captionTimer);
+    this.captionTimer = setTimeout(() => this.startCaptions(el), 600);
+  }
+
+  async startCaptions(el) {
+    const pageid = Number(el.dataset.pageid);
+    try {
+      const chunks = chunkCaptions(await introText(pageid));
+      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks);
+    } catch (err) {
+      console.warn('No captions', err);
+    }
+  }
+
+  // Captions only advance while this feed is showing and nothing covers the card.
+  captionsMayRun() {
+    return (
+      this.visible &&
+      !document.body.classList.contains('modal-open') &&
+      !document.querySelector('.panel-scrim.open')
+    );
   }
 
   // Called when the saved list changes: refresh the bookmark on each card.

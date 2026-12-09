@@ -129,6 +129,17 @@ export async function articleHtml(title) {
   return { pageid: data.parse.pageid, title: data.parse.title, displaytitle: data.parse.displaytitle, html: data.parse.text };
 }
 
+// The start of a page's intro as plain text, for captions. Cached; '' when there is none.
+const intros = new Map();
+
+export async function introText(pageid) {
+  if (intros.has(pageid)) return intros.get(pageid);
+  const pages = await queryAll({ pageids: pageid, prop: 'extracts', exintro: 1, explaintext: 1, exchars: 500 });
+  const text = pages[0]?.extract?.trim() ?? '';
+  intros.set(pageid, text);
+  return text;
+}
+
 function toCard(page) {
   return {
     pageid: page.pageid,

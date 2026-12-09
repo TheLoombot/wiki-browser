@@ -334,6 +334,41 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.06); }
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
+/* Ken Burns: the image of the card on screen drifts and zooms slowly. */
+.card.has-image.active img { animation: ken-burns 22s ease-in-out infinite alternate; }
+@keyframes ken-burns {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.14) translate(var(--kb-x, 2%), var(--kb-y, 1%)); }
+}
+
+/* Captions: a line or two at a time, mid-screen, on a solid background (TikTok style).
+   Cards without an image have their title in the middle, so captions sit lower there. */
+.subtitle {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.subtitle.on { opacity: 1; }
+.card:not(.has-image) .subtitle { top: auto; bottom: 14%; transform: none; }
+.subtitle span {
+  padding: 4px 10px;
+  background: #000;
+  color: #fff;
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.7;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 /* Saved items */
 .card-save {
   position: absolute;
@@ -504,4 +539,6 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .sheet-scrim, .article, .feed-wrap, .panel { transition-duration: 1ms; }
   .feed-wrap.swap-in { animation-duration: 1ms; }
+  .card.has-image.active img { animation: none; }
+  .subtitle { transition: none; }
 }
