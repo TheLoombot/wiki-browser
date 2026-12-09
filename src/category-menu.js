@@ -14,7 +14,16 @@ export class CategoryMenu {
       if (e.key === 'Escape') this.close();
     };
     this.onOutside = (e) => {
-      if (this.el && !this.el.contains(e.target) && !e.target.closest?.('.card-cats')) this.close();
+      if (!this.el || this.el.contains(e.target) || e.target.closest?.('.card-cats')) return;
+      this.close();
+      // The tap that dismisses the menu must not also reach the card (which would open the
+      // article). If no click follows (a scroll, say), stop listening shortly after.
+      const swallow = (click) => {
+        click.stopPropagation();
+        click.preventDefault();
+      };
+      document.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 400);
     };
   }
 
