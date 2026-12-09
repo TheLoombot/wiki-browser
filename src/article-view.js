@@ -32,6 +32,7 @@ export class ArticleView {
     this.el.setAttribute('aria-modal', 'true');
 
     const header = document.createElement('header');
+    this.header = header;
     this.heading = document.createElement('h1');
     const close = document.createElement('button');
     close.type = 'button';
@@ -176,9 +177,18 @@ export class ArticleView {
     if (a.dataset.title) {
       this.onFollow(a.dataset.title);
     } else if (a.dataset.anchor) {
-      const target = this.body.querySelector(`#${CSS.escape(a.dataset.anchor)}`);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.scrollToAnchor(a.dataset.anchor);
     }
+  }
+
+  // The header is sticky, so scrollIntoView would park the target underneath it. Jump
+  // instantly: a smooth scroll drifts when lazy images above the target load and push it down.
+  scrollToAnchor(id) {
+    const target = this.body.querySelector(`#${CSS.escape(id)}`);
+    if (!target) return;
+    const inside = target.getBoundingClientRect().top - this.el.getBoundingClientRect().top;
+    const top = this.el.scrollTop + inside - this.header.offsetHeight - 12;
+    this.el.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   }
 }
 
