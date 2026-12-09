@@ -265,10 +265,6 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 
 **Browser checks:** everything built on 2026-12-09 (video clips, GIFs and the slide order, the blurred backdrop without side gaps, the starter list, saved-feed removal) has been checked and works.
 
-**Possible follow-ups (not started)**
-- **Bigger starter list.** `data/starter-categories.json` is built from a random 1,500 of the roughly 60,000 vital articles (991 categories). A full run is about 8,000 calls (Level 4 only: about 1,400); see section 7. Awards, rosters and "people from X" categories are kept; selection is uniform.
-- **Slideshow quality.** Ranking is by size only, so a big diagram or flag can outrank a good photo, and a page full of still GIFs would rank them above its photos. Videos have no size cap other than the 720 px width.
-- **Video-feel ideas, parked** (brainstormed 2026-12-09): narration with the browser's speech synthesis, sound and music with a mute toggle, WebGL transitions, autoplay to the next card, story-style progress bars, a grain/vignette/colour finish, preloading the next slide. Tried and dropped: video-style cuts timed to captions, random transitions, double-tap to save.
 - **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
 
 **Decided, no longer open**
@@ -279,6 +275,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Card buttons (right column): ☆ save, layers (other categories, with a count badge), magnifier (search and saved pages), dice (random page, opens a new column). The category bar is plain text.
 - Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
+- Starter list stays as built (991 categories from a sample of vital articles); no bigger run. Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.
 - Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
 - The category-swap flicker is fixed.
 
