@@ -628,7 +628,9 @@ button {
   color: inherit;
   text-decoration: none;
 }
-.article-wiki:hover, .article-wiki:focus-visible { background: rgba(127, 127, 127, 0.15); }
+.article-wiki:hover, .article-wiki:focus-visible,
+.article-save:hover, .article-save:focus-visible,
+.article-close:hover, .article-close:focus-visible { background: rgba(127, 127, 127, 0.15); }
 
 /* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
 .sheet-layer {
