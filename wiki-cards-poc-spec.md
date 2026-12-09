@@ -247,8 +247,8 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Stored in this browser's `localStorage` (key `wiki-cards-saved`): saved pages (id, title, description, image, date) and saved categories, newest first. No account or sync.
 - A ☆/★ button on every card (top right, below the category bar) and in the article header saves or unsaves the page. All buttons update together. Saving from the article fetches the page's card data (call B) so it has an image and description.
 - The panel (section 11) saves the current category and lists saved categories and saved pages.
-- Saved pages open as a feed ("Saved pages"): a fixed list, newest first, nothing loads in either direction ("Start of saved pages" and "End of saved pages"). It opens as a new column.
-- Unsaving a card from inside the saved pages feed asks for confirmation, then removes the card from the feed at once (an empty feed shows "No saved pages left"). Unsaving anywhere else needs no confirmation and removes nothing.
+- Saved pages open as a feed ("Saved pages"): starts at the most recently saved page and goes through them newest to oldest, then loops back to the newest (scrolling up from the newest goes to the oldest). Nothing is fetched; the list is local. It opens as a new column.
+- Unsaving a card from inside the saved pages feed asks for confirmation, then removes every copy of the page from the feed at once (an empty feed shows "No saved pages left"). Unsaving anywhere else needs no confirmation and removes nothing.
 
 ## 17. Article reading layout (built 2026-12-09)
 - Notices are removed: hatnotes, maintenance banners, short-description lines, the contents box.

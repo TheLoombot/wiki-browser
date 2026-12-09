@@ -340,30 +340,62 @@ export class SearchFeed extends Feed {
 }
 
 // The saved pages as a feed: a fixed list, nothing to load in either direction.
+// Saved pages, newest first, browsed in that order starting at the most recent. All the data
+// is local, so loading is synchronous: past the oldest page it wraps to the newest, and
+// scrolling back from the newest goes to the oldest (like a category, it loops).
 export class SavedFeed extends Feed {
   constructor(wiki, config) {
     super(wiki, config, null);
     this.kind = 'saved';
+    this.pages = [];
   }
 
   get label() {
     return 'Saved pages';
   }
 
+  async load(side) {
+    const d = this[side];
+    if (d.state !== 'idle' || !this.pages.length) return;
+    const room = this.config.maxCardsPerDirection - d.count;
+    if (room <= 0) {
+      this.setState(side, 'limit');
+      return;
+    }
+    const n = this.pages.length;
+    const batch = [];
+    for (let i = 0; i < Math.min(this.config.batchSize, room); i++) {
+      // fwd walks towards older pages, back towards newer ones, both wrapping around.
+      d.at = (d.at + (side === 'fwd' ? 1 : n - 1)) % n;
+      batch.push({ ...this.pages[d.at] });
+    }
+    // add() expects backward batches in descending order, which is how we built it.
+    this.add(side, batch);
+    this.setState(side, d.count >= this.config.maxCardsPerDirection ? 'limit' : 'idle');
+  }
+
+  // Forget a page (unsaved): drop every copy of it, and stop cycling through it.
+  dropPage(pageid) {
+    this.pages = this.pages.filter((p) => p.pageid !== pageid);
+    const n = this.pages.length;
+    for (const side of ['fwd', 'back']) this[side].at = n ? this[side].at % n : 0;
+  }
+
   static start(wiki, config, pages) {
     if (!pages.length) throw new Error('No saved pages yet');
-    const cards = pages.map(({ pageid, title, description, image }) => ({ pageid, title, description, image }));
     const feed = new SavedFeed(wiki, config);
-    feed.seed([], cards[0], cards.slice(1));
-    feed.back.done = true;
-    feed.fwd.done = true;
+    feed.pages = pages.map(({ pageid, title, description, image }) => ({ pageid, title, description, image }));
+    feed.seed([], feed.pages[0], []);
+    feed.fwd.wrapped = feed.back.wrapped = true; // repeats are the point
+    feed.fwd.at = 0; // the start card is page 0; fwd continues from page 1
+    feed.back.at = 0; // back continues from the oldest
     feed.settle();
     return feed;
   }
 }
 
 function newSide() {
-  return { cont: null, startHex: null, wrapped: false, done: false, state: 'idle', count: 0, error: null };
+  return { cont: null, startHex: null, wrapped: false, done: false, state: 'idle', count: 0, error: null, at: 0 };
 }
 
 export function shuffle(items, rand = Math.random) {

@@ -364,6 +364,20 @@ export class FeedView {
   }
 
   removeCard(card) {
+    // The saved feed loops, so a page can be on screen more than once: drop every copy.
+    if (this.feed.kind === 'saved') {
+      this.feed.dropPage(card.pageid);
+      for (const copy of this.feed.cards.filter((c) => c.pageid === card.pageid)) this.removeOne(copy);
+    } else {
+      this.removeOne(card);
+    }
+    if (!this.feed.cards.length) {
+      this.label.hidden = true;
+      this.showStatus('No saved pages left');
+    }
+  }
+
+  removeOne(card) {
     const el = this.cardEls.get(card.uid);
     if (!el) return;
     if (el === this.activeEl) {
@@ -374,10 +388,6 @@ export class FeedView {
     el.remove();
     this.cardEls.delete(card.uid);
     this.feed.remove(card.uid);
-    if (!this.feed.cards.length) {
-      this.label.hidden = true;
-      this.showStatus('No saved pages left');
-    }
   }
 
   // Called when the saved list changes: refresh the bookmark on each card.
