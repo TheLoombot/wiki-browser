@@ -231,14 +231,18 @@ function openPanel() {
 // Push a new feed onto the back stack. Called from the panel, its history entry is reused,
 // so back returns to the previous feed directly. Called from the article, the article's
 // entry is kept: back returns to the previous feed with the article open as we left it.
-function openFeed(load) {
+// reuseEntry: the current history entry is not one of the column we are leaving, so it can
+// be replaced. True when the panel is open (it pushed its own entry) or when the address bar
+// was edited (the browser already made an entry). Otherwise (the dice, say) we push, so back
+// returns to the column we left.
+function openFeed(load, { reuseEntry = panel.isOpen } = {}) {
   const fromArticle = article.isOpen; // its sheet stays open in the column we leave
   panel.hide();
   const previous = views[depth];
   dropForwardViews();
   depth += 1;
   const state = { depth, modal: null, panel: false };
-  if (fromArticle) history.pushState(state, '');
+  if (fromArticle || !reuseEntry) history.pushState(state, '');
   else history.replaceState(state, '');
   views[depth] = makeView(load);
   slideIntoNew(previous, views[depth]);
@@ -290,7 +294,7 @@ async function swapFeed(load) {
 window.addEventListener('popstate', (e) => {
   // An entry we didn't create: the address bar was edited, so open what it now points at.
   if (!e.state) {
-    openFeed(() => feedForRoute(parseRoute(location.hash)));
+    openFeed(() => feedForRoute(parseRoute(location.hash)), { reuseEntry: true });
     return;
   }
   const state = e.state ?? { depth: 0, modal: null, panel: false };
