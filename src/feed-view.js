@@ -437,11 +437,13 @@ export class FeedView {
   show() {
     this.visible = true;
     this.root.hidden = false;
+    this.article.restoreScroll();
     requestAnimationFrame(() => this.scrollToCurrent());
   }
 
   hide() {
     this.visible = false;
+    this.article.saveScroll();
     this.root.hidden = true;
   }
 

@@ -108,6 +108,16 @@ export class ArticleView {
     setSaveButton(this.saveButton, isPageSaved(this.page.pageid), this.page.title);
   }
 
+  // Browsers forget the scroll position of an element while it is display:none, which is what
+  // happens when its column is hidden; the column saves it on hide and restores it on show.
+  saveScroll() {
+    if (this.isOpen) this.hiddenAt = this.el.scrollTop;
+  }
+
+  restoreScroll() {
+    if (this.isOpen && this.hiddenAt !== undefined) this.el.scrollTop = this.hiddenAt;
+  }
+
   clearDrag() {
     this.el.style.transform = '';
     this.scrim.style.opacity = '';
