@@ -1,6 +1,5 @@
 // Explore panel: search and saved items (spec sections 11, 12).
-// It drops down from the top over the card, which stays visible below it under a scrim.
-import { attachSheetDrag } from './sheet-drag.js';
+// A popover over the card, styled like the category menu; a tap on the card behind closes it.
 import { savedPages } from './saved.js';
 
 export class PanelView {
@@ -13,7 +12,7 @@ export class PanelView {
     this.getContext = getContext;
     this.isOpen = false;
 
-    // Tapping the card below the panel closes it.
+    // Tapping the card behind the panel closes it (the scrim is invisible).
     this.scrim = document.createElement('div');
     this.scrim.className = 'panel-scrim';
     this.scrim.addEventListener('click', onRequestClose);
@@ -22,16 +21,6 @@ export class PanelView {
     this.el.className = 'panel';
     this.el.setAttribute('aria-label', 'Explore');
     this.el.inert = true;
-
-    const header = document.createElement('header');
-    const title = textEl('h2', 'Explore');
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'panel-close';
-    close.setAttribute('aria-label', 'Close panel');
-    close.textContent = '×';
-    close.addEventListener('click', onRequestClose);
-    header.append(title, close);
 
     const form = document.createElement('form');
     form.className = 'panel-search';
@@ -68,24 +57,8 @@ export class PanelView {
     this.saved.className = 'panel-saved';
     section.append(this.saved);
 
-    const handle = document.createElement('div');
-    handle.className = 'panel-handle';
-
-    this.el.append(header, form, section, handle);
+    this.el.append(form, section);
     stage.append(this.scrim, this.el);
-
-    // Drag up (from the header or the handle) to close.
-    attachSheetDrag(this.el, {
-      dir: -1,
-      handle: 'header, .panel-handle',
-      onMove: (distance) => this.setProgress(1 - distance / (this.el.offsetHeight || 1), true),
-      onRelease: (commit, distance) => {
-        // Finish from where the finger left it.
-        this.setProgress(1 - distance / (this.el.offsetHeight || 1), false);
-        if (commit) onRequestClose();
-        else this.setProgress(1);
-      },
-    });
   }
 
   focusSearch() {

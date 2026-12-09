@@ -254,102 +254,56 @@ button {
 }
 .toast[hidden] { display: none; }
 
-/* Explore panel: drops down from the top over the card (--panel: 0 closed, 1 open). */
+/* Explore panel: a popover over the card, styled like the category menu (.cat-menu).
+   --panel: 0 closed, 1 open. */
 .panel-scrim {
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: rgba(0, 0, 0, 0.4);
-  opacity: var(--panel);
-  transition: opacity 320ms var(--ease);
+  background: transparent;
   pointer-events: none;
 }
 .panel-scrim.open { pointer-events: auto; }
 
 .panel {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: calc(max(10px, env(safe-area-inset-top)) + 216px);
+  left: 12px;
+  right: 12px;
   z-index: 5;
-  display: flex;
-  flex-direction: column;
-  max-height: 80%;
-  overflow: hidden;
-  border-radius: 0 0 16px 16px;
-  background: var(--panel-bg);
-  color: var(--panel-fg);
-  transform: translateY(calc((var(--panel) - 1) * 100%));
-  transition: transform 320ms var(--ease);
+  max-height: min(55%, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 0 6px;
+  border-radius: 16px;
+  background: rgba(20, 20, 26, 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  opacity: var(--panel, 0);
+  transform: translateY(calc((1 - var(--panel, 0)) * -6px)) scale(calc(0.98 + 0.02 * var(--panel, 0)));
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  pointer-events: none;
 }
-.panel header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-  touch-action: none; /* a drag up on the header closes the panel */
-}
-/* Handle at the bottom edge: hints that the panel can be pulled up. */
-.panel-handle {
-  position: relative;
-  flex: none;
-  height: 24px;
-  touch-action: none;
-}
-.panel-handle::after {
-  content: "";
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  width: 36px;
-  height: 4px;
-  margin-left: -18px;
-  border-radius: 2px;
-  background: var(--panel-muted);
-  opacity: 0.5;
-}
-.panel h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; }
-.panel-close {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  font-size: 26px;
-  line-height: 1;
-  border-color: var(--panel-line);
-}
+.panel:not([inert]) { pointer-events: auto; }
 .panel-search {
   display: flex;
   gap: 8px;
-  padding: 0 16px 16px;
-  border-bottom: 1px solid var(--panel-line);
+  padding: 0 12px 8px;
 }
 .panel-search input {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 9px 14px;
   border-radius: 999px;
-  border: 1px solid var(--panel-line);
-  background: #0d0e10;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
   color: inherit;
   font: inherit;
   font-size: 16px; /* 16px stops iOS zooming on focus */
 }
-.panel-categories {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 8px 0 32px;
-}
-.panel h3 {
-  margin: 8px 16px;
-  color: var(--panel-muted);
-  font-size: 13px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.panel-status { margin: 8px 16px; color: var(--panel-muted); }
+.panel-categories { padding: 0 6px; }
 .panel ul { list-style: none; margin: 0; padding: 0; }
 .panel li button {
   display: flex;
@@ -357,15 +311,18 @@ button {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 11px 12px;
   border: 0;
-  border-bottom: 1px solid var(--panel-line);
-  border-radius: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
   text-align: left;
 }
 .panel li button:hover,
-.panel li button:focus-visible { background: rgba(255, 255, 255, 0.06); }
-.panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
+.panel li button:focus-visible { background: rgba(255, 255, 255, 0.12); }
+.panel-category-count { flex: none; color: rgba(255, 255, 255, 0.6); font-size: 13px; }
 
 /* The slideshow behind a card: .slide elements (a photo, GIF or video clip each), one .show at
    a time, cross-faded (see slideshow.js). */

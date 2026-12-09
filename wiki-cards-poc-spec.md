@@ -184,7 +184,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 **Explore panel (search button on each card)**
 - The category label is a full-width bar across the top (16 px text), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
-- The panel drops down from the top over the card as a sheet; the card stays visible below it under a scrim. Close: tap the card below, drag the header or bottom handle up (touch), ×, Esc or browser back. The panel has its own history entry.
+- The panel is a popover over the card (rounded, blurred, styled like the category menu), just below the search button. Close: tap outside it, Esc or browser back. The panel has its own history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
 - **Layers button (on each card, under the save button):** opens a small menu over the card listing the page's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts). The button carries a small badge with the number of other categories and is dimmed and inert when there are none. The count comes from the same call as the list (call B), made once a card has settled (after 0.6 s, like captions) and cached, so opening the menu then costs only the page counts. It closes on a tap elsewhere or Escape and has no history entry. Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. It **replaces the feed in the current column** instead of adding one: the old feed dims while the new one loads, then the new one fades in over it. The panel's history entry is reused, so back goes to the previous column, not to the old category.
 - The panel shows a "Saved pages" row with a count (opens the saved pages feed as a new column) once something is saved. Saving categories was removed (2026-12-09, for now).
@@ -203,7 +203,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Keyboard: ← becomes forward; a new key opens the panel (suggested: `/` for search).
 
 **Panel (built 2026-12-08; opened from the search button since 2026-12-09)**
-- The panel drops down from the top as a sheet over the upper part of the card. Closing: tap outside, drag up, ×, Esc or browser back. Contents: search and the Saved pages row.
+- The panel is a popover over the card (rounded, blurred, like the category menu), starting just below the search button. Closing: tap outside, Esc or browser back. Contents: search and the Saved pages row.
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
 
 **Article opens as a sheet above the card** (built 2026-12-08)
