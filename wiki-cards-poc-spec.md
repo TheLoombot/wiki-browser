@@ -217,6 +217,15 @@ Review every key binding and make sure each works the way we want, together with
 - Panel: Esc closes it.
 - Open questions for the review: whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
 
+## 14. TODO: landing on the wrong card while scrolling and loading (noted 2026-12-08; first fix applied, watch for recurrence)
+Sometimes the feed jumps to the wrong card, seemingly when the user is scrolling while more pages are being loaded into the category (cards inserted above or below). Review the code for ways to land on the wrong card, covering at least:
+- Prepending cards above the visible one (`onFeedEvent` in `feed-view.js`): the scroll-position compensation versus smooth scrolling, scroll snapping and the browser's own anchoring.
+- How the current card is tracked (the IntersectionObserver at 0.6 threshold calling `setCurrent`) and how `scrollToCurrent` uses it when a feed is shown again (back, forward, sliding in).
+- Edge markers loading more at the same time as the user scrolls, and wrap-around at the ends of a category.
+- Keyboard stepping (`step`) while loads are in flight.
+
+Found so far: a back-load landing mid-fling left the browser's pending snap point at its old pixel offset, which then held a card from the new batch (20 cards off). Fix: back batches are held until scrolling stops, then inserted with the position correction. `feed-view.js` still logs `Card jump?` warnings with an event trace. Still unverified suspects from the review: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`.
+
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
 - Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.

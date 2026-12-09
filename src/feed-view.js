@@ -12,6 +12,9 @@ const EDGE_TEXT = {
   },
 };
 
+// Quiet time after the last scroll event before we treat scrolling (a fling included) as over.
+const SCROLL_IDLE_MS = 150;
+
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onLabel() is the tap on the category label at the top left (opens the panel).
@@ -35,6 +38,15 @@ export class FeedView {
     this.status.className = 'feed-status';
     this.el = document.createElement('div');
     this.el.className = 'feed';
+    this.trace = [];
+    this.scrollTimer = null;
+    this.lastScroll = 0;
+    this.pendingBack = []; // back batches held until scrolling stops
+    this.el.addEventListener('scroll', () => {
+      this.lastScroll = performance.now();
+      clearTimeout(this.scrollTimer);
+      this.scrollTimer = setTimeout(() => this.onScrollIdle(), SCROLL_IDLE_MS);
+    });
     this.root.append(this.el, this.label, this.status);
     container.append(this.root);
 
@@ -87,18 +99,35 @@ export class FeedView {
       return;
     }
     const els = event.cards.map((c) => this.renderCard(c));
+    this.log('insert', { side: event.side, n: els.length, scrollTop: this.el.scrollTop });
     if (event.side === 'fwd') {
       this.edges.fwd.before(...els);
+      for (const el of els) this.observer.observe(el);
+    } else if (this.visible && performance.now() - this.lastScroll < SCROLL_IDLE_MS) {
+      // Writing scrollTop mid-fling leaves the browser's pending snap point at its old pixel
+      // offset, which now holds a different card (we landed 20 cards off). Wait for it to stop.
+      this.pendingBack.push(els);
+      this.log('deferred', { n: els.length });
     } else {
-      // Keep the card on screen in place while cards are inserted above it.
-      // Set the position absolutely rather than adding the inserted height:
-      // browsers may also adjust (scroll anchoring, re-snapping) and the two would add up.
-      const anchor = this.visibleItem();
-      const offset = anchor ? this.el.scrollTop - anchor.offsetTop : 0;
-      this.edges.back.after(...els);
-      if (anchor) this.el.scrollTop = anchor.offsetTop + offset;
+      this.insertBack(els);
     }
+  }
+
+  insertBack(els) {
+    // Keep the card on screen in place while cards are inserted above it.
+    // Set the position absolutely rather than adding the inserted height:
+    // browsers may also adjust (scroll anchoring, re-snapping) and the two would add up.
+    const anchor = this.visibleItem();
+    const offset = anchor ? this.el.scrollTop - anchor.offsetTop : 0;
+    this.edges.back.after(...els);
+    if (anchor) this.el.scrollTop = anchor.offsetTop + offset;
+    this.log('compensated', { anchor: anchor?.dataset.uid ?? anchor?.dataset.edge, offset, scrollTop: this.el.scrollTop });
     for (const el of els) this.observer.observe(el);
+  }
+
+  onScrollIdle() {
+    for (const els of this.pendingBack.splice(0)) this.insertBack(els);
+    this.checkLanding();
   }
 
   onIntersect(entries) {
@@ -108,7 +137,9 @@ export class FeedView {
       if (side) {
         if (this.feed[side].state === 'idle') this.feed.load(side);
       } else {
+        const before = this.feed.index;
         this.feed.setCurrent(Number(entry.target.dataset.uid));
+        this.traceCurrent(before, entry);
         this.prefetch();
       }
     }
@@ -195,7 +226,42 @@ export class FeedView {
 
   scrollToCurrent() {
     const el = this.feed && this.cardEls.get(this.feed.current?.uid);
-    if (el) this.el.scrollTop = el.offsetTop;
+    if (el) {
+      this.log('scrollToCurrent', { uid: this.feed.current.uid, to: el.offsetTop, from: this.el.scrollTop });
+      this.el.scrollTop = el.offsetTop;
+    }
+  }
+
+  // Debugging aid for the wrong-card bug (spec section 14): keep the last events, and once
+  // scrolling has settled warn if the card on screen is not the one the feed thinks is current.
+  log(type, data = {}) {
+    this.trace.push({ t: Math.round(performance.now()), type, ...data });
+    if (this.trace.length > 20) this.trace.shift();
+  }
+
+  // The tracked card follows the screen, so a jump shows up as a change of more than one
+  // card, or a reversal of direction right after cards were inserted or we scrolled ourselves.
+  traceCurrent(before, entry) {
+    const delta = this.feed.index - before;
+    this.log('current', { uid: entry.target.dataset.uid, ratio: +entry.intersectionRatio.toFixed(2), delta });
+    if (!delta) return;
+    const now = performance.now();
+    const ours = this.trace.some(
+      (e) => ['insert', 'compensated', 'scrollToCurrent'].includes(e.type) && now - e.t < 600,
+    );
+    const reversed = this.lastDelta && Math.sign(delta) !== Math.sign(this.lastDelta);
+    this.lastDelta = delta;
+    if (Math.abs(delta) > 1 || (reversed && ours)) {
+      console.warn('Card jump?', { delta, reversed, ours }, JSON.stringify(this.trace));
+    }
+  }
+
+  checkLanding() {
+    if (!this.visible || !this.feed?.current) return;
+    const shown = this.visibleItem();
+    const uid = shown?.dataset.uid;
+    if (uid === undefined || Number(uid) === this.feed.current.uid) return;
+    console.warn('Wrong card? on screen:', uid ?? shown?.dataset.edge, 'current:', this.feed.current.uid, this.trace);
   }
 
   step(delta) {
