@@ -18,6 +18,24 @@
   --col: min(100vw, calc(100dvh * 0.6));
   /* How much of the card shows above the article sheet. */
   --sheet-top: max(56px, 8dvh);
+
+  /* App-wide palette: bright colours with a text colour that reads on them (7 pairs).
+     Captions take one per card; the save star uses the first as its accent. */
+  --pal-0-bg: #ffd23f; /* sunshine */
+  --pal-0-fg: #16130a;
+  --pal-1-bg: #3ddc97; /* mint */
+  --pal-1-fg: #04251a;
+  --pal-2-bg: #4cc9f0; /* sky */
+  --pal-2-fg: #041f2b;
+  --pal-3-bg: #ff5c93; /* pink */
+  --pal-3-fg: #1c0610;
+  --pal-4-bg: #6c4cf0; /* violet */
+  --pal-4-fg: #ffffff;
+  --pal-5-bg: #ffffff; /* paper */
+  --pal-5-fg: #111111;
+  --pal-6-bg: #000000; /* ink */
+  --pal-6-fg: #ffffff;
+  --accent: var(--pal-0-bg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -390,10 +408,17 @@ button {
 }
 .subtitle.on { opacity: 1; }
 .card:not(.has-image) .subtitle { top: auto; bottom: 14%; transform: none; }
+.card[data-pal="0"] { --cap-bg: var(--pal-0-bg); --cap-fg: var(--pal-0-fg); }
+.card[data-pal="1"] { --cap-bg: var(--pal-1-bg); --cap-fg: var(--pal-1-fg); }
+.card[data-pal="2"] { --cap-bg: var(--pal-2-bg); --cap-fg: var(--pal-2-fg); }
+.card[data-pal="3"] { --cap-bg: var(--pal-3-bg); --cap-fg: var(--pal-3-fg); }
+.card[data-pal="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); }
+.card[data-pal="5"] { --cap-bg: var(--pal-5-bg); --cap-fg: var(--pal-5-fg); }
+.card[data-pal="6"] { --cap-bg: var(--pal-6-bg); --cap-fg: var(--pal-6-fg); }
 .subtitle span {
   padding: 4px 10px;
-  background: #000;
-  color: #fff;
+  background: var(--cap-bg, #000);
+  color: var(--cap-fg, #fff);
   font-family: var(--font);
   font-size: 20px;
   font-weight: 700;
@@ -417,6 +442,8 @@ button {
   font-size: 22px;
   line-height: 1;
 }
+.card-save[aria-pressed="true"],
+.article-save[aria-pressed="true"] { color: var(--accent); }
 .panel-saved ul { margin-bottom: 8px; }
 .article-save {
   flex: none;

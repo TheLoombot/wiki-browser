@@ -22,6 +22,7 @@ const EDGE_TEXT = {
 // Quiet time after the last scroll event before we treat scrolling (a fling included) as over.
 const SCROLL_IDLE_MS = 150;
 
+const PALETTE_SIZE = 7; // colour pairs in styles.css (--pal-N-bg / --pal-N-fg)
 const FADE_MS = 900; // keep in sync with the image opacity transition in styles.css
 const SLIDE_MS = 7000; // time per photo in the slideshow
 
@@ -203,6 +204,7 @@ export class FeedView {
     el.style.setProperty('--kb-x', `${((hue(card.title) % 7) - 3) * 1.4 || 3}%`);
     el.style.setProperty('--kb-y', `${((hue(card.title) % 5) - 2) * 1.2 || 2}%`);
     if (card.title.length % 2) el.classList.add('zoom-out');
+    el.dataset.pal = String(hue(card.title) % PALETTE_SIZE);
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';
     subtitle.setAttribute('aria-hidden', 'true');
