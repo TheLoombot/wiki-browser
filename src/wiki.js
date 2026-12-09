@@ -163,6 +163,8 @@ export function firstSentences(text, count) {
 const MIN_WIDTH = 500; // our smallest standard thumbnail width
 const MIN_HEIGHT = 400;
 const MAX_EXTRAS = 4; // plus the lead image: up to 5 photos in all
+// Files never used for the slideshow (by file name).
+const EXCLUDED_FILES = new Set(['Commons-logo.svg']);
 const extras = new Map();
 
 export const fileName = (url) => {
@@ -189,7 +191,8 @@ export async function extraImages(pageid, mainSrc) {
       .map((p) => p.imageinfo?.[0])
       .filter((info) => info?.mime?.startsWith('image/') && info.width >= MIN_WIDTH && info.height >= MIN_HEIGHT)
       .sort((a, b) => b.width * b.height - a.width * a.height)
-      .map((info) => info.thumburl ?? info.url);
+      .map((info) => info.thumburl ?? info.url)
+      .filter((url) => !EXCLUDED_FILES.has(fileName(url)));
     extras.set(pageid, urls);
   }
   const main = mainSrc ? fileName(mainSrc) : null;
