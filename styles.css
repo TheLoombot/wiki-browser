@@ -335,6 +335,14 @@ button {
 .panel-category-count { flex: none; color: var(--panel-muted); font-size: 14px; }
 
 /* Ken Burns: photos on the card on screen zoom and drift; extra photos cross-fade in turn. */
+/* Photos aren't interactive (the card is): stops Safari's long-press photo menu. */
+.card img {
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Resting pose = the first frame of the animation, so starting it doesn't make the photo jump. */
 .card.has-image img {
   --kb-from: scale(1.1) translate(calc(var(--kb-x, 4%) * -0.8), calc(var(--kb-y, 2%) * -0.8));
@@ -344,9 +352,9 @@ button {
 }
 .card.has-image img.show { opacity: 1; }
 .card.has-image.active img.show,
-.card.has-image.active img.leaving { animation: ken-burns 14s ease-in-out infinite alternate; }
+.card.has-image.active img.leaving { animation: ken-burns 14s ease-in-out infinite alternate var(--kb-state, running); }
 /* Mouse or finger held down: freeze the zoom where it is. */
-.feed-wrap.held img { animation-play-state: paused; }
+.feed-wrap.held { --kb-state: paused; }
 @keyframes ken-burns {
   /* Start already zoomed in and off to one side, then sweep to the other side. Offsets are
      kept within the spare image the zoom gives (half of scale - 1), so no edges show. */

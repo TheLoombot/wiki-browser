@@ -59,9 +59,9 @@ export class FeedView {
       this.root.classList.toggle('held', held);
     };
     this.root.addEventListener('pointerdown', () => hold(true));
-    for (const type of ['pointerup', 'pointercancel']) {
-      this.root.addEventListener(type, () => hold(false));
-    }
+    // On the window: a drag captures the pointer elsewhere, so the root never sees its release.
+    this.release = () => hold(false);
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, this.release);
     this.lastScroll = 0;
     this.pendingBack = []; // back batches held until scrolling stops
     this.el.addEventListener('scroll', () => {
@@ -429,6 +429,7 @@ export class FeedView {
   }
 
   destroy() {
+    for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, this.release);
     this.observer?.disconnect();
     this.root.remove();
   }
