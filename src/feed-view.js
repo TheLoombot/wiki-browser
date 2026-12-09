@@ -202,6 +202,7 @@ export class FeedView {
     el.dataset.pageid = card.pageid;
     el.style.setProperty('--kb-x', `${((hue(card.title) % 7) - 3) * 1.4 || 3}%`);
     el.style.setProperty('--kb-y', `${((hue(card.title) % 5) - 2) * 1.2 || 2}%`);
+    if (card.title.length % 2) el.classList.add('zoom-out');
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';
     subtitle.setAttribute('aria-hidden', 'true');

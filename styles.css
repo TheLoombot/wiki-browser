@@ -343,12 +343,24 @@ button {
   user-select: none;
 }
 
-/* Resting pose = the first frame of the animation, so starting it doesn't make the photo jump. */
+/* Resting pose = the first frame of the animation, so starting it doesn't make the photo jump.
+   Most cards zoom in; .zoom-out cards (about half) start close and pull back instead. */
 .card.has-image img {
-  --kb-from: scale(1.1) translate(calc(var(--kb-x, 4%) * -0.8), calc(var(--kb-y, 2%) * -0.8));
+  --kb-s0: 1.1;
+  --kb-s1: 1.35;
+  --kb-p0: -0.8;
+  --kb-p1: 1;
+  --kb-from: scale(var(--kb-s0)) translate(calc(var(--kb-x, 4%) * var(--kb-p0)), calc(var(--kb-y, 2%) * var(--kb-p0)));
+  --kb-to: scale(var(--kb-s1)) translate(calc(var(--kb-x, 4%) * var(--kb-p1)), calc(var(--kb-y, 2%) * var(--kb-p1)));
   transform: var(--kb-from);
   opacity: 0;
   transition: opacity 900ms ease;
+}
+.card.zoom-out.has-image img {
+  --kb-s0: 1.35;
+  --kb-s1: 1.1;
+  --kb-p0: 1;
+  --kb-p1: -0.8;
 }
 .card.has-image img.show { opacity: 1; }
 .card.has-image.active img.show,
@@ -359,7 +371,7 @@ button {
   /* Start already zoomed in and off to one side, then sweep to the other side. Offsets are
      kept within the spare image the zoom gives (half of scale - 1), so no edges show. */
   from { transform: var(--kb-from); }
-  to { transform: scale(1.35) translate(var(--kb-x, 4%), var(--kb-y, 2%)); }
+  to { transform: var(--kb-to); }
 }
 
 /* Captions: a line or two at a time, mid-screen, on a solid background (TikTok style).
