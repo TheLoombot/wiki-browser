@@ -36,12 +36,16 @@ const WORD_HOLD_MS = 400; // how long a finished caption stays up in word-by-wor
 // variation of about 20% either way, plus a slight extra pause after punctuation.
 export function wordDelayMs(word, rand = Math.random) {
   const length = word.replace(/[^\p{L}\p{N}]/gu, '').length;
-  let ms = Math.min(800, 70 + length * 48);
+  const ms = Math.min(800, 70 + length * 48) + punctuationPauseMs(word);
+  return Math.round(ms * (0.8 + rand() * 0.4));
+}
+
+// The extra pause after a word that ends in punctuation (0 if it doesn't).
+export function punctuationPauseMs(word) {
   const end = word.replace(/["”’')\]]+$/, '');
-  if (/[.!?…]$/.test(end)) ms += 250;
-  else if (/[,;:\u2013\u2014-]$/.test(end)) ms += 150;
-  ms *= 0.8 + rand() * 0.4;
-  return Math.round(ms);
+  if (/[.!?…]$/.test(end)) return 250;
+  if (/[,;:\u2013\u2014-]$/.test(end)) return 150;
+  return 0;
 }
 
 // Reading time for one caption.
@@ -119,10 +123,11 @@ export class CaptionPlayer {
         return;
       }
       spans[j].classList.add('in');
-      // After the last word, go straight to the short hold (no per-word pause on top of it).
+      // After the last word: the short hold, plus the punctuation pause if the caption ends
+      // in punctuation (but not the length-based pause, which would stack on the hold).
       this.timer =
         j === spans.length - 1
-          ? setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS)
+          ? setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS + punctuationPauseMs(words[j]))
           : setTimeout(() => next(j + 1), wordDelayMs(words[j]));
     };
     next(0);
