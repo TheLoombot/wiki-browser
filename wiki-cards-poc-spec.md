@@ -135,7 +135,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 The original hand-picked list of 10 is gone. Starting categories now come from `data/starter-categories.json` (category title, number of pages, and how many of the sampled vital articles are in it), built offline by `scripts/build-starters.mjs`, which anyone can re-run:
 - Source: Wikipedia's Vital Articles, levels 4 and 5 (about 60,000 articles in 58 list pages). The committed file was built from a random sample of 1,500 of them, not the full set (by decision: no big run).
 - Each article's visible categories are collected (about 10 per article), then filtered: names with births, deaths, years, centuries, decades, stubs, lists, maintenance words, MPs, crime and victim words, "by country/year/…", alumni, expatriates and similar are dropped; a category must be in at least 2 of the sampled articles and hold 30–3,000 pages.
-- Result: 991 categories. The file is about 60 KB and is fetched once at startup (`src/starters.js`).
+- Result: 991 categories. The file is about 87 KB (a few KB gzipped) and is fetched once at startup (`src/starters.js`).
 - The app picks a category uniformly at random and tries up to 10 if it turns out empty. Awards, rosters and "people from X" categories are kept (decided).
 - To rebuild: `node scripts/build-starters.mjs --sample 1500` (or without `--sample` for everything: about 8,000 calls and 30–45 minutes; Level 4 only is `--levels 4`, about 1,400 calls).
 - `checks.html` tests a random 10 from the list.
