@@ -215,11 +215,15 @@ export async function extraImages(pageid, mainSrc) {
       pageids: pageid,
       generator: 'images',
       gimlimit: 50,
-      prop: 'imageinfo',
-      iiprop: 'url|size|mime|mediatype|derivatives',
+      // Video transcodes ("derivatives") are only offered by videoinfo, not imageinfo.
+      prop: 'imageinfo|videoinfo',
+      iiprop: 'url|size|mime|mediatype',
       iiurlwidth: thumbWidth,
+      viprop: 'derivatives',
     });
-    const files = pages.map((p) => p.imageinfo?.[0]).filter(Boolean);
+    const files = pages
+      .map((p) => (p.imageinfo?.[0] ? { ...p.imageinfo[0], derivatives: p.videoinfo?.[0]?.derivatives } : null))
+      .filter(Boolean);
     const area = (f) => f.width * f.height;
     const bigFirst = (a, b) => area(b) - area(a);
     const toSlide = (f, kind, src) => ({ kind, src, poster: f.thumburl ?? null, width: f.width, height: f.height });
