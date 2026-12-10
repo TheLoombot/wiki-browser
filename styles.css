@@ -527,7 +527,7 @@ button {
   --g2: var(--pal-1-bg);
   --g3: var(--pal-3-bg);
 }
-.card[data-cap="0"] { --cap-bg: var(--pal-0-bg); --cap-fg: var(--pal-0-fg); --cap-soft: color-mix(in srgb, var(--pal-0-bg) 55%, #808080); }
+.card[data-cap="0"] { --cap-bg: var(--pal-0-bg); --cap-fg: var(--pal-0-fg); --cap-soft: color-mix(in srgb, var(--pal-0-bg) 90%, #808080); }
 .feed-wrap[data-pal="1"] {
   --tone-bg: var(--pal-1-bg);
   --tone-deep-a: var(--pal-1-deep-a);
@@ -538,7 +538,7 @@ button {
   --g2: var(--pal-2-bg);
   --g3: var(--pal-4-bg);
 }
-.card[data-cap="1"] { --cap-bg: var(--pal-1-bg); --cap-fg: var(--pal-1-fg); --cap-soft: color-mix(in srgb, var(--pal-1-bg) 55%, #303030); }
+.card[data-cap="1"] { --cap-bg: var(--pal-1-bg); --cap-fg: var(--pal-1-fg); --cap-soft: color-mix(in srgb, var(--pal-1-bg) 90%, #303030); }
 .feed-wrap[data-pal="2"] {
   --tone-bg: var(--pal-2-bg);
   --tone-deep-a: var(--pal-2-deep-a);
@@ -549,7 +549,7 @@ button {
   --g2: var(--pal-3-bg);
   --g3: var(--pal-0-bg);
 }
-.card[data-cap="2"] { --cap-bg: var(--pal-2-bg); --cap-fg: var(--pal-2-fg); --cap-soft: color-mix(in srgb, var(--pal-2-bg) 55%, #808080); }
+.card[data-cap="2"] { --cap-bg: var(--pal-2-bg); --cap-fg: var(--pal-2-fg); --cap-soft: color-mix(in srgb, var(--pal-2-bg) 90%, #808080); }
 .feed-wrap[data-pal="3"] {
   --tone-bg: var(--pal-3-bg);
   --tone-deep-a: var(--pal-3-deep-a);
@@ -560,7 +560,7 @@ button {
   --g2: var(--pal-4-bg);
   --g3: var(--pal-1-bg);
 }
-.card[data-cap="3"] { --cap-bg: var(--pal-3-bg); --cap-fg: var(--pal-3-fg); --cap-soft: color-mix(in srgb, var(--pal-3-bg) 55%, #808080); }
+.card[data-cap="3"] { --cap-bg: var(--pal-3-bg); --cap-fg: var(--pal-3-fg); --cap-soft: color-mix(in srgb, var(--pal-3-bg) 90%, #808080); }
 .feed-wrap[data-pal="4"] {
   --tone-bg: var(--pal-4-bg);
   --tone-deep-a: var(--pal-4-deep-a);
@@ -571,7 +571,7 @@ button {
   --g2: var(--pal-0-bg);
   --g3: var(--pal-2-bg);
 }
-.card[data-cap="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); --cap-soft: color-mix(in srgb, var(--pal-4-bg) 55%, #303030); }
+.card[data-cap="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); --cap-soft: color-mix(in srgb, var(--pal-4-bg) 90%, #303030); }
 /* Whole captions fill like a progress bar: the box is a duller tone, then fills with the full
    tone from left to right over the time the caption is shown. */
 @property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
