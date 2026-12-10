@@ -282,6 +282,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') panel.hide();
     return;
   }
+  if (categoryMenu.isOpen) return; // Esc closes it (the menu listens itself)
   if (e.key === 'ArrowDown' || e.key === 'j') {
     e.preventDefault();
     views[depth]?.step(1);

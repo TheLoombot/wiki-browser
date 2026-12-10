@@ -44,6 +44,11 @@ export class CategoryMenu {
     // Clicks in the menu must not reach the card (which opens the article).
     this.el.addEventListener('click', (e) => e.stopPropagation());
     this.el.addEventListener('keydown', (e) => e.stopPropagation());
+    clearTimeout(this.unlockTimer);
+    this.host = host;
+    this.wrap = host.closest('.feed-wrap');
+    host.classList.add('menu-host');
+    this.wrap?.classList.add('menu-open');
     this.show(`Other Categories Containing ${card.title}`, 'Loading…');
     host.append(this.el);
     document.addEventListener('pointerdown', this.onOutside, true);
@@ -108,6 +113,13 @@ export class CategoryMenu {
     this.token++;
     this.el?.remove();
     this.el = null;
+    this.host?.classList.remove('menu-host');
+    // The page stays locked a moment longer, so the touch that dismissed the menu can't
+    // also start a scroll.
+    const wrap = this.wrap;
+    this.unlockTimer = setTimeout(() => wrap?.classList.remove('menu-open'), 350);
+    this.host = null;
+    this.wrap = null;
     document.removeEventListener('pointerdown', this.onOutside, true);
     document.removeEventListener('keydown', this.onKey);
   }

@@ -350,15 +350,19 @@ button {
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: transparent;
+  /* Dims the page while the popover is up; nothing behind it can be touched or scrolled. */
+  background: rgba(0, 0, 0, 0.4);
+  opacity: var(--panel, 0);
+  transition: opacity 160ms ease-out;
+  touch-action: none;
   pointer-events: none;
 }
 .panel-scrim.open { pointer-events: auto; }
 
 .panel {
   position: absolute;
-  /* Near the top of the screen, so the on-screen keyboard doesn't cover it. */
-  top: calc(max(12px, env(safe-area-inset-top)) + 8px);
+  /* A fifth of the way down: clear of the on-screen keyboard, nearer the middle. */
+  top: 22%;
   left: 12px;
   right: 12px;
   z-index: 5;
@@ -661,6 +665,20 @@ button {
 @keyframes cat-menu-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
+/* While the category menu is up the rest is dimmed and can't be scrolled or touched; a tap
+   elsewhere only dismisses the menu. */
+.feed-wrap.menu-open .feed { overflow: hidden; }
+.card.menu-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: cat-menu-in 160ms ease-out;
+}
+.feed-label { transition: filter 160ms; }
+.feed-wrap.menu-open .feed-label { filter: brightness(0.55); }
 .cat-menu h3 {
   position: sticky;
   top: 0;
@@ -733,6 +751,7 @@ button {
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
   opacity: 0;
+  touch-action: none;
   transition: opacity 320ms var(--ease);
 }
 .sheet-layer.open .sheet-scrim { opacity: 1; }
