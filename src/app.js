@@ -107,7 +107,7 @@ async function feedForRoute(route) {
 function makeView(load) {
   const view = new FeedView(stage, {
     load,
-    onRandom: () => openFeed(randomFeed),
+    onRandom: () => openFeed(randomFeed, { inPlace: true }),
     onCurrent: syncUrl,
     onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
     onOpen: openArticle,
@@ -151,6 +151,31 @@ function slideIntoNew(previous, view, dir = 'fwd') {
   }, SLIDE_MS);
 }
 
+// A new column that appears where the old one was, without sliding: the old feed dims while
+// the new one loads, then the new one fades in over it (as when a category is picked).
+async function fadeIntoNew(previous, view, at) {
+  finishEnter();
+  resetSlide();
+  previous?.root.classList.add('loading-swap');
+  await view.ready;
+  if (views[at] !== view || depth !== at) {
+    previous?.root.classList.remove('loading-swap'); // we went back meanwhile
+    return;
+  }
+  view.root.classList.add('swap-in');
+  view.show();
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    view.root.classList.remove('swap-in');
+    if (views[depth] !== previous) previous?.hide();
+    previous?.root.classList.remove('loading-swap');
+  };
+  view.root.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, SLIDE_MS * 2);
+}
+
 function finishEnter() {
   clearTimeout(enterTimer);
   if (enterPrevious && enterPrevious !== views[depth]) enterPrevious.hide();
@@ -173,7 +198,7 @@ function openPanel() {
 // Open a new column: push a history entry and slide the new feed in. If the article sheet
 // is open it stays open in the column we leave, as we left it, for when we come back.
 // reuseEntry: the browser already made the entry (the address bar was edited), so use it.
-function openFeed(load, { reuseEntry = false } = {}) {
+function openFeed(load, { reuseEntry = false, inPlace = false } = {}) {
   panel.hide();
   const previous = views[depth];
   dropForwardViews();
@@ -182,7 +207,8 @@ function openFeed(load, { reuseEntry = false } = {}) {
   if (reuseEntry) history.replaceState(state, '');
   else history.pushState(state, '');
   views[depth] = makeView(load);
-  slideIntoNew(previous, views[depth]);
+  if (inPlace) fadeIntoNew(previous, views[depth], depth);
+  else slideIntoNew(previous, views[depth]);
   syncModal();
 
   const oldest = depth - CONFIG.maxFeedsInStack;
