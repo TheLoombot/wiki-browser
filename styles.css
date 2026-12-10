@@ -167,8 +167,8 @@ body.modal-open { overflow: hidden; }
 .bar-pager .bar-btn { border-radius: 22px; }
 .bar-pager .bar-up { height: 42px; padding-top: 4px; }
 .bar-pager .bar-down { height: 42px; padding-bottom: 4px; }
-.bar-pager .bar-btn:hover,
 .bar-pager .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.18); }
+@media (hover: hover) { .bar-pager .bar-btn:hover { background: rgba(255, 255, 255, 0.18); } }
 .bar-btn {
   flex: none;
   display: grid;
@@ -182,8 +182,9 @@ body.modal-open { overflow: hidden; }
   color: #fff;
   transition: background 120ms, transform 120ms;
 }
-.bar-btn:hover,
 .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.16); }
+/* Hover only where there is a real pointer: on a touch screen it would stay lit after a tap. */
+@media (hover: hover) { .bar-btn:hover { background: rgba(255, 255, 255, 0.16); } }
 .bar-btn:active { background: rgba(255, 255, 255, 0.24); transform: scale(0.94); }
 
 /* The dice: a cube that turns slowly, three faces showing. */
@@ -205,8 +206,8 @@ body.modal-open { overflow: hidden; }
   transform-style: preserve-3d;
   animation: die-tumble 18s linear infinite;
 }
-.feed-random:hover .die-spin,
 .feed-random:focus-visible .die-spin { animation-duration: 4s; }
+@media (hover: hover) { .feed-random:hover .die-spin { animation-duration: 4s; } }
 @keyframes die-tumble {
   to { transform: rotate3d(0.35, 1, 0.2, 360deg); }
 }
@@ -354,11 +355,12 @@ button {
 
 .panel {
   position: absolute;
-  bottom: 124px; /* opens upward from the search button in the bar */
+  /* Opens upward from the search button in the bar; above the keyboard when it is up. */
+  bottom: max(124px, calc(var(--kb, 0px) + 12px));
   left: 12px;
   right: 12px;
   z-index: 5;
-  max-height: min(55%, 420px);
+  max-height: min(55%, 420px, calc(100% - var(--kb, 0px) - 40px));
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 0 0 6px;
@@ -612,9 +614,9 @@ button {
   color: #fff;
 }
 .card-save, .card-cats { transition: background 120ms, transform 120ms; }
-.card-save:hover, .card-cats:hover:hover,
-.card-save:focus-visible, .card-cats:focus-visible:focus-visible { background: rgba(0, 0, 0, 0.7); }
-.card-save:active, .card-cats:active:active { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
+.card-save:focus-visible, .card-cats:focus-visible { background: rgba(0, 0, 0, 0.7); }
+@media (hover: hover) { .card-save:hover, .card-cats:hover { background: rgba(0, 0, 0, 0.7); } }
+.card-save:active, .card-cats:active { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
 .card-cats.empty:hover, .card-cats.empty:active { background: rgba(0, 0, 0, 0.45); transform: none; }
 .card-cats .cats-badge {
   position: absolute;
