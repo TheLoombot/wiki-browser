@@ -104,11 +104,11 @@ body.modal-open { overflow: hidden; }
 /* (opacity, not visibility: the word-by-word captions set their own visibility.) */
 .feed-wrap.loading-blank .feed-label {
   border-top-color: #555;
-  background: linear-gradient(90deg, #262626, #5e5e5e, #262626, #5e5e5e, #262626);
-  background-size: 200% 100%;
-  animation: bar-loading 700ms linear infinite;
+  /* The same kind of slow drifting blend as cards without an image, in grays and quicker. */
+  background: linear-gradient(135deg, #2b2b2b, #4a4a4a, #363636, #2b2b2b);
+  background-size: 300% 300%;
+  animation: gradient-drift 2.4s ease-in-out infinite alternate;
 }
-@keyframes bar-loading { to { background-position: -100% 0; } }
 .feed-wrap.loading-blank .feed,
 .feed-wrap.loading-blank .feed-label > span:first-child { opacity: 0; }
 .feed-wrap.swap-in { animation: swap-in 320ms var(--ease); }
@@ -888,5 +888,5 @@ button {
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
   .die-spin { animation: none !important; }
-  .feed-wrap.loading-blank .feed-label { animation-duration: 3s; }
+  .feed-wrap.loading-blank .feed-label { animation: none; }
 }
