@@ -276,11 +276,13 @@ export class FeedView {
     const h = Number(hue(card.title));
     el.dataset.pal = String(h % PALETTE_SIZE);
     // Captions get a different tone from the card's own, and sit higher or lower from
-    // card to card: from the middle of an image card down to 74%, never above the middle.
+    // card to card: for image cards, centred 25–45% of the way up from the top of the bar.
     el.dataset.cap = String((h + 1 + (Math.floor(h / PALETTE_SIZE) % (PALETTE_SIZE - 1))) % PALETTE_SIZE);
     // About two cards in five show their captions word by word.
     el.dataset.words = Math.floor(h / 3) % 5 < 2 ? '1' : '';
-    el.style.setProperty('--sub-top', `${50 + (Math.floor(h / 7) % 9) * 3}%`);
+    // (percent of the space above the bar, from its top edge: nine steps from 25% to 45%)
+    const up = (25 + (Math.floor(h / 7) % 9) * 2.5) / 100;
+    el.style.setProperty('--sub-top', `calc((100% - var(--bar-h)) * ${1 - up})`);
     el.style.setProperty('--sub-bottom', `${10 + (h % 4) * 3}%`);
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';

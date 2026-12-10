@@ -95,7 +95,7 @@ body.modal-open { overflow: hidden; }
    edge and both feeds slide together. */
 #stage { --back: 0; --fwd: 0; }
 /* How far the page is dimmed behind a modal (article sheet, search, layers menu). */
-:root { --scrim: rgba(0, 0, 0, 0.6); }
+:root { --scrim: rgba(0, 0, 0, 0.6); --bar-h: 112px; /* height of the category bar */ }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
@@ -135,7 +135,6 @@ body.modal-open { overflow: hidden; }
 
 /* Category label: a full-width bar across the bottom, with the dice at its right end. */
 .feed-label {
-  --bar-h: 112px;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -515,7 +514,7 @@ button {
   transition: opacity 150ms;
 }
 .subtitle.on { opacity: 1; }
-.card:not(.has-image) .subtitle { top: auto; bottom: calc(var(--sub-bottom, 14%) + 112px); transform: none; }
+.card:not(.has-image) .subtitle { top: auto; bottom: calc(var(--sub-bottom, 14%) + var(--bar-h)); transform: none; }
 /* data-pal: a feed's tone (its category bar) and a card's tone (its gradient, if it has no
    image). data-cap: the tone of a card's captions, never the same as its own. */
 .feed-wrap[data-pal="0"] {
