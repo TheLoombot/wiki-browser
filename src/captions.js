@@ -48,8 +48,15 @@ export function punctuationPauseMs(word) {
   return 0;
 }
 
-// Reading time for one caption.
-export const captionMs = (caption) => Math.max(1600, caption.split(' ').length * 380);
+// How long a caption that appears whole stays up: the time word-by-word mode takes to show it
+// (each word's pause except the last, at the middle of its random range), plus the same hold
+// and punctuation pause after the last word. So a line takes as long either way.
+export function captionMs(caption) {
+  const words = caption.split(' ');
+  let ms = WORD_HOLD_MS + punctuationPauseMs(words[words.length - 1]);
+  for (const word of words.slice(0, -1)) ms += wordDelayMs(word, () => 0.5);
+  return Math.round(ms);
+}
 
 // Plays captions into one element at a time. canRun() says whether to advance (false while
 // an article or the panel covers the card); hold(true) pauses, e.g. while a finger is down.
