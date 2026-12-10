@@ -304,3 +304,18 @@ window.addEventListener('keydown', (e) => {
 history.replaceState({ depth: 0 }, '');
 views[0] = makeView(() => feedForRoute(parseRoute(location.hash)));
 views[0].show();
+
+// Touch feedback: a button lights while it is held and for a moment after, so even a quick tap
+// shows (:active alone is too brief, and iOS Safari doesn't always apply it).
+document.addEventListener('pointerdown', (e) => {
+  const button = e.target.closest?.('.bar-btn, .card-save, .card-cats');
+  if (!button) return;
+  button.classList.add('pressed');
+  const release = () => {
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+    setTimeout(() => button.classList.remove('pressed'), 180);
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+});

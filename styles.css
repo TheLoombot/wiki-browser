@@ -185,7 +185,7 @@ body.modal-open { overflow: hidden; }
 .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.16); }
 /* Hover only where there is a real pointer: on a touch screen it would stay lit after a tap. */
 @media (hover: hover) { .bar-btn:hover { background: rgba(255, 255, 255, 0.16); } }
-.bar-btn:active { background: rgba(255, 255, 255, 0.24); transform: scale(0.94); }
+.bar-btn:active, .bar-btn.pressed { background: rgba(255, 255, 255, 0.24); transform: scale(0.94); }
 
 /* The dice: a cube that turns slowly, three faces showing. */
 .feed-random {
@@ -616,8 +616,8 @@ button {
 .card-save, .card-cats { transition: background 120ms, transform 120ms; }
 .card-save:focus-visible, .card-cats:focus-visible { background: rgba(0, 0, 0, 0.7); }
 @media (hover: hover) { .card-save:hover, .card-cats:hover { background: rgba(0, 0, 0, 0.7); } }
-.card-save:active, .card-cats:active { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
-.card-cats.empty:hover, .card-cats.empty:active { background: rgba(0, 0, 0, 0.45); transform: none; }
+.card-save:active, .card-cats:active, .card-save.pressed, .card-cats.pressed { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
+.card-cats.empty:hover, .card-cats.empty:active, .card-cats.empty.pressed { background: rgba(0, 0, 0, 0.45); transform: none; }
 .card-cats .cats-badge {
   position: absolute;
   top: -3px;
