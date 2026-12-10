@@ -100,8 +100,9 @@ export class CaptionPlayer {
       this.revealWords(token, chunks, i);
       return;
     }
-    this.show(chunks[i]);
-    this.timer = setTimeout(() => this.step(token, chunks, i + 1), captionMs(chunks[i]));
+    const ms = captionMs(chunks[i]);
+    this.show(chunks[i], ms);
+    this.timer = setTimeout(() => this.step(token, chunks, i + 1), ms);
   }
 
   // Word by word: all the words are laid out up front (hidden) so the text doesn't shift as
@@ -133,9 +134,19 @@ export class CaptionPlayer {
     next(0);
   }
 
-  show(text) {
+  // fillMs: the text fills like a progress bar over that time (dim at first, then lit from
+  // left to right), so it shows how long the caption has left.
+  show(text, fillMs) {
     this.el.classList.toggle('on', Boolean(text));
     this.el.classList.remove('words');
-    this.el.firstChild.textContent = text;
+    if (!text || !fillMs) {
+      this.el.firstChild.textContent = text;
+      return;
+    }
+    const fill = document.createElement('span');
+    fill.className = 'fill';
+    fill.style.setProperty('--fill-ms', `${fillMs}ms`);
+    fill.textContent = text;
+    this.el.firstChild.replaceChildren(fill);
   }
 }

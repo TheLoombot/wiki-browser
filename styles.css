@@ -573,6 +573,19 @@ button {
   --g3: var(--pal-2-bg);
 }
 .card[data-cap="4"] { --cap-bg: var(--pal-4-bg); --cap-fg: var(--pal-4-fg); }
+/* Whole captions fill like a progress bar: the text is dim, then lit left to right (line by
+   line, since the inner span is one continuous box) over the time the caption is shown. */
+@property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.subtitle .fill {
+  color: transparent;
+  background-image: linear-gradient(90deg, var(--cap-fg, #fff) var(--fill), color-mix(in srgb, var(--cap-fg, #fff) 40%, transparent) var(--fill));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+  animation: caption-fill var(--fill-ms, 2s) linear forwards;
+}
+@keyframes caption-fill { from { --fill: 0%; } to { --fill: 100%; } }
 .subtitle > span {
   padding: 4px 10px;
   background: var(--cap-bg, #000);
@@ -890,5 +903,6 @@ button {
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
   .die-spin { animation: none !important; }
+  .subtitle .fill { animation: none; --fill: 100%; }
   .feed-wrap.loading-blank .feed-label { animation: none; }
 }
