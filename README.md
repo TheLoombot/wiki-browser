@@ -16,6 +16,7 @@ Open http://localhost:8000.
 
 ## Use
 - Scroll (or swipe, or arrow keys / j k) to move through the category.
+- The category bar along the bottom has the category's name, ▲ ▼ buttons (previous and next card), search and the dice. While the article, the search popover or the layers menu is up, the page behind is dimmed and can't be touched; a tap outside only closes it.
 - Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
 - The ↗ button in the article header opens the page on Wikipedia in a new tab.
 - The address bar follows the card (`#/{category}/{page}`); open or share it to land on the same page in the same category. `#/{category}/` starts that category at a random page.
@@ -24,7 +25,7 @@ Open http://localhost:8000.
 - ☆/★ saves a page (on a card or in the article header). The panel opens your saved pages.
 - The layers button on a card lists the page's other categories; picking one swaps the current column; search, saved pages and article links open a new column.
 - Cards zoom and pan slowly, cross-fade through more media from the page (video clips and GIFs first, then the largest photos; landscape photos sit over a blurred copy of themselves), and show captions from the page's first four intro sentences. Hold a finger or the mouse button to pause.
-- The dice button loads a random page (a fresh start in a new column; back returns).
+- The dice button (in the bar) loads a random page: the cards go blank and the bar sweeps gray while it loads, then the new page fades in (a fresh start in a new column; back returns).
 - Tap the magnifier button in the bottom bar, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
 - Back and forward are the browser's own (buttons, edge swipe, two-finger trackpad swipe, Alt+arrows), plus the → and ← keys. The app animates the slide. Forward only works after going back.
 

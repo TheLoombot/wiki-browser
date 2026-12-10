@@ -1,6 +1,6 @@
 # Wiki Cards POC: spec
 
-Status: draft v8 (2026-12-09, end of day), synced to the build (sections 15–19 are new). Items marked **[verify]** are original-spec assumptions that were never separately written up as checked; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+Status: draft v9 (2026-12-09, end of session), synced to the build (the bottom category bar with its buttons, modals that dim and lock the page, caption styles and per-title looks are new since v8). Items marked **[verify]** are original-spec assumptions that were never separately written up as checked; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
 A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages can be saved. The browser calls the MediaWiki Action API directly.
@@ -207,9 +207,9 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08; still open)
 Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
-- Feed: ↓ or `j` next card, ↑ or `k` previous card; `/` opens the panel with the search box focused; → goes back to the previous feed and ← goes forward. Enter or Space on a focused card opens the article.
+- Feed: ↓ or `j` next card, ↑ or `k` previous card (the ▲ ▼ buttons in the bar do the same); `/` opens the panel with the search box focused; → goes back to the previous feed and ← goes forward. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
-- Panel: Esc closes it.
+- Panel: Esc closes it. While the article, the panel or the layers menu is up, the keys that move between cards or columns are ignored.
 - Open questions for the review: whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
 
 ## 14. TODO: landing on the wrong card while scrolling and loading (noted 2026-12-08; first fix applied, watch for recurrence)
@@ -254,6 +254,15 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 1. **Keyboard review** (section 13): go through every binding. Open questions: Space and Page Up/Down to scroll cards; key behaviour while the search box or the article has focus; a key help overlay; a key for saving.
 2. **Wrong-card jank** (section 14): one cause found and fixed (back-loads mid-fling). Still unverified suspects: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`. Watch for recurrence; the `Card jump?` console warning prints an event trace if it happens.
 3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
+4. **Check on a real phone** (built and checked only in desktop rendering and by reading the code): the search popover at 30% from the top with the keyboard up; tap feedback on the bar and card buttons (a 180 ms pressed look); the layers menu's dimming layer (reported once as not dimming, probably a cached copy of the files; hard-reload or use a private tab if it recurs); the progress-bar fills on whole captions; outlined captions.
+5. **Sticky hover on touch** remains in the article header buttons and the popover list rows (the bar and card buttons were fixed with `@media (hover: hover)`).
+6. **Cache-busting**: the page links `styles.css` and the modules without a version, so a phone can keep serving stale copies after a change. A `?v=` stamp or a visible version marker would help.
+
+**Ideas and follow-ups, not started** (none is decided)
+- **A better starter set** (target 150–250 categories, a weighted pick, an area quota and a hand review of the top ~200). Two ways to score: by the pages' own properties (image share, median pageviews, stub share), and by editorial endorsement (lift of categories among Unusual articles, Did You Know hooks and featured pages). A starter-list note: the build's crime filter lets "Male murderers" through because it matches "murder" and "murders", not "murderers" (the user likes it).
+- **In-app lists that aren't categories** ("List of…" pages, Unusual articles, Did You Know archives, Vital articles by level, hand-made lists): a list feed shaped like the saved feed, a `data/lists.json` file with extraction recipes, a "Lists" row in the panel and `#/_list/{id}` routes.
+- **Bar layout alternatives** (not chosen): a two-tier bar, or search and dice in the bar with the category name opening the layers menu (the name was a dropdown before and was removed).
+- **Small tuning knobs**: a minimum of 1.6 s for the "(tap to read more)" prompt (now about 1 s); word by word on 3 cards in 5 and outlined letters on 1 in 4; line-by-line sweep for the caption fill (now all lines at once); a roll animation when the dice is tapped; a spinner or message while the dice loads (the cards just go blank); the dice's starting angle is still random; matching the layers menu to the search popover's position (it sits under the layers button).
 
 **Decided, no longer open**
 - **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
@@ -261,15 +270,19 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
 - Captions: first 4 sentences, one colour per card, word by word on three cards in five, with length-proportional pauses and punctuation pauses.
 - Saved pages feed: unsaving removes the card, after confirmation. Saved categories were removed (for now).
-- Card buttons (right column): ☆ save, layers (other categories, with a count badge), The category bar is plain text with these buttons at its right: ▲ ▼ (previous and next card, like ↑ ↓), search (magnifier) and, below it, the dice (random page, opens a new column).
+- Buttons: on the card (right column) ☆ save and layers (other categories, with a count badge); in the bottom category bar ▲ ▼ (previous and next card), search (magnifier) and the dice (random page, opens a new column; the cards go blank and the bar sweeps gray while it loads). The bar's name is plain text.
 - Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
 - Starter list stays as built (991 categories from a sample of vital articles); no bigger run. Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.
 - Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
 - The category-swap flicker is fixed.
+- Modals (article sheet, search popover, layers menu) dim the page to 60% and lock it; a tap outside only dismisses.
+- Titles and descriptions sit at the top of image cards; captions sit 10–30% up from the top of the bar on every card.
+- Every per-card trait is chosen from the title by its own hash (`src/look.js`), and the word-by-word pacing is fixed by the title, so a page always looks and reads the same. What stays random: the starting category and page, and the dice's starting angle.
+- Tab and history-menu titles are the column's name.
 
 **Housekeeping**
-- Everything is committed and pushed (local `main` matches `origin/main`).
+- Everything is committed and on `origin/main` (checked at the end of the session: local and remote are at the same commit).
 - `README.md` describes the current behaviour and files.
 
 ## 19. Permanent links (built 2026-12-09)
