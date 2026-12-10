@@ -314,8 +314,8 @@ export class FeedView {
     // Captions get a different tone from the card's own, and sit higher or lower from
     // card to card, centred 10–30% of the way up from the top of the bar (all cards).
     el.dataset.cap = String((h + 1 + (Math.floor(h / PALETTE_SIZE) % (PALETTE_SIZE - 1))) % PALETTE_SIZE);
-    // About two cards in five show their captions word by word.
-    el.dataset.words = Math.floor(h / 3) % 5 < 2 ? '1' : '';
+    // Three cards in five show their captions word by word.
+    el.dataset.words = Math.floor(h / 3) % 5 < 3 ? '1' : '';
     // (percent of the space above the bar, from its top edge: nine steps from 10% to 30%)
     const up = (10 + (Math.floor(h / 7) % 9) * 2.5) / 100;
     el.style.setProperty('--sub-top', `calc((100% - var(--bar-h)) * ${1 - up})`);
