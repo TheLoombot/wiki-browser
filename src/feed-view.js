@@ -4,6 +4,7 @@ import { ArticleView } from './article-view.js';
 import { introText, extraImages, pageWithCategories, knownCategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
+import { trait } from './look.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
@@ -195,7 +196,7 @@ export class FeedView {
     this.feed = feed;
     this.status.hidden = true;
     // The bar's tone belongs to the category, so it is the same on every card and every visit.
-    this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
+    this.root.dataset.pal = String(trait(feed.label ?? '', 'bar-tone', PALETTE_SIZE));
     this.labelText.textContent = feed.label ?? '';
     this.labelText.title = feed.label ?? ''; // the full name, when the bar cuts it off
 
@@ -306,18 +307,20 @@ export class FeedView {
     el.dataset.uid = card.uid;
     el.dataset.pageid = card.pageid;
     el.dataset.title = card.title;
-    el.style.setProperty('--kb-x', `${((hue(card.title) % 7) - 3) * 1.4 || 3}%`);
-    el.style.setProperty('--kb-y', `${((hue(card.title) % 5) - 2) * 1.2 || 2}%`);
-    if (card.title.length % 2) el.classList.add('zoom-out');
-    const h = Number(hue(card.title));
-    el.dataset.pal = String(h % PALETTE_SIZE);
+    // Every trait below is chosen from the title alone, each by its own hash (see look.js).
+    const pick = (name, n) => trait(card.title, name, n);
+    el.style.setProperty('--kb-x', `${(pick('kb-x', 7) - 3) * 1.4 || 3}%`);
+    el.style.setProperty('--kb-y', `${(pick('kb-y', 5) - 2) * 1.2 || 2}%`);
+    if (pick('zoom-out', 2)) el.classList.add('zoom-out');
+    const tone = pick('tone', PALETTE_SIZE);
+    el.dataset.pal = String(tone);
     // Captions get a different tone from the card's own, and sit higher or lower from
     // card to card, centred 10–30% of the way up from the top of the bar (all cards).
-    el.dataset.cap = String((h + 1 + (Math.floor(h / PALETTE_SIZE) % (PALETTE_SIZE - 1))) % PALETTE_SIZE);
+    el.dataset.cap = String((tone + 1 + pick('caption-tone', PALETTE_SIZE - 1)) % PALETTE_SIZE);
     // Three cards in five show their captions word by word.
-    el.dataset.words = Math.floor(h / 3) % 5 < 3 ? '1' : '';
+    el.dataset.words = pick('words', 5) < 3 ? '1' : '';
     // (percent of the space above the bar, from its top edge: nine steps from 10% to 30%)
-    const up = (10 + (Math.floor(h / 7) % 9) * 2.5) / 100;
+    const up = (10 + pick('caption-height', 9) * 2.5) / 100;
     el.style.setProperty('--sub-top', `calc((100% - var(--bar-h)) * ${1 - up})`);
     const subtitle = document.createElement('div');
     subtitle.className = 'subtitle';
@@ -633,11 +636,4 @@ function button(label, onClick) {
     onClick();
   });
   return el;
-}
-
-// Stable number per title: picks a card's palette tone and Ken Burns direction.
-function hue(title) {
-  let h = 0;
-  for (const ch of title) h = (h * 31 + ch.codePointAt(0)) % 360;
-  return String(h);
 }

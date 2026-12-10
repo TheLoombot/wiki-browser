@@ -35,7 +35,7 @@ Open http://localhost:8000.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
-- `src/route.js`: permanent links (the address bar follows the card, `#/{category}/{page}`). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
+- `src/route.js`: permanent links (the address bar follows the card, `#/{category}/{page}`). `src/look.js`: the per-title choice of a card's tone and caption style (same page, same look). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
 - `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
 
 ## First run: browser checks (spec section 9)
