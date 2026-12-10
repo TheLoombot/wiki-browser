@@ -1,4 +1,5 @@
 // TikTok-style captions: the start of a page's intro, shown one or two lines at a time.
+import { trait } from './look.js';
 
 const MAX_CHARS = 56; // about two to three lines in the card column
 const SOFT_BREAK_CHARS = 30; // break after a comma or full stop once a caption is this long
@@ -70,8 +71,11 @@ export class CaptionPlayer {
   }
 
   // wordByWord: reveal each caption a word at a time instead of all at once.
-  play(el, chunks, wordByWord = false) {
+  // seed: the page's title; it fixes the random-looking variation in word timing, so the same
+  // page always reads at the same pace.
+  play(el, chunks, wordByWord = false, seed = '') {
     this.stop();
+    this.seed = seed;
     if (!chunks.length) return;
     this.el = el;
     this.wordByWord = wordByWord;
@@ -136,7 +140,10 @@ export class CaptionPlayer {
       this.timer =
         j === spans.length - 1
           ? setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS + punctuationPauseMs(words[j]))
-          : setTimeout(() => next(j + 1), wordDelayMs(words[j]));
+          : setTimeout(
+              () => next(j + 1),
+              wordDelayMs(words[j], () => trait(this.seed, `delay:${chunks[i]}:${j}`, 1000) / 1000),
+            );
     };
     next(0);
   }

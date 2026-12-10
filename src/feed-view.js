@@ -497,7 +497,7 @@ export class FeedView {
     const pageid = Number(el.dataset.pageid);
     try {
       const chunks = chunkCaptions(await introText(pageid));
-      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1');
+      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1', el.dataset.title);
     } catch (err) {
       console.warn('No captions', err);
     }
