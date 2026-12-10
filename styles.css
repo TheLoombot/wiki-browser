@@ -224,7 +224,7 @@ body.modal-open { overflow: hidden; }
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   padding: 3px;
   border: 1.25px solid currentColor;
-  border-radius: 4px;
+  border-radius: 1.5px; /* barely rounded, so the corners of neighbouring faces meet with no notch */
   background: rgba(255, 255, 255, 0.08);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
