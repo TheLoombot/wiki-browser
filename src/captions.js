@@ -156,6 +156,7 @@ export class CaptionPlayer {
     this.el.classList.remove('words');
     box.classList.remove('fill');
     box.textContent = text;
+    box.dataset.text = text; // outlined captions draw a second copy over the first (CSS ::after)
     if (!text || !fillMs) return;
     box.style.setProperty('--fill-ms', `${fillMs}ms`);
     void box.offsetWidth; // restart the animation for each caption

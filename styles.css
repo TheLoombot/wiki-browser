@@ -597,7 +597,29 @@ button {
   paint-order: stroke fill;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
-.card[data-outline="1"] .subtitle > span.fill { background: none; animation: none; }
+/* A whole outlined caption: the letters start in a duller shade of the tone and the full tone
+   is revealed over them from left to right (a second copy of the text, clipped), over the time
+   the caption is shown. */
+.card[data-outline="1"] .subtitle > span.fill {
+  display: inline-block;
+  position: relative;
+  background: none;
+  animation: none;
+  color: color-mix(in srgb, var(--cap-bg, #fff) 68%, #555);
+}
+.card[data-outline="1"] .subtitle > span.fill::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--cap-bg, #fff);
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+  text-shadow: none;
+  clip-path: inset(0 100% 0 0);
+  animation: outline-reveal var(--fill-ms, 2s) linear forwards;
+}
+@keyframes outline-reveal { to { clip-path: inset(0 0 0 0); } }
 
 /* Word by word: the box moves to each word; words stay laid out but hidden until shown. */
 .subtitle.words > span { padding: 0; background: none; }
@@ -904,5 +926,6 @@ button {
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
   .subtitle > span.fill { animation: none; --fill: 100%; }
+  .card[data-outline="1"] .subtitle > span.fill::after { animation: none; clip-path: none; }
   .feed-wrap.loading-blank .feed-label { animation: none; }
 }
