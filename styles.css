@@ -172,11 +172,10 @@ body.modal-open { overflow: hidden; }
 /* The arrows are one control: a pill holding both, apart from search and the dice. */
 .bar-pager {
   align-self: center;
-  border-radius: 22px;
+  border-radius: 12px; /* the same corners as the other buttons' feedback */
   background: rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
-.bar-pager .bar-btn { border-radius: 50%; } /* round feedback, chevron centred in it */
 .bar-pager .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.18); }
 @media (hover: hover) { .bar-pager .bar-btn:hover { background: rgba(255, 255, 255, 0.18); } }
 .bar-btn {
