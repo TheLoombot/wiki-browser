@@ -65,6 +65,7 @@ onSavedChange(() => {
 const randomFeed = () => Feed.startRandom(wiki, CONFIG);
 
 const categoryMenu = new CategoryMenu({
+  stage,
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
 });
 
@@ -109,7 +110,7 @@ function makeView(load) {
     load,
     onRandom: () => openFeed(randomFeed, { inPlace: true }),
     onCurrent: syncUrl,
-    onCategories: (card, host) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null, host),
+    onCategories: (card) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null),
     onOpen: openArticle,
     onSearch: openPanel,
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
@@ -200,6 +201,7 @@ function openPanel() {
 // reuseEntry: the browser already made the entry (the address bar was edited), so use it.
 function openFeed(load, { reuseEntry = false, inPlace = false } = {}) {
   panel.hide();
+  categoryMenu.close();
   const previous = views[depth];
   dropForwardViews();
   depth += 1;
@@ -264,6 +266,7 @@ window.addEventListener('popstate', (e) => {
   if (target === depth) return;
   finishEnter();
   panel.hide();
+  categoryMenu.close();
   const from = views[depth];
   const dir = target > depth ? 'fwd' : 'back';
   depth = target;

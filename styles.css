@@ -665,20 +665,15 @@ button {
 @keyframes cat-menu-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
-/* While the category menu is up the rest is dimmed and can't be scrolled or touched; a tap
-   elsewhere only dismisses the menu. */
-.feed-wrap.menu-open .feed { overflow: hidden; }
-.card.menu-host::after {
-  content: "";
+/* Behind the category menu: dims the page like the search popover does. */
+.menu-scrim {
   position: absolute;
   inset: 0;
   z-index: 4;
   background: rgba(0, 0, 0, 0.4);
-  pointer-events: none;
+  touch-action: none;
   animation: cat-menu-in 160ms ease-out;
 }
-.feed-label { transition: filter 160ms; }
-.feed-wrap.menu-open .feed-label { filter: brightness(0.55); }
 .cat-menu h3 {
   position: sticky;
   top: 0;
