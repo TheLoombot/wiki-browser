@@ -499,8 +499,8 @@ button {
   to { transform: var(--kb-to); }
 }
 
-/* Captions: a line or two at a time, mid-screen, on a solid background (TikTok style).
-   Cards without an image have their title in the middle, so captions sit lower there. */
+/* Captions: a line or two at a time, low on the card (10–30% up from the bar), on a solid
+   background (TikTok style). Every card has the same kind of position, set per card. */
 .subtitle {
   position: absolute;
   left: 20px;
@@ -514,7 +514,6 @@ button {
   transition: opacity 150ms;
 }
 .subtitle.on { opacity: 1; }
-.card:not(.has-image) .subtitle { top: auto; bottom: calc(var(--sub-bottom, 14%) + var(--bar-h)); transform: none; }
 /* data-pal: a feed's tone (its category bar) and a card's tone (its gradient, if it has no
    image). data-cap: the tone of a card's captions, never the same as its own. */
 .feed-wrap[data-pal="0"] {
