@@ -157,6 +157,18 @@ body.modal-open { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .bar-col { flex: none; display: flex; flex-direction: column; }
+/* The arrows are one control: a pill holding both, apart from search and the dice. */
+.bar-pager {
+  align-self: center;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.bar-pager .bar-btn { border-radius: 22px; }
+.bar-pager .bar-up { height: 42px; padding-top: 4px; }
+.bar-pager .bar-down { height: 42px; padding-bottom: 4px; }
+.bar-pager .bar-btn:hover,
+.bar-pager .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.18); }
 .bar-btn {
   flex: none;
   display: grid;
@@ -180,16 +192,16 @@ body.modal-open { overflow: hidden; }
 }
 .die {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   transform-style: preserve-3d;
   transform: rotateX(-30deg) rotateY(-38deg);
 }
 .die-spin {
   display: block;
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   transform-style: preserve-3d;
   animation: die-tumble 18s linear infinite;
 }
@@ -204,20 +216,20 @@ body.modal-open { overflow: hidden; }
   box-sizing: border-box;
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  padding: 4px;
+  padding: 3px;
   border: 1.25px solid currentColor;
-  border-radius: 5px;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.die-face b { width: 3.5px; height: 3.5px; place-self: center; border-radius: 50%; background: currentColor; }
-.die-front { transform: translateZ(14px); }
-.die-back { transform: rotateY(180deg) translateZ(14px); }
-.die-right { transform: rotateY(90deg) translateZ(14px); }
-.die-left { transform: rotateY(-90deg) translateZ(14px); }
-.die-top { transform: rotateX(90deg) translateZ(14px); }
-.die-bottom { transform: rotateX(-90deg) translateZ(14px); }
+.die-face b { width: 2.8px; height: 2.8px; place-self: center; border-radius: 50%; background: currentColor; }
+.die-front { transform: translateZ(10px); }
+.die-back { transform: rotateY(180deg) translateZ(10px); }
+.die-right { transform: rotateY(90deg) translateZ(10px); }
+.die-left { transform: rotateY(-90deg) translateZ(10px); }
+.die-top { transform: rotateX(90deg) translateZ(10px); }
+.die-bottom { transform: rotateX(-90deg) translateZ(10px); }
 
 .feed-status {
   position: absolute;

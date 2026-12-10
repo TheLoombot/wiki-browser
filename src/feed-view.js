@@ -48,19 +48,21 @@ export class FeedView {
     this.label = document.createElement('div');
     this.label.className = 'feed-label';
     this.labelText = document.createElement('span');
-    const column = (...buttons) => {
+    const column = (className, ...buttons) => {
       const div = document.createElement('div');
-      div.className = 'bar-col';
+      div.className = `bar-col ${className}`;
       div.append(...buttons);
       return div;
     };
     this.label.append(
       this.labelText,
       column(
+        'bar-pager',
         this.makeBarButton('bar-up', 'Previous page', '<path d="m6 15 6-6 6 6"/>', () => this.step(-1)),
         this.makeBarButton('bar-down', 'Next page', '<path d="m6 9 6 6 6-6"/>', () => this.step(1)),
       ),
       column(
+        'bar-tools',
         this.makeBarButton(
           'bar-search', 'Search and saved pages',
           '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
