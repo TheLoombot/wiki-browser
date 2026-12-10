@@ -134,19 +134,17 @@ export class CaptionPlayer {
     next(0);
   }
 
-  // fillMs: the text fills like a progress bar over that time (dim at first, then lit from
-  // left to right), so it shows how long the caption has left.
+  // fillMs: the caption's box fills like a progress bar over that time (a duller tone at first,
+  // then the full tone from left to right), so it shows how long the caption has left.
   show(text, fillMs) {
+    const box = this.el.firstChild;
     this.el.classList.toggle('on', Boolean(text));
     this.el.classList.remove('words');
-    if (!text || !fillMs) {
-      this.el.firstChild.textContent = text;
-      return;
-    }
-    const fill = document.createElement('span');
-    fill.className = 'fill';
-    fill.style.setProperty('--fill-ms', `${fillMs}ms`);
-    fill.textContent = text;
-    this.el.firstChild.replaceChildren(fill);
+    box.classList.remove('fill');
+    box.textContent = text;
+    if (!text || !fillMs) return;
+    box.style.setProperty('--fill-ms', `${fillMs}ms`);
+    void box.offsetWidth; // restart the animation for each caption
+    box.classList.add('fill');
   }
 }
