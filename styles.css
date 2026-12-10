@@ -586,6 +586,19 @@ button {
   box-decoration-break: clone;
 }
 
+/* Outlined captions: no box; the letters are in the caption tone with a heavy dark outline
+   (-webkit-text-stroke centres the stroke on the glyph edge, and paint-order draws it under the
+   fill so only the outer half shows). Whole captions don't fill like a progress bar here. */
+.card[data-outline="1"] .subtitle > span,
+.card[data-outline="1"] .subtitle .w {
+  background: none;
+  color: var(--cap-bg, #fff);
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.card[data-outline="1"] .subtitle > span.fill { background: none; animation: none; }
+
 /* Word by word: the box moves to each word; words stay laid out but hidden until shown. */
 .subtitle.words > span { padding: 0; background: none; }
 .subtitle .w {

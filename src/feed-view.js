@@ -319,6 +319,8 @@ export class FeedView {
     el.dataset.cap = String((tone + 1 + pick('caption-tone', PALETTE_SIZE - 1)) % PALETTE_SIZE);
     // Three cards in five show their captions word by word.
     el.dataset.words = pick('words', 5) < 3 ? '1' : '';
+    // One card in four has outlined letters instead of a coloured box.
+    el.dataset.outline = pick('outline', 4) === 0 ? '1' : '';
     // (percent of the space above the bar, from its top edge: nine steps from 10% to 30%)
     const up = (10 + pick('caption-height', 9) * 2.5) / 100;
     el.style.setProperty('--sub-top', `calc((100% - var(--bar-h)) * ${1 - up})`);
