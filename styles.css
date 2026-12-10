@@ -94,6 +94,8 @@ body.modal-open { overflow: hidden; }
 /* Moving between feeds (--back or --fwd: 0 to 1): the neighbouring feed sits just off one
    edge and both feeds slide together. */
 #stage { --back: 0; --fwd: 0; }
+/* How far the page is dimmed behind a modal (article sheet, search, layers menu). */
+:root { --scrim: rgba(0, 0, 0, 0.6); }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
@@ -358,7 +360,7 @@ button {
   inset: 0;
   z-index: 4;
   /* Dims the page while the popover is up; nothing behind it can be touched or scrolled. */
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--scrim);
   opacity: var(--panel, 0);
   transition: opacity 160ms ease-out;
   touch-action: none;
@@ -677,7 +679,7 @@ button {
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--scrim);
   touch-action: none;
   animation: cat-menu-in 160ms ease-out;
 }
@@ -751,7 +753,7 @@ button {
 .sheet-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--scrim);
   opacity: 0;
   touch-action: none;
   transition: opacity 320ms var(--ease);
