@@ -214,13 +214,8 @@ body.modal-open { overflow: hidden; }
   width: 20px;
   height: 20px;
   transform-style: preserve-3d;
-  animation: die-tumble 18s linear infinite;
 }
-.feed-random:focus-visible .die-spin { animation-duration: 4s; }
-@media (hover: hover) { .feed-random:hover .die-spin { animation-duration: 4s; } }
-@keyframes die-tumble {
-  to { transform: rotate3d(0.35, 1, 0.2, 360deg); }
-}
+/* The turning itself is driven from feed-view.js, so it can speed up and slow down smoothly. */
 .die-face {
   position: absolute;
   inset: 0;
@@ -895,7 +890,6 @@ button {
   .card.active .slide .photo { animation: none !important; }
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
-  .die-spin { animation: none !important; }
   .subtitle > span.fill { animation: none; --fill: 100%; }
   .feed-wrap.loading-blank .feed-label { animation: none; }
 }

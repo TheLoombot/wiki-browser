@@ -136,6 +136,41 @@ export class FeedView {
     return b;
   }
 
+  // Turns the cube. The speed eases toward a target (fast while the pointer is over the button
+  // or it has keyboard focus), so it speeds up and slows down without the turn ever jumping.
+  spinDice(dice, spin) {
+    const SLOW = 20; // degrees a second (one turn in 18 s)
+    const FAST = 110;
+    let angle = Math.random() * 360;
+    let speed = SLOW;
+    let target = SLOW;
+    let last = performance.now();
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const draw = () => spin.style.setProperty('transform', `rotate3d(0.35, 1, 0.2, ${angle}deg)`);
+    draw();
+    if (still) return;
+    const fast = () => {
+      target = FAST;
+    };
+    const slow = () => {
+      target = SLOW;
+    };
+    dice.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && fast());
+    dice.addEventListener('pointerleave', slow);
+    dice.addEventListener('focus', () => dice.matches(':focus-visible') && fast());
+    dice.addEventListener('blur', slow);
+    const tick = (now) => {
+      this.diceFrame = requestAnimationFrame(tick);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (this.root.hidden || document.hidden) return;
+      speed += (target - speed) * (1 - Math.exp(-dt * 3.5));
+      angle = (angle + speed * dt) % 360;
+      draw();
+    };
+    this.diceFrame = requestAnimationFrame(tick);
+  }
+
   // The dice button, at the right end of the category bar: a cube that turns slowly, so three
   // faces show at a time. Faces are laid out so opposite faces add up to 7, as on a real die.
   makeDice() {
@@ -152,6 +187,7 @@ export class FeedView {
       face('front', 2) + face('right', 3) + face('back', 5) + face('left', 4) + face('top', 1) + face('bottom', 6) +
       '</span></span>';
     dice.addEventListener('click', () => this.onRandom());
+    this.spinDice(dice, dice.querySelector('.die-spin'));
     return dice;
   }
 
@@ -577,6 +613,7 @@ export class FeedView {
   destroy() {
     for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, this.release);
     this.observer?.disconnect();
+    cancelAnimationFrame(this.diceFrame);
     this.root.remove();
   }
 }
