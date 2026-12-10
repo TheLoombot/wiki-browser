@@ -28,7 +28,7 @@ const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -de
 
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
-  // onSearch() is the tap on a card's search button (opens the explore panel).
+  // onSearch() is the tap on the bar's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
   constructor(container, { load, onRandom, onCurrent, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
@@ -48,7 +48,27 @@ export class FeedView {
     this.label = document.createElement('div');
     this.label.className = 'feed-label';
     this.labelText = document.createElement('span');
-    this.label.append(this.labelText, this.makeDice());
+    const column = (...buttons) => {
+      const div = document.createElement('div');
+      div.className = 'bar-col';
+      div.append(...buttons);
+      return div;
+    };
+    this.label.append(
+      this.labelText,
+      column(
+        this.makeBarButton('bar-up', 'Previous page', '<path d="m6 15 6-6 6 6"/>', () => this.step(-1)),
+        this.makeBarButton('bar-down', 'Next page', '<path d="m6 9 6 6 6-6"/>', () => this.step(1)),
+      ),
+      column(
+        this.makeBarButton(
+          'bar-search', 'Search and saved pages',
+          '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+          () => this.onSearch(),
+        ),
+        this.makeDice(),
+      ),
+    );
     this.status = document.createElement('div');
     this.status.className = 'feed-status';
     this.el = document.createElement('div');
@@ -102,6 +122,18 @@ export class FeedView {
     if (retry) this.status.append(button('Retry', retry));
   }
 
+  // A round icon button in the category bar.
+  makeBarButton(className, label, paths, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `bar-btn ${className}`;
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
   // The dice button, at the right end of the category bar: a cube that turns slowly, so three
   // faces show at a time. Faces are laid out so opposite faces add up to 7, as on a real die.
   makeDice() {
@@ -110,7 +142,7 @@ export class FeedView {
       `<i class="die-face die-${name}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (pips[n].includes(c) ? '<b></b>' : '<s></s>')).join('')}</i>`;
     const dice = document.createElement('button');
     dice.type = 'button';
-    dice.className = 'feed-random';
+    dice.className = 'bar-btn feed-random';
     dice.setAttribute('aria-label', 'Random page');
     dice.title = 'Random page';
     dice.innerHTML =
@@ -263,7 +295,7 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton);
+      if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
     };
 
@@ -315,24 +347,9 @@ export class FeedView {
     cats.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
     });
-    const search = document.createElement('button');
-    search.type = 'button';
-    search.className = 'card-search';
-    search.setAttribute('aria-label', 'Search and saved pages');
-    search.title = 'Search and saved pages';
-    search.innerHTML =
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
-    search.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.onSearch();
-    });
-    search.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
-    });
-    el.append(save, cats, search, subtitle);
+    el.append(save, cats, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
-    el.searchButton = search;
     // Pages we have looked up before (in another category, say) show their badge at once.
     const known = knownCategories(card.title);
     if (known !== undefined) this.showCategoryCount(el, known);

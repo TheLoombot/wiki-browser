@@ -11,7 +11,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 ## 2. Scope
 
 **In scope (POC)**
-- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), the search button (section 11) and the dice button, which sits in the category bar rather than on the card (random page, section 19). Card presentation (Ken Burns, captions, palette) is section 15.
+- Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), the search button in the bar (section 11) and the dice button, which sits in the category bar rather than on the card (random page, section 19). Card presentation (Ken Burns, captions, palette) is section 15.
 - Article view: tapping a card opens the full article as a sheet over the card (5.5).
 - Vertical scroll to the next or previous member page of the current category.
 - First load: random category from the starter list (section 7), random start page.
@@ -181,9 +181,9 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Keys: → goes back and ← goes forward (when there is a feed to go to).
 - Because overlays have no history entries, forward can never reopen an article or the panel.
 
-**Explore panel (search button on each card)**
-- The category label is a full-width bar across the bottom (22 px text, with the dice button at its right end), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, the third button in the card's right-hand column, after ☆ and layers) or by pressing `/` (which also focuses the search box).
-- The panel is a popover over the card (rounded, blurred, styled like the category menu), just below the search button. Close: tap outside it or Esc. It has no history entry.
+**Explore panel (search button in the bottom bar)**
+- The category label is a full-width bar across the bottom (18 px text, wrapping to two lines, with previous/next-page arrows, the search button above the dice button, at its right end), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, in the bottom bar) or by pressing `/` (which also focuses the search box).
+- The panel is a popover over the card (rounded, blurred, styled like the category menu), opening upward from the search button in the bar. Close: tap outside it or Esc. It has no history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
 - **Layers button (on each card, under the save button):** opens a small menu over the card listing the page's other visible categories (the current feed's category is left out), each with its page count (one `prop=categoryinfo` call; the list works without counts). The button carries a small badge with the number of other categories and is dimmed and inert when there are none. The count comes from the same call as the list (call B), made once a card has settled (after 0.6 s, like captions) and cached, so opening the menu then costs only the page counts. It closes on a tap elsewhere or Escape and has no history entry. Tapping a category opens that category's feed of page cards, positioned at the current card (the locate step of 5.4 with the chosen category instead of a random one). If the card can't be located there (beyond the scan cap), the category opens at a random position. It **replaces the feed in the current column** instead of adding one: the old feed dims while the new one loads, then the new one fades in over it. The panel's history entry is reused, so back goes to the previous column, not to the old category.
 - The panel shows a "Saved pages" row with a count (opens the saved pages feed as a new column) once something is saved. Saving categories was removed (2026-12-09, for now).
@@ -195,7 +195,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 **Forward navigation** (built 2026-12-08; its drag gestures were removed 2026-12-09, see section 11) uses the browser's history: backing out keeps the feeds in memory until a new link is followed, which discards them.
 
 **Panel (built 2026-12-08; opened from the search button since 2026-12-09)**
-- The panel is a popover over the card (rounded, blurred, like the category menu), starting just below the search button. Closing: tap outside or Esc. Contents: search and the Saved pages row.
+- The panel is a popover over the card (rounded, blurred, like the category menu), opening upward from the search button in the bar. Closing: tap outside or Esc. Contents: search and the Saved pages row.
 - The panel's drag-left-to-open gesture and its slide-in from the right are removed.
 
 **Article opens as a sheet above the card** (built 2026-12-08)
@@ -231,7 +231,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 
 **15.4 Palette.** Five tones: Banana Cream `#FFE74C` (black text), Bubblegum Pink `#FF5964` (white), White `#FFFFFF` (black), Mint Glow `#6BF178` (black), Cool Sky `#35A7FF` (white). Each also has two deep shades for the category bar. A card's tone comes from its title. Cards without an image get a diagonal blend of three palette colours that drifts slowly (18 s), with dark text. Captions use a different tone from the card's own.
 
-**15.5 Category bar.** A full-width bar at the bottom of the screen (72 px tall, 22 px text), always in place over the cards; the dice button sits at its right end. On cards with an image the title and description are at the top (over a dark gradient, clear of the buttons on the right); cards without an image keep theirs centred. Its tone is chosen from the category name only, so it is the same on every card and every visit (two categories can share a tone). Deep gradient background, white text, and a 3 px underline in the tone's bright colour. Search and saved feeds use their own label for the tone.
+**15.5 Category bar.** A full-width bar at the bottom of the screen (112 px tall, 18 px text that wraps to two lines; at its right two columns of buttons: ▲ previous / ▼ next page, and the search button above the dice), always in place over the cards; the dice button sits at its right end. On cards with an image the title and description are at the top (over a dark gradient, clear of the buttons on the right); cards without an image keep theirs centred. Its tone is chosen from the category name only, so it is the same on every card and every visit (two categories can share a tone). Deep gradient background, white text, and a 3 px underline in the tone's bright colour. Search and saved feeds use their own label for the tone.
 
 ## 16. Saved pages (built 2026-12-09; saved categories removed)
 - Stored in this browser's `localStorage` (key `wiki-cards-saved`): saved pages (id, title, description, image, date), newest first. No account or sync.
@@ -260,7 +260,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
 - Captions: first 4 sentences, one colour per card, word by word on two cards in five, with length-proportional pauses and punctuation pauses.
 - Saved pages feed: unsaving removes the card, after confirmation. Saved categories were removed (for now).
-- Card buttons (right column): ☆ save, layers (other categories, with a count badge), magnifier (search and saved pages). The category bar is plain text, with the dice (random page, opens a new column) at its right end.
+- Card buttons (right column): ☆ save, layers (other categories, with a count badge), The category bar is plain text with these buttons at its right: ▲ ▼ (previous and next card, like ↑ ↓), search (magnifier) and, below it, the dice (random page, opens a new column).
 - Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
 - Starter list stays as built (991 categories from a sample of vital articles); no bigger run. Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.

@@ -25,7 +25,7 @@ Open http://localhost:8000.
 - The layers button on a card lists the page's other categories; picking one swaps the current column; search, saved pages and article links open a new column.
 - Cards zoom and pan slowly, cross-fade through more media from the page (video clips and GIFs first, then the largest photos; landscape photos sit over a blurred copy of themselves), and show captions from the page's first four intro sentences. Hold a finger or the mouse button to pause.
 - The dice button loads a random page (a fresh start in a new column; back returns).
-- Tap the magnifier button on a card, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
+- Tap the magnifier button in the bottom bar, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
 - Back and forward are the browser's own (buttons, edge swipe, two-finger trackpad swipe, Alt+arrows), plus the → and ← keys. The app animates the slide. Forward only works after going back.
 
 ## Files
