@@ -47,7 +47,8 @@ export class FeedView {
     this.root.hidden = true;
     this.label = document.createElement('div');
     this.label.className = 'feed-label';
-    this.label.hidden = true;
+    this.labelText = document.createElement('span');
+    this.label.append(this.labelText, this.makeDice());
     this.status = document.createElement('div');
     this.status.className = 'feed-status';
     this.el = document.createElement('div');
@@ -101,14 +102,32 @@ export class FeedView {
     if (retry) this.status.append(button('Retry', retry));
   }
 
+  // The dice button, at the right end of the category bar: a cube that turns slowly, so three
+  // faces show at a time. Faces are laid out so opposite faces add up to 7, as on a real die.
+  makeDice() {
+    const pips = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+    const face = (name, n) =>
+      `<i class="die-face die-${name}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (pips[n].includes(c) ? '<b></b>' : '<s></s>')).join('')}</i>`;
+    const dice = document.createElement('button');
+    dice.type = 'button';
+    dice.className = 'feed-random';
+    dice.setAttribute('aria-label', 'Random page');
+    dice.title = 'Random page';
+    dice.innerHTML =
+      '<span class="die" aria-hidden="true"><span class="die-spin">' +
+      face('front', 2) + face('right', 3) + face('back', 5) + face('left', 4) + face('top', 1) + face('bottom', 6) +
+      '</span></span>';
+    dice.addEventListener('click', () => this.onRandom());
+    return dice;
+  }
+
   mount(feed) {
     this.feed = feed;
     this.status.hidden = true;
     // The bar's tone belongs to the category, so it is the same on every card and every visit.
     this.root.dataset.pal = String(hue(feed.label ?? '') % PALETTE_SIZE);
-    this.label.hidden = !feed.label;
-    this.label.replaceChildren(textEl('span', feed.label));
-    this.label.title = feed.label ?? ''; // the full name, when the bar cuts it off
+    this.labelText.textContent = feed.label ?? '';
+    this.labelText.title = feed.label ?? ''; // the full name, when the bar cuts it off
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
     this.observer = new IntersectionObserver((entries) => this.onIntersect(entries), {
@@ -244,7 +263,7 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton, el.randomButton);
+      if (el.saveButton) el.append(el.saveButton, el.catsButton, el.searchButton);
       el.append(subtitle);
     };
 
@@ -310,25 +329,10 @@ export class FeedView {
     search.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
     });
-    const random = document.createElement('button');
-    random.type = 'button';
-    random.className = 'card-random';
-    random.setAttribute('aria-label', 'Random page');
-    random.title = 'Random page';
-    random.innerHTML =
-      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><g><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/></g></svg>';
-    random.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.onRandom();
-    });
-    random.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
-    });
-    el.append(save, cats, search, random, subtitle);
+    el.append(save, cats, search, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
     el.searchButton = search;
-    el.randomButton = random;
     // Pages we have looked up before (in another category, say) show their badge at once.
     const known = knownCategories(card.title);
     if (known !== undefined) this.showCategoryCount(el, known);
@@ -458,7 +462,7 @@ export class FeedView {
       this.removeOne(card);
     }
     if (!this.feed.cards.length) {
-      this.label.hidden = true;
+      this.labelText.textContent = '';
       this.showStatus('No saved pages left');
     }
   }

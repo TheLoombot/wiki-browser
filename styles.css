@@ -118,10 +118,11 @@ body.modal-open { overflow: hidden; }
 }
 .feed::-webkit-scrollbar { display: none; }
 
-/* Category label: a full-width bar across the top. */
+/* Category label: a full-width bar across the bottom, with the dice at its right end. */
 .feed-label {
+  --bar-h: 72px;
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   z-index: 2;
@@ -129,19 +130,81 @@ body.modal-open { overflow: hidden; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  min-height: var(--bar-h);
+  box-sizing: border-box;
+  padding: 8px 12px 8px 20px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
   border: 0;
-  border-bottom: 3px solid var(--tone-bg, transparent);
+  border-top: 3px solid var(--tone-bg, transparent);
   border-radius: 0;
   /* Tinted with the tone of the category. */
   background: linear-gradient(90deg, var(--tone-deep-a, #222), var(--tone-deep-b, #111));
   color: #fff;
-  font-size: 16px;
+  font-size: 22px;
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
-.feed-label span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.feed-label[hidden] { display: none; }
+.feed-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* The dice: a cube that turns slowly, three faces showing. */
+.feed-random {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  perspective: 240px;
+  transition: background 120ms, transform 120ms;
+}
+.feed-random:hover,
+.feed-random:focus-visible { background: rgba(255, 255, 255, 0.16); }
+.feed-random:active { background: rgba(255, 255, 255, 0.24); transform: scale(0.94); }
+.die {
+  display: block;
+  width: 28px;
+  height: 28px;
+  transform-style: preserve-3d;
+  transform: rotateX(-30deg) rotateY(-38deg);
+}
+.die-spin {
+  display: block;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  transform-style: preserve-3d;
+  animation: die-tumble 18s linear infinite;
+}
+.feed-random:hover .die-spin,
+.feed-random:focus-visible .die-spin { animation-duration: 4s; }
+@keyframes die-tumble {
+  to { transform: rotate3d(0.35, 1, 0.2, 360deg); }
+}
+.die-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 4px;
+  border: 1.25px solid currentColor;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.die-face b { width: 3.5px; height: 3.5px; place-self: center; border-radius: 50%; background: currentColor; }
+.die-front { transform: translateZ(14px); }
+.die-back { transform: rotateY(180deg) translateZ(14px); }
+.die-right { transform: rotateY(90deg) translateZ(14px); }
+.die-left { transform: rotateY(-90deg) translateZ(14px); }
+.die-top { transform: rotateX(90deg) translateZ(14px); }
+.die-bottom { transform: rotateX(-90deg) translateZ(14px); }
 
 .feed-status {
   position: absolute;
@@ -204,7 +267,7 @@ body.modal-open { overflow: hidden; }
 }
 
 .card.has-image {
-  justify-content: flex-end;
+  justify-content: flex-start;
   padding: 0;
   background: #111;
 }
@@ -214,8 +277,9 @@ body.modal-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 96px 24px max(32px, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  /* At the top of the card; the right-hand padding keeps it clear of the buttons. */
+  padding: max(24px, env(safe-area-inset-top)) 76px 96px 24px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
@@ -265,7 +329,7 @@ button {
 
 .panel {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 272px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 168px);
   left: 12px;
   right: 12px;
   z-index: 5;
@@ -409,7 +473,7 @@ button {
   transition: opacity 150ms;
 }
 .subtitle.on { opacity: 1; }
-.card:not(.has-image) .subtitle { top: auto; bottom: var(--sub-bottom, 14%); transform: none; }
+.card:not(.has-image) .subtitle { top: auto; bottom: calc(var(--sub-bottom, 14%) + 72px); transform: none; }
 /* data-pal: a feed's tone (its category bar) and a card's tone (its gradient, if it has no
    image). data-cap: the tone of a card's captions, never the same as its own. */
 .feed-wrap[data-pal="0"] {
@@ -494,7 +558,7 @@ button {
 /* Saved items */
 .card-save {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  top: max(12px, env(safe-area-inset-top));
   right: 12px;
   z-index: 3;
   width: 40px;
@@ -509,10 +573,9 @@ button {
 .card-save[aria-pressed="true"],
 .article-save[aria-pressed="true"] { color: var(--accent); }
 .card-cats,
-.card-search,
-.card-random {
+.card-search {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 108px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 56px);
   right: 12px;
   z-index: 3;
   display: grid;
@@ -525,15 +588,12 @@ button {
   color: #fff;
 }
 .card-search {
-  top: calc(max(10px, env(safe-area-inset-top)) + 164px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 112px);
 }
-.card-random {
-  top: calc(max(10px, env(safe-area-inset-top)) + 220px);
-}
-.card-save, .card-cats, .card-search, .card-random { transition: background 120ms, transform 120ms; }
-.card-save:hover, .card-cats:hover, .card-search:hover, .card-random:hover,
-.card-save:focus-visible, .card-cats:focus-visible, .card-search:focus-visible, .card-random:focus-visible { background: rgba(0, 0, 0, 0.7); }
-.card-save:active, .card-cats:active, .card-search:active, .card-random:active { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
+.card-save, .card-cats, .card-search { transition: background 120ms, transform 120ms; }
+.card-save:hover, .card-cats:hover, .card-search:hover,
+.card-save:focus-visible, .card-cats:focus-visible, .card-search:focus-visible { background: rgba(0, 0, 0, 0.7); }
+.card-save:active, .card-cats:active, .card-search:active { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
 .card-cats.empty:hover, .card-cats.empty:active { background: rgba(0, 0, 0, 0.45); transform: none; }
 .card-cats .cats-badge {
   position: absolute;
@@ -556,7 +616,7 @@ button {
 /* Other categories for a page: drops down from the layers button, over the card. */
 .cat-menu {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 272px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 168px);
   right: 12px;
   left: 12px;
   z-index: 5;
@@ -781,4 +841,5 @@ button {
   .card.active .slide .photo { animation: none !important; }
   .subtitle { transition: none; }
   .card:not(.has-image) { animation: none; }
+  .die-spin { animation: none !important; }
 }
