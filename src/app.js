@@ -151,15 +151,15 @@ function slideIntoNew(previous, view, dir = 'fwd') {
   }, SLIDE_MS);
 }
 
-// A new column that appears where the old one was, without sliding: the old feed dims while
-// the new one loads, then the new one fades in over it (as when a category is picked).
+// A new column that appears where the old one was, without sliding: the old feed's cards are
+// hidden (the bar stays) while the new one loads, then the new one fades in.
 async function fadeIntoNew(previous, view, at) {
   finishEnter();
   resetSlide();
-  previous?.root.classList.add('loading-swap');
+  previous?.root.classList.add('loading-blank');
   await view.ready;
   if (views[at] !== view || depth !== at) {
-    previous?.root.classList.remove('loading-swap'); // we went back meanwhile
+    previous?.root.classList.remove('loading-blank'); // we went back meanwhile
     return;
   }
   view.root.classList.add('swap-in');
@@ -170,7 +170,7 @@ async function fadeIntoNew(previous, view, at) {
     done = true;
     view.root.classList.remove('swap-in');
     if (views[depth] !== previous) previous?.hide();
-    previous?.root.classList.remove('loading-swap');
+    previous?.root.classList.remove('loading-blank');
   };
   view.root.addEventListener('animationend', finish, { once: true });
   setTimeout(finish, SLIDE_MS * 2);

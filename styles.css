@@ -100,6 +100,8 @@ body.modal-open { overflow: hidden; }
 .feed-wrap.fwd-in { transform: translateX(calc((1 - var(--fwd)) * 100%)); }
 /* Picking a category swaps the feed in this column: the old one dims while the new loads. */
 .feed-wrap.loading-swap { opacity: 0.4; }
+/* The dice: the cards go blank at once while the random page loads (the bar stays). */
+.feed-wrap.loading-blank .feed { visibility: hidden; }
 .feed-wrap.swap-in { animation: swap-in 320ms var(--ease); }
 @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
 
