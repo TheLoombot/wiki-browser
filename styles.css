@@ -111,6 +111,8 @@ body.modal-open { overflow: hidden; }
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+  /* Its own layer under the category bar: card buttons pass beneath the bar, not over it. */
+  z-index: 1;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
   overscroll-behavior-y: contain;
@@ -353,12 +355,12 @@ button {
 
 .panel {
   position: absolute;
-  /* Opens upward from the search button in the bar; above the keyboard when it is up. */
-  bottom: max(124px, calc(var(--kb, 0px) + 12px));
+  /* Near the top of the screen, so the on-screen keyboard doesn't cover it. */
+  top: calc(max(12px, env(safe-area-inset-top)) + 8px);
   left: 12px;
   right: 12px;
   z-index: 5;
-  max-height: min(55%, 420px, calc(100% - var(--kb, 0px) - 40px));
+  max-height: min(55%, 420px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 0 0 6px;
@@ -369,7 +371,7 @@ button {
   color: #fff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   opacity: var(--panel, 0);
-  transform: translateY(calc((1 - var(--panel, 0)) * 6px)) scale(calc(0.98 + 0.02 * var(--panel, 0)));
+  transform: translateY(calc((1 - var(--panel, 0)) * -6px)) scale(calc(0.98 + 0.02 * var(--panel, 0)));
   transition: opacity 160ms ease-out, transform 160ms ease-out;
   pointer-events: none;
 }

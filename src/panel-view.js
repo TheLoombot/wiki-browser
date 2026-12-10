@@ -57,16 +57,6 @@ export class PanelView {
 
     this.el.append(form, section);
     stage.append(this.scrim, this.el);
-
-    // The on-screen keyboard covers the bottom of the page without resizing it (iOS), so the
-    // panel rises by the height of the covered part: --kb is that height.
-    const vv = window.visualViewport;
-    this.trackKeyboard = () => {
-      const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-      stage.style.setProperty('--kb', `${Math.round(covered)}px`);
-    };
-    vv?.addEventListener('resize', this.trackKeyboard);
-    vv?.addEventListener('scroll', this.trackKeyboard);
   }
 
   focusSearch() {
@@ -84,7 +74,6 @@ export class PanelView {
     this.isOpen = true;
     this.el.inert = false;
     this.scrim.classList.add('open');
-    this.trackKeyboard();
     this.setProgress(1);
   }
 
@@ -93,7 +82,6 @@ export class PanelView {
     this.el.inert = true;
     this.scrim.classList.remove('open');
     this.input.blur();
-    this.stage.style.setProperty('--kb', '0px');
     this.setProgress(0);
   }
 
