@@ -1,5 +1,5 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
-import { isPageSaved, togglePage, setSaveButton } from './saved.js';
+import { isPageSaved, togglePage, setSaveButton, savedPages } from './saved.js';
 import { ArticleView } from './article-view.js';
 import { introText, extraImages, pageWithCategories, knownCategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
@@ -33,6 +33,26 @@ const DICE_LOADING = 1000; // while a random page loads (almost three turns a se
 const DICE_ROLL = 1500; // degrees a second of roll at full loading speed (about four turns)
 const DICE_SPIN = { angle: Math.random() * 360, speed: DICE_SLOW, target: DICE_SLOW, last: 0, roll: 0 };
 
+// Downloads the saved pages as a JSON file (a list to pick editorial articles from later).
+function exportSaved() {
+  const pages = savedPages().map((p) => ({
+    pageid: p.pageid,
+    title: p.title,
+    url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`,
+    description: p.description ?? null,
+    savedAt: new Date(p.savedAt).toISOString(),
+  }));
+  const file = { exportedAt: new Date().toISOString(), count: pages.length, pages };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `wiki-cards-saved-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on the bar's search button (opens the explore panel).
@@ -61,6 +81,14 @@ export class FeedView {
       div.append(...buttons);
       return div;
     };
+    // Only in the saved pages feed (it is added to the bar and removed again in mount()):
+    // downloads the saved list as a JSON file.
+    this.exportButton = document.createElement('button');
+    this.exportButton.type = 'button';
+    this.exportButton.className = 'bar-export';
+    this.exportButton.textContent = 'Export';
+    this.exportButton.title = 'Download the saved pages as a JSON file';
+    this.exportButton.addEventListener('click', () => exportSaved());
     this.label.append(
       this.labelText,
       column(
@@ -206,6 +234,8 @@ export class FeedView {
 
   mount(feed) {
     this.feed = feed;
+    if (feed.kind === 'saved') this.labelText.after(this.exportButton);
+    else this.exportButton.remove();
     this.status.hidden = true;
     // The bar's tone belongs to the category, so it is the same on every card and every visit.
     this.root.dataset.pal = String(trait(feed.label ?? '', 'bar-tone', PALETTE_SIZE));
