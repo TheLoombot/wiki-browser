@@ -178,7 +178,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - The app has no swipe handling of its own. Back and forward are the browser's: buttons, the iOS edge swipe, the two-finger trackpad swipe, Alt+arrows. Horizontal overscroll is left to the browser (only vertical overscroll is contained), so those gestures work.
 - The feeds form a strip: back goes to the previous feed, forward to a feed you backed out of. Those feeds are kept in memory until a new column is opened (a pushed history entry), which discards them, as the browser's forward history is.
 - The app animates the move: going forward the old feed slides off to the left and the new one comes in from the right; going back it is mirrored (320 ms, `--back` / `--fwd` in CSS).
-- Keys: → goes back and ← goes forward (when there is a feed to go to).
+- Keys: ← and → do nothing (they used to go forward and back; removed 2026-12-11).
 - Because overlays have no history entries, forward can never reopen an article or the panel.
 
 **Explore panel (search button in the bottom bar)**
@@ -207,7 +207,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 ## 13. TODO: review all keyboard commands (noted 2026-12-08; still open)
 Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
-- Feed: ↓ or `j` next card, ↑ or `k` previous card (the ▲ ▼ buttons in the bar do the same); `/` opens the panel with the search box focused; → goes back to the previous feed and ← goes forward. Enter or Space on a focused card opens the article.
+- Feed: ↓ or `j` next card, ↑ or `k` previous card (the ▲ ▼ buttons in the bar do the same); `/` opens the panel with the search box focused; ← and → do nothing. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
 - Panel: Esc closes it. While the article, the panel or the layers menu is up, the keys that move between cards or columns are ignored.
 - Open questions for the review: whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.

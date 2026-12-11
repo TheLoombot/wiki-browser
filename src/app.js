@@ -296,12 +296,6 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     openPanel();
     panel.focusSearch();
-  } else if (e.key === 'ArrowRight' && views[depth - 1]?.feed) {
-    e.preventDefault();
-    history.back();
-  } else if (e.key === 'ArrowLeft' && views[depth + 1]?.feed) {
-    e.preventDefault();
-    history.forward();
   }
 });
 
