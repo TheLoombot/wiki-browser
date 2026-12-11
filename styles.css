@@ -919,6 +919,31 @@ button {
   margin: 0 0 16px;
   border: 1px solid var(--article-border);
 }
+/* Quotes: a plain indented block. Wikipedia's quote templates can carry floats, fixed widths
+   or table/flex layouts that squeeze the text into a narrow strip in this one-column sheet. */
+.article-body blockquote,
+.article-body .quotebox,
+.article-body .templatequote {
+  display: block;
+  float: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 1em 0 1em 1.5em;
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--article-border);
+  font-style: italic;
+}
+.article-body blockquote > *,
+.article-body .quotebox > *,
+.article-body .templatequote > * {
+  display: block;
+  float: none !important;
+  width: auto !important;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+.article-body blockquote p { margin: 0 0 0.6em; }
 .article-body figure, .article-body .thumb { margin: 16px 0; float: none !important; }
 .article-body figcaption, .article-body .thumbcaption { color: var(--article-muted); font-size: 14px; }
 .article-body .navbox,
