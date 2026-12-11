@@ -375,6 +375,7 @@ export class FeedView {
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', `Open article: ${card.title}`);
 
+    el.card = card;
     const textOnly = () => {
       el.lead = null;
       el.slideshow?.stop();
@@ -503,8 +504,15 @@ export class FeedView {
   // Cards with more slides available (photos, GIFs, short clips) cross-fade through them; see
   // slideshow.js. The extra slides are fetched once the card has settled.
   async startSlides(el) {
-    if (!el.lead) return;
     try {
+      // A page with no lead image may still have photos further down: use the biggest as the lead.
+      if (!el.lead && !el.imageLookedUp) {
+        el.imageLookedUp = true;
+        const found = await extraImages(Number(el.dataset.pageid), null);
+        const best = found.find((slide) => slide.kind === 'image');
+        if (best) this.adoptImage(el, best);
+      }
+      if (!el.lead) return;
       if (!el.slideshow) {
         const lead = el.lead;
         el.slideshow = new Slideshow(el, lead, {
@@ -531,6 +539,31 @@ export class FeedView {
     } catch (err) {
       console.warn('No extra slides', err);
     }
+  }
+
+  // Turn a text-only card into an image card, fading the photo in over the gradient.
+  adoptImage(el, image) {
+    const caption = document.createElement('div');
+    caption.className = 'card-caption';
+    const [title, description] = [el.querySelector('h2'), el.querySelector(':scope > p')];
+    caption.append(...[title, description].filter(Boolean));
+    const lead = makeSlide({
+      ...image,
+      onError: () => {
+        // Back to text: put the title and description back as they were.
+        el.lead = null;
+        el.slideshow?.stop();
+        el.classList.remove('has-image');
+        lead.remove();
+        el.prepend(...caption.childNodes);
+        caption.remove();
+      },
+    });
+    el.lead = lead;
+    el.classList.add('has-image');
+    el.prepend(lead, caption);
+    void lead.offsetWidth; // start the fade from opacity 0
+    lead.classList.add('show');
   }
 
   stopSlides(el) {

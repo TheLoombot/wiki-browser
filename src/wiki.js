@@ -63,6 +63,7 @@ export async function cardDetails(members) {
   const cards = members
     .filter((m) => byId.has(m.pageid))
     .map((m) => ({ ...byId.get(m.pageid), sortkey: m.sortkey }));
+  await givePhotos(cards);
   await addFallbackSummaries(cards);
   return cards;
 }
@@ -209,46 +210,108 @@ function pickVideoSource(info) {
   return playable(info.mime) ? info.url : null;
 }
 
+// Turn a page's file records into its ordered slides: videos, then GIFs, then still images.
+function buildSlides(files) {
+  const area = (f) => f.width * f.height;
+  const bigFirst = (a, b) => area(b) - area(a);
+  const toSlide = (f, kind, src) => ({ kind, src, poster: f.thumburl ?? null, width: f.width, height: f.height });
+  const videos = files
+    .filter((f) => f.mediatype === 'VIDEO' && f.width >= MIN_MOTION_WIDTH)
+    .sort(bigFirst)
+    .map((f) => toSlide(f, 'video', pickVideoSource(f)))
+    .filter((v) => v.src && v.poster);
+  const isGif = (f) => f.mime === 'image/gif';
+  const gifs = files
+    .filter((f) => isGif(f) && f.width >= MIN_MOTION_WIDTH)
+    .sort(bigFirst)
+    // The file itself animates; a thumbnail of a big GIF may be a still frame.
+    .map((f) => toSlide(f, 'image', f.size <= MAX_GIF_BYTES ? f.url : (f.thumburl ?? f.url)));
+  const images = files
+    .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
+    .sort(bigFirst)
+    .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
+  return [...videos, ...gifs, ...images].filter((slide) => !EXCLUDED_FILES.has(fileName(slide.src)));
+}
+
+const fileRecord = (p) =>
+  p.imageinfo?.[0] ? { ...p.imageinfo[0], derivatives: p.videoinfo?.[0]?.derivatives } : null;
+
+// Video transcodes ("derivatives") are only offered by videoinfo, not imageinfo.
+const fileParams = () => ({
+  prop: 'imageinfo|videoinfo',
+  iiprop: 'url|size|mime|mediatype',
+  iiurlwidth: thumbWidth,
+  viprop: 'derivatives',
+});
+
+// Several pages at once (used for cards with no lead image, so they can borrow a photo from
+// the page before they are shown): the file names of all the pages in one call, then the
+// details of the distinct files, 50 per call. Fills the same cache extraImages reads.
+const pendingExtras = new Map(); // pageid -> promise, while a prefetch covering it runs
+
+export function prefetchExtras(pageids) {
+  const todo = pageids.filter((id) => !extras.has(id) && !pendingExtras.has(id));
+  const runs = [];
+  for (let i = 0; i < todo.length; i += PAGEIDS_LIMIT) {
+    const group = todo.slice(i, i + PAGEIDS_LIMIT);
+    const run = loadExtras(group).finally(() => group.forEach((id) => pendingExtras.delete(id)));
+    run.catch(() => {});
+    group.forEach((id) => pendingExtras.set(id, run));
+    runs.push(run);
+  }
+  return Promise.all(runs);
+}
+
+async function loadExtras(pageids) {
+  const pages = await queryAll({ pageids: pageids.join('|'), prop: 'images', imlimit: 'max' });
+  const namesByPage = new Map(pages.map((p) => [p.pageid, (p.images ?? []).map((f) => f.title)]));
+  const names = [...new Set([...namesByPage.values()].flat())];
+  const records = new Map();
+  for (let i = 0; i < names.length; i += PAGEIDS_LIMIT) {
+    const found = await queryAll({ titles: names.slice(i, i + PAGEIDS_LIMIT).join('|'), ...fileParams() });
+    for (const p of found) {
+      const record = fileRecord(p);
+      if (record) records.set(p.title, record);
+    }
+  }
+  for (const id of pageids) {
+    const files = (namesByPage.get(id) ?? []).map((name) => records.get(name)).filter(Boolean);
+    extras.set(id, buildSlides(files));
+  }
+}
+
 export async function extraImages(pageid, mainSrc) {
+  if (pendingExtras.has(pageid)) await pendingExtras.get(pageid).catch(() => {});
   if (!extras.has(pageid)) {
-    const pages = await queryAll({
-      pageids: pageid,
-      generator: 'images',
-      gimlimit: 50,
-      // Video transcodes ("derivatives") are only offered by videoinfo, not imageinfo.
-      prop: 'imageinfo|videoinfo',
-      iiprop: 'url|size|mime|mediatype',
-      iiurlwidth: thumbWidth,
-      viprop: 'derivatives',
-    });
-    const files = pages
-      .map((p) => (p.imageinfo?.[0] ? { ...p.imageinfo[0], derivatives: p.videoinfo?.[0]?.derivatives } : null))
-      .filter(Boolean);
-    const area = (f) => f.width * f.height;
-    const bigFirst = (a, b) => area(b) - area(a);
-    const toSlide = (f, kind, src) => ({ kind, src, poster: f.thumburl ?? null, width: f.width, height: f.height });
-    const videos = files
-      .filter((f) => f.mediatype === 'VIDEO' && f.width >= MIN_MOTION_WIDTH)
-      .sort(bigFirst)
-      .map((f) => toSlide(f, 'video', pickVideoSource(f)))
-      .filter((v) => v.src && v.poster);
-    const isGif = (f) => f.mime === 'image/gif';
-    const gifs = files
-      .filter((f) => isGif(f) && f.width >= MIN_MOTION_WIDTH)
-      .sort(bigFirst)
-      // The file itself animates; a thumbnail of a big GIF may be a still frame.
-      .map((f) => toSlide(f, 'image', f.size <= MAX_GIF_BYTES ? f.url : (f.thumburl ?? f.url)));
-    const images = files
-      .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
-      .sort(bigFirst)
-      .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
-    extras.set(pageid, [...videos, ...gifs, ...images].filter((slide) => !EXCLUDED_FILES.has(fileName(slide.src))));
+    const pages = await queryAll({ pageids: pageid, generator: 'images', gimlimit: 50, ...fileParams() });
+    extras.set(pageid, buildSlides(pages.map(fileRecord).filter(Boolean)));
   }
   const main = mainSrc ? fileName(mainSrc) : null;
   return extras
     .get(pageid)
     .filter((slide) => slide.kind === 'video' || fileName(slide.src) !== main)
     .slice(0, MAX_EXTRAS);
+}
+
+// Cards with no lead image of their own take the biggest still or GIF on their page instead.
+// Waits for the lookup for at most RESCUE_MS: slower lookups finish in the background and the
+// card picks the photo up when it settles (feed-view.js).
+const RESCUE_MS = 3000;
+
+async function givePhotos(cards) {
+  const bare = cards.filter((c) => !c.image);
+  if (!bare.length) return;
+  const timeout = new Promise((resolve) => setTimeout(resolve, RESCUE_MS));
+  try {
+    await Promise.race([prefetchExtras(bare.map((c) => c.pageid)), timeout]);
+  } catch (err) {
+    console.warn('Page photos unavailable', err);
+    return;
+  }
+  for (const card of bare) {
+    const best = extras.get(card.pageid)?.find((slide) => slide.kind === 'image');
+    if (best) card.image = { src: best.src, width: best.width, height: best.height };
+  }
 }
 
 function toCard(page) {
