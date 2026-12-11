@@ -2,6 +2,8 @@
 // turn. Slides are .slide elements inside the card; one has .show at a time.
 
 const FIT_RATIO = 0.9; // wider than this (landscape, square): show the whole photo over a blur
+const SMALL_WIDTH = 500; // photos narrower than this (real pixels) are shown small, not stretched
+const SMALL_SCALE = 1.5; // the most a small photo is enlarged (CSS px per image px)
 const SLIDE_MS = 7000; // time per slide
 const FADE_MS = 900; // keep in sync with the .slide opacity transition in styles.css
 
@@ -11,15 +13,16 @@ export function makeSlide({ kind = 'image', src, poster = null, width, height, o
   slide.className = 'slide';
   // Landscape and square photos would be cropped hard on a tall card: show them whole over a
   // blurred, enlarged copy of themselves instead.
-  if (width && height && width / height > FIT_RATIO) {
+  const addBackdrop = () => {
     slide.classList.add('fit');
     const backdrop = document.createElement('img');
     backdrop.className = 'backdrop';
     backdrop.src = poster ?? src;
     backdrop.alt = '';
     backdrop.draggable = false;
-    slide.append(backdrop);
-  }
+    slide.prepend(backdrop);
+  };
+  if (width && height && width / height > FIT_RATIO) addBackdrop();
   let media;
   if (kind === 'video') {
     slide.classList.add('motion');
@@ -51,6 +54,20 @@ export function makeSlide({ kind = 'image', src, poster = null, width, height, o
     media.alt = '';
     media.decoding = 'async';
     media.draggable = false;
+    // A low-resolution original (the API never enlarges thumbnails, so e.g. a non-free film
+    // poster stays small) would turn to mush stretched over the card. Judge by the real size
+    // once loaded: show it whole, enlarged at most SMALL_SCALE, over the blurred backdrop.
+    const checkSmall = () => {
+      const w = media.naturalWidth;
+      const h = media.naturalHeight;
+      if (!w || !h || w >= SMALL_WIDTH || slide.classList.contains('small')) return;
+      if (!slide.classList.contains('fit')) addBackdrop();
+      slide.classList.add('small');
+      slide.style.setProperty('--small-w', `${Math.round(w * SMALL_SCALE)}px`);
+      slide.style.setProperty('--small-h', `${Math.round(h * SMALL_SCALE)}px`);
+    };
+    if (media.complete) checkSmall();
+    else media.addEventListener('load', checkSmall, { once: true });
   }
   media.classList.add('photo');
   media.addEventListener('error', () => onError?.(slide), { once: true });
