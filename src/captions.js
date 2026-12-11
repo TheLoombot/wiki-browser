@@ -31,6 +31,7 @@ export function chunkCaptions(text) {
 
 const RESTART_MS = 1200; // blank pause before the captions loop
 
+const PROMPT_MIN_MS = 2600; // the closing "(tap to read more)" stays up at least this long
 const WORD_HOLD_MS = 400; // how long a finished caption stays up in word-by-word mode
 
 // Pause after a word, in ms: proportional to its length (letters and digits), with random
@@ -111,7 +112,7 @@ export class CaptionPlayer {
       this.revealWords(token, chunks, i);
       return;
     }
-    const ms = captionMs(chunks[i]);
+    const ms = i === chunks.length - 1 ? Math.max(captionMs(chunks[i]), PROMPT_MIN_MS) : captionMs(chunks[i]);
     this.show(chunks[i], ms);
     this.timer = setTimeout(() => this.step(token, chunks, i + 1), ms);
   }
