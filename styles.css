@@ -497,8 +497,8 @@ button {
    background (TikTok style). Every card has the same kind of position, set per card. */
 .subtitle {
   position: absolute;
-  left: 20px;
-  right: 20px;
+  left: 64px;
+  right: 64px;
   top: var(--sub-top, 50%);
   z-index: 3;
   transform: translateY(-50%);
