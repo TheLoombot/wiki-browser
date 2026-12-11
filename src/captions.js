@@ -154,12 +154,67 @@ export class CaptionPlayer {
     const box = this.el.firstChild;
     this.el.classList.toggle('on', Boolean(text));
     this.el.classList.remove('words');
-    box.classList.remove('fill');
+    box.classList.remove('fill', 'lines');
     box.textContent = text;
     box.dataset.text = text; // outlined captions draw a second copy over the first (CSS ::after)
     if (!text || !fillMs) return;
+    const lines = this.splitLines(box);
+    if (lines.length > 1) {
+      // Two or more lines: each line is its own box and they fill one after the other, each
+      // for a share of the time in proportion to its width.
+      const total = lines.reduce((sum, l) => sum + l.width, 0) || 1;
+      let at = 0;
+      const parts = [];
+      lines.forEach((l, k) => {
+        const ln = document.createElement('span');
+        ln.className = 'ln fill';
+        ln.textContent = l.text;
+        ln.dataset.text = l.text;
+        const ms = (fillMs * l.width) / total;
+        ln.style.setProperty('--fill-ms', `${ms}ms`);
+        ln.style.setProperty('--fill-delay', `${at}ms`);
+        at += ms;
+        if (k) parts.push(document.createElement('br'));
+        parts.push(ln);
+      });
+      box.classList.add('lines');
+      box.replaceChildren(...parts);
+      return;
+    }
     box.style.setProperty('--fill-ms', `${fillMs}ms`);
     void box.offsetWidth; // restart the animation for each caption
     box.classList.add('fill');
+  }
+
+  // The lines the caption wraps onto in the box as laid out now: [{ text, width }].
+  splitLines(box) {
+    const node = box.firstChild;
+    if (!node || node.nodeType !== Node.TEXT_NODE) return [];
+    const str = node.data;
+    const range = document.createRange();
+    const lines = [];
+    let start = 0;
+    let top = null;
+    let left = Infinity;
+    let right = -Infinity;
+    const re = /\S+\s*/g;
+    let m;
+    while ((m = re.exec(str))) {
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].trimEnd().length);
+      const r = range.getClientRects()[0];
+      if (!r) return [];
+      if (top !== null && r.top > top + r.height / 2) {
+        lines.push({ text: str.slice(start, m.index).trim(), width: right - left });
+        start = m.index;
+        left = Infinity;
+        right = -Infinity;
+      }
+      top = top === null || r.top > top + r.height / 2 ? r.top : top;
+      left = Math.min(left, r.left);
+      right = Math.max(right, r.right);
+    }
+    lines.push({ text: str.slice(start).trim(), width: right - left });
+    return lines;
   }
 }

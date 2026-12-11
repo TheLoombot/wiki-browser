@@ -41,6 +41,13 @@ export class ArticleView {
     const header = document.createElement('header');
     this.header = header;
     this.heading = document.createElement('h1');
+    // Tapping the header (not its buttons) scrolls back to the top; iOS's status-bar tap can't
+    // reach this inner scroller.
+    header.addEventListener('click', (e) => {
+      if (e.target.closest('button, a')) return;
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'article-close';
