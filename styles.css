@@ -62,6 +62,8 @@ html, body {
   margin: 0;
   /* Stops Safari's swipe-to-navigate from fighting the swipe-back gesture. */
   overscroll-behavior-y: none;
+  /* No double-tap-to-zoom (pinch still works); also removes the tap delay. */
+  touch-action: manipulation;
   height: 100%;
   background: var(--bg);
   color: var(--card-fg);
