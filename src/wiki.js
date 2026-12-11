@@ -178,8 +178,8 @@ export function firstSentences(text, count) {
 // images by pixel count (any format, any name). The card's own lead image is not included (it always
 // comes first). Cached; [] when there are none. Each slide is
 // { kind: 'image' | 'video', src, poster, width, height }.
-const MIN_WIDTH = 500; // our smallest standard thumbnail width
-const MIN_HEIGHT = 400;
+const MIN_WIDTH = 100; // photos smaller than this are skipped (small ones are shown small, slideshow.js)
+const MIN_HEIGHT = 100;
 const MIN_MOTION_WIDTH = 240; // clips and GIFs may be smaller than photos
 const MAX_GIF_BYTES = 8e6; // larger GIFs use the (possibly still) thumbnail instead of the file
 const MAX_EXTRAS = 6; // plus the lead image: up to 7 slides in all
