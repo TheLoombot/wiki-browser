@@ -27,6 +27,12 @@ const SCROLL_IDLE_MS = 150;
 
 const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -deep-b)
 
+const DICE_SLOW = 20; // degrees a second (one turn in 18 s)
+const DICE_FAST = 110;
+const DICE_LOADING = 1000; // while a random page loads (almost three turns a second)
+const DICE_ROLL = 1500; // degrees a second of roll at full loading speed (about four turns)
+const DICE_SPIN = { angle: Math.random() * 360, speed: DICE_SLOW, target: DICE_SLOW, last: 0, roll: 0 };
+
 export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on the bar's search button (opens the explore panel).
@@ -140,21 +146,18 @@ export class FeedView {
   // Turns the cube. The speed eases toward a target (fast while the pointer is over the button
   // or it has keyboard focus), so it speeds up and slows down without the turn ever jumping.
   spinDice(dice, spin) {
-    const SLOW = 20; // degrees a second (one turn in 18 s)
-    const FAST = 110;
-    let angle = Math.random() * 360;
-    let speed = SLOW;
-    let target = SLOW;
-    let last = performance.now();
+    // The turn is shared by every view's dice (a random page opens a new view, whose dice picks
+    // up exactly where the last one was).
+    const st = DICE_SPIN;
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const draw = () => spin.style.setProperty('transform', `rotate3d(0.35, 1, 0.2, ${angle}deg)`);
+    const draw = () => spin.style.setProperty('transform', `rotate3d(1, 0.1, 0, ${st.roll}deg) rotate3d(0.35, 1, 0.2, ${st.angle}deg)`);
     draw();
     if (still) return;
     const fast = () => {
-      target = FAST;
+      st.target = DICE_FAST;
     };
     const slow = () => {
-      target = SLOW;
+      st.target = DICE_SLOW;
     };
     dice.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && fast());
     dice.addEventListener('pointerleave', slow);
@@ -162,13 +165,22 @@ export class FeedView {
     dice.addEventListener('blur', slow);
     const tick = (now) => {
       this.diceFrame = requestAnimationFrame(tick);
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
       if (this.root.hidden || document.hidden) return;
-      speed += (target - speed) * (1 - Math.exp(-dt * 3.5));
-      angle = (angle + speed * dt) % 360;
+      const dt = Math.min(0.1, Math.max(0, (now - st.last) / 1000));
+      st.last = now; // a second dice drawing in the same frame sees dt = 0
+      const target = this.root.classList.contains('loading-blank') ? DICE_LOADING : st.target;
+      st.speed += (target - st.speed) * (1 - Math.exp(-dt * 3.5));
+      st.angle = (st.angle + Math.min(st.speed, DICE_FAST) * dt) % 360; // the roll takes over above this
+      // The roll: the whole cube turns over and over about one fixed horizontal axis, the way a
+      // die rolls along a table. Its rate follows the loading speed above the hover speed, so it
+      // eases in with the burst and runs down with it, and the cube just stays wherever it
+      // stops (no settling back to a fixed pose). The margin keeps it from creeping while the
+      // pointer hovers, since the speed never quite falls below the hover speed.
+      const k = Math.max(0, (st.speed - DICE_FAST * 1.3) / (DICE_LOADING - DICE_FAST));
+      if (k > 0) st.roll = (st.roll + DICE_ROLL * k * dt) % 360;
       draw();
     };
+    st.last = performance.now();
     this.diceFrame = requestAnimationFrame(tick);
   }
 
