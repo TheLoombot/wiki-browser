@@ -97,7 +97,7 @@ body.modal-open { overflow: hidden; }
    edge and both feeds slide together. */
 #stage { --back: 0; --fwd: 0; }
 /* How far the page is dimmed behind a modal (article sheet, search, layers menu). */
-:root { --scrim: rgba(0, 0, 0, 0.6); --bar-h: 112px; /* height of the category bar */ }
+:root { --scrim: rgba(0, 0, 0, 0.6); --bar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); /* height of the category bar: border, padding and one row of 44px buttons; it grows only when the name needs more lines */ }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
@@ -171,12 +171,24 @@ body.modal-open { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .bar-col { flex: none; display: flex; flex-direction: column; }
-/* The arrows are one control: a pill holding both, apart from search and the dice. */
-.bar-pager {
-  align-self: center;
-  border-radius: 12px; /* the same corners as the other buttons' feedback */
+/* Search and the dice sit side by side, each in the same outlined rounded square. */
+.bar-tools { flex-direction: row; gap: 8px; }
+.bar-tools .bar-btn {
   background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+/* The page arrows float over the photo, low on the right, above the category bar: one
+   translucent pill holding both, so they read as moving between pages, not categories. */
+.bar-pager {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: calc(var(--bar-h) + 12px);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 .bar-pager .bar-export {
   flex: none;

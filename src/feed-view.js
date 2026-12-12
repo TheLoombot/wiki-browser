@@ -98,11 +98,6 @@ export class FeedView {
     this.label.append(
       this.labelText,
       column(
-        'bar-pager',
-        this.makeBarButton('bar-up', 'Previous page', '<path d="m6 15 6-6 6 6"/>', () => this.step(-1)),
-        this.makeBarButton('bar-down', 'Next page', '<path d="m6 9 6 6 6-6"/>', () => this.step(1)),
-      ),
-      column(
         'bar-tools',
         this.makeBarButton(
           'bar-search', 'Search and saved pages',
@@ -111,6 +106,12 @@ export class FeedView {
         ),
         this.makeDice(),
       ),
+    );
+    // Paging between pages floats over the photo, apart from the bar that is about the category.
+    this.pager = column(
+      'bar-pager',
+      this.makeBarButton('bar-up', 'Previous page', '<path d="m6 15 6-6 6 6"/>', () => this.step(-1)),
+      this.makeBarButton('bar-down', 'Next page', '<path d="m6 9 6 6 6-6"/>', () => this.step(1)),
     );
     this.status = document.createElement('div');
     this.status.className = 'feed-status';
@@ -139,7 +140,7 @@ export class FeedView {
       clearTimeout(this.scrollTimer);
       this.scrollTimer = setTimeout(() => this.onScrollIdle(), SCROLL_IDLE_MS);
     });
-    this.root.append(this.el, this.label, this.status);
+    this.root.append(this.el, this.label, this.pager, this.status);
     container.append(this.root);
     // The article sheet belongs to this column: it moves with it and keeps its state
     // (scroll position, what's loaded) while the column is off screen.
@@ -688,7 +689,16 @@ export class FeedView {
   }
 
   step(delta) {
-    this.el.scrollBy({ top: delta * this.el.clientHeight, behavior: 'smooth' });
+    // To the neighbour of the card nearest the top, at its exact position: scrolling by a screen
+    // height from mid-swipe would land that far off a card boundary.
+    const items = [...this.el.querySelectorAll(':scope > .card, :scope > .edge')];
+    const top = this.el.scrollTop;
+    let at = 0;
+    items.forEach((el, i) => {
+      if (Math.abs(el.offsetTop - top) < Math.abs(items[at].offsetTop - top)) at = i;
+    });
+    const target = items[at + delta];
+    if (target) this.el.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
   }
 
   show() {
