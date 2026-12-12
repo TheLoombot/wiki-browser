@@ -9,6 +9,18 @@
     { "type": "category", "id": "Category:Japanese inventions", "title": "Japanese inventions", "weight": 1 },
     { "type": "category", "id": "Category:Belgian folklore", "title": "Belgian folklore", "weight": 1 },
     { "type": "category", "id": "Category:Mnemonics", "title": "Mnemonics", "weight": 1 },
-    { "type": "category", "id": "Category:Instant foods and drinks", "title": "Instant foods and drinks", "weight": 1 }
+    { "type": "category", "id": "Category:Instant foods and drinks", "title": "Instant foods and drinks", "weight": 1 },
+    { "type": "category", "id": "Category:Urban legends", "title": "Urban legends", "weight": 1 },
+    { "type": "category", "id": "Category:Cryptids", "title": "Cryptids", "weight": 1 },
+    { "type": "category", "id": "Category:Phantom islands", "title": "Phantom islands", "weight": 1 },
+    { "type": "category", "id": "Category:Stolen works of art", "title": "Stolen works of art", "weight": 1 },
+    { "type": "category", "id": "Category:Cognitive biases", "title": "Cognitive biases", "weight": 1 },
+    { "type": "category", "id": "Category:Optical illusions", "title": "Optical illusions", "weight": 1 },
+    { "type": "category", "id": "Category:Thought experiments", "title": "Thought experiments", "weight": 1 },
+    { "type": "category", "id": "Category:Obsolete occupations", "title": "Obsolete occupations", "weight": 1 },
+    { "type": "category", "id": "Category:Constructed languages", "title": "Constructed languages", "weight": 1 },
+    { "type": "category", "id": "Category:Last words", "title": "Last words", "weight": 1 },
+    { "type": "category", "id": "Category:Impostors", "title": "Impostors", "weight": 1 },
+    { "type": "category", "id": "Category:Internet memes", "title": "Internet memes", "weight": 1 }
   ]
 }
