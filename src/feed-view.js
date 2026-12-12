@@ -382,13 +382,9 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      // Typographic treatment, chosen from the title (?text=0, 1 or 2 forces one, to compare).
+      // Typographic treatment, chosen from the title (?text=0 or 1 forces one, to compare).
       const forced = new URLSearchParams(location.search).get('text');
-      el.dataset.type = forced ?? String(pick('text-type', 3));
-      const glyph = textEl('span', [...card.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? '');
-      glyph.className = 'glyph';
-      glyph.setAttribute('aria-hidden', 'true');
-      el.prepend(glyph);
+      el.dataset.type = forced ?? String(pick('text-type', 2));
       if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
     };

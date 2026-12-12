@@ -295,30 +295,12 @@ body.modal-open { overflow: hidden; }
 }
 .card:not(.has-image) p { color: rgba(16, 18, 22, 0.78); }
 
-/* Text-only cards get one of three typographic treatments (data-type, chosen from the title).
-   .glyph is the title's first letter, used as a big decorative shape. */
-.card .glyph { display: none; }
-.card:not(.has-image) .glyph {
-  display: block;
-  position: absolute;
-  z-index: 0;
-  font-family: var(--serif);
-  font-weight: 700;
-  line-height: 0.8;
-  color: rgba(16, 18, 22, 0.1);
-  pointer-events: none;
-  user-select: none;
-}
+/* Text-only cards get one of two typographic treatments (data-type, chosen from the title). */
 .card:not(.has-image) h2,
 .card:not(.has-image) p { position: relative; z-index: 1; }
 
-/* 0 · Poster: a huge faded initial behind a heavy, left-aligned title and a short rule. */
+/* 0 · Poster: a heavy, left-aligned title with a short rule and the description below. */
 .card[data-type="0"]:not(.has-image) { align-items: flex-start; padding-right: 72px; }
-.card[data-type="0"] .glyph {
-  right: -4%;
-  bottom: calc(var(--bar-h) - 4%);
-  font-size: min(95vw, 62vh);
-}
 .card[data-type="0"] h2 {
   font-size: clamp(34px, 9.5vw, 56px);
   overflow-wrap: break-word; /* long words only break when they cannot fit at all */
@@ -336,57 +318,16 @@ body.modal-open { overflow: hidden; }
 }
 .card[data-type="0"] p { font-size: 20px; max-width: 24em; }
 
-/* 1 · Quote: the description set large and italic under an oversized opening mark, the
-   title small beneath it as a byline. */
-.card[data-type="1"]:not(.has-image) { flex-direction: column-reverse; justify-content: center; padding-right: 72px; }
-.card[data-type="1"] .glyph {
-  left: 14px;
-  top: 12%;
-  font-size: 0; /* the letter itself is hidden; the mark below is drawn instead */
-}
-.card[data-type="1"] .glyph::before {
-  content: "\201C";
-  font-size: min(60vw, 260px);
-  font-weight: 400;
-  line-height: 0.7;
-  color: rgba(16, 18, 22, 0.14);
-}
-.card[data-type="1"] p {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: clamp(26px, 7vw, 38px);
-  line-height: 1.25;
-  color: var(--ink);
-}
+/* 1 · Index: title low on the card in a stack of lines, description under a ruled line. */
+.card[data-type="1"]:not(.has-image) { justify-content: flex-end; padding-bottom: calc(var(--bar-h) + 28px); padding-right: 72px; }
 .card[data-type="1"] h2 {
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  line-height: 1.3;
-  opacity: 0.75;
-}
-.card[data-type="1"] h2::before { content: "\2014\00a0"; }
-
-/* 2 · Index: a big outlined number-like initial in a corner, title in a stack of lines
-   (one word per line when short), description in a ruled box. */
-.card[data-type="2"]:not(.has-image) { justify-content: flex-end; padding-bottom: calc(var(--bar-h) + 28px); padding-right: 72px; }
-.card[data-type="2"] .glyph {
-  left: 20px;
-  top: max(24px, env(safe-area-inset-top));
-  font-size: clamp(120px, 38vw, 200px);
-  color: transparent;
-  -webkit-text-stroke: 3px rgba(16, 18, 22, 0.55);
-}
-.card[data-type="2"] h2 {
   font-size: clamp(32px, 8.5vw, 48px);
   overflow-wrap: break-word;
   font-weight: 700;
   line-height: 1.05;
   text-wrap: balance;
 }
-.card[data-type="2"] p {
+.card[data-type="1"] p {
   padding-top: 14px;
   border-top: 3px solid var(--ink);
   font-size: 19px;
