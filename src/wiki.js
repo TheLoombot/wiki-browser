@@ -244,8 +244,28 @@ const MIN_MOTION_WIDTH = 240; // clips and GIFs may be smaller than photos
 const MAX_GIF_BYTES = 8e6; // larger GIFs use the (possibly still) thumbnail instead of the file
 const MAX_EXTRAS = 6; // plus the lead image: up to 7 slides in all
 const MAX_VIDEO_WIDTH = 720; // transcodes wider than this are skipped (they are big)
-// Files never used for the slideshow (by file name).
-const EXCLUDED_FILES = new Set(['Commons-logo.svg']);
+// Files never used for the slideshow or as a borrowed lead image: the small icons that
+// Wikipedia's banner and navigation templates put on pages (a page "needs citations", is
+// protected, has sister projects ...). They are on the page, but they are not about it.
+// Matched on the file name (underscores and spaces alike, any case).
+const BOILERPLATE_FILES = [
+  /^question[ -]book/, // "needs more citations" / "unreferenced" banners
+  /^ambox/, // every other message-box icon
+  /^(edit-clear|information[ -]icon|disambig|text[ -]document[ -]with[ -]red[ -]question[ -]mark|merge-split|wiki[ -]letter[ -]w|searchtool|magnify-clip)/,
+  /^(padlock[-.]|semi-protection|full-protection|move-protection|pending-protection|lock-)/, // protection locks
+  /protection-shackle/,
+  /^(portal-|folder[ -]hexagonal|nuvola|crystal[ -]clear|oojs[ -]ui[ -]icon|gnome-|oxygen[0-9]*-)/, // icon sets used by templates
+  /^symbol[ -](support|oppose|keep|delete|neutral|question|comment|merge|redirect|plus|minus|information|list|star|class|a[ -]class|b[ -]class|c[ -]class|start|stub|ok|check|x)/,
+  /^(yes[ -]check|x[ -]mark|green[ -]check|red[ -]x)/,
+  /^(cscr-|featured[ -]article|good[ -]article|increase2|decrease2|steady2|red[ -]pog|blue[ -]pog)/,
+  /^(commons|wikibooks|wikinews|wikiquote|wikisource|wikispecies|wikiversity|wikivoyage|wikidata|wikimedia|wiktionary|wikipedia|meta-wiki|mediawiki)[- ]logo/, // sister-project logos (not a page's own logo, e.g. "Wikimedia Foundation logo")
+  /^(speaker|loudspeaker|sound)[ -]?icon/,
+];
+
+export const isBoilerplateFile = (name) => {
+  const clean = name.replace(/_/g, ' ').toLowerCase();
+  return BOILERPLATE_FILES.some((re) => re.test(clean));
+};
 const extras = new Map();
 
 export const fileName = (url) => {
@@ -290,7 +310,7 @@ function buildSlides(files) {
     .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
     .sort(bigFirst)
     .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
-  return [...videos, ...gifs, ...images].filter((slide) => !EXCLUDED_FILES.has(fileName(slide.src)));
+  return [...videos, ...gifs, ...images].filter((slide) => !isBoilerplateFile(fileName(slide.src)));
 }
 
 const fileRecord = (p) =>
