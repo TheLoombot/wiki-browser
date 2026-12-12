@@ -53,7 +53,9 @@ export class ArticleView {
     close.className = 'article-close';
     close.setAttribute('aria-label', 'Close article');
     close.title = 'Close article';
-    close.textContent = '×';
+    // An SVG, not a × character: a glyph sits off-centre because of the font's metrics.
+    close.innerHTML =
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     close.addEventListener('click', onRequestClose);
     this.saveButton = document.createElement('button');
     this.saveButton.type = 'button';

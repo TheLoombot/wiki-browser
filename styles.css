@@ -958,11 +958,11 @@ button {
 }
 .article-close {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   padding: 0;
-  font-size: 26px;
-  line-height: 1;
   border-color: var(--article-border);
 }
 
