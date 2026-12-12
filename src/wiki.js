@@ -276,6 +276,7 @@ const BOILERPLATE_FILES = [
   /protection-shackle/,
   /^(portal-|folder[ -]hexagonal|nuvola|crystal[ -]clear|oojs[ -]ui[ -]icon|gnome-|oxygen[0-9]*-)/, // icon sets used by templates
   /^symbol[ -](support|oppose|keep|delete|neutral|question|comment|merge|redirect|plus|minus|information|list|star|class|a[ -]class|b[ -]class|c[ -]class|start|stub|ok|check|x)/,
+  /^foodlogo/, // the Portal:Food banner icon
   /^symbol[ -][a-z -]*class/, // the page-class coins: category, template, redirect ...
   /^(yes[ -]check|x[ -]mark|green[ -]check|red[ -]x)/,
   /^(cscr-|featured[ -]article|good[ -]article|increase2|decrease2|steady2|red[ -]pog|blue[ -]pog)/,
