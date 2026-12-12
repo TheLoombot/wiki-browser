@@ -198,6 +198,15 @@ export class Feed {
 
   // A random start within one category; null if the category has no pages.
   static async startIn(wiki, config, category, rand = Math.random) {
+    // Preferably a random sample of the whole category; sort-key order is the fallback.
+    if (wiki.randomMembers) {
+      try {
+        const feed = await RandomFeed.start(wiki, config, category, rand);
+        if (feed) return feed;
+      } catch (err) {
+        console.warn(`Random sample of ${category} failed, using sort-key order`, err);
+      }
+    }
     const limit = config.batchSize;
     const letter = String.fromCharCode(65 + Math.floor(rand() * 26));
     let { members, cont } = await wiki.listMembers(category, { dir: 'asc', startPrefix: letter, limit });
@@ -482,6 +491,48 @@ export class ListFeed extends Feed {
     const feed = new ListFeed(wiki, config, list, items);
     feed.seed([], cards[0], []);
     feed.fwd.wrapped = feed.back.wrapped = true; // repeats are the point
+    feed.fwd.at = start;
+    feed.back.at = start;
+    feed.settle();
+    return feed;
+  }
+}
+
+// A category browsed in random order: one random sample of up to RANDOM_SAMPLE pages (the whole
+// category when it is smaller), walked like a list. Each time the category is opened the sample
+// is new. A category too big for one sample is not exhausted, but a direction stops at
+// maxCardsPerDirection cards (500) anyway.
+const RANDOM_SAMPLE = 500;
+
+export class RandomFeed extends ListFeed {
+  constructor(wiki, config, category, items) {
+    super(wiki, config, { id: category, title: category.replace(/^Category:/, '') }, items);
+    this.kind = 'category';
+    this.category = category;
+  }
+
+  get sourceId() {
+    return this.category;
+  }
+
+  get label() {
+    return this.category.replace(/^Category:/, '');
+  }
+
+  static async start(wiki, config, category, rand = Math.random) {
+    const { members } = await wiki.randomMembers(category, { limit: RANDOM_SAMPLE });
+    if (!members.length) return null;
+    const items = shuffle(members, rand); // already random; this keeps tests seedable
+    let start = Math.floor(rand() * items.length);
+    let cards = [];
+    for (let k = 0; k < Math.min(items.length, 8) && !cards.length; k++) {
+      start = (start + (k ? 1 : 0)) % items.length;
+      cards = await wiki.cardDetails([items[start]]);
+    }
+    if (!cards.length) return null;
+    const feed = new RandomFeed(wiki, config, category, items);
+    feed.seed([], cards[0], []);
+    feed.fwd.wrapped = feed.back.wrapped = true;
     feed.fwd.at = start;
     feed.back.at = start;
     feed.settle();

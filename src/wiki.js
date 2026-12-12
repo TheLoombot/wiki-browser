@@ -51,6 +51,26 @@ export async function listMembers(category, { dir = 'asc', cont = null, startHex
   return { members, cont: data.continue ?? null };
 }
 
+// A random sample of a category's pages (CirrusSearch's random sort), without walking the category.
+// Every call is a fresh, independent sample: this order cannot be paged through (sroffset gives
+// overlapping sets), so a caller takes one big sample and works through that.
+// Returns { members, total }; when total <= members.length the sample is the whole category.
+// Pages added to the category in the last hours may not be indexed yet.
+export async function randomMembers(category, { limit }) {
+  const name = category.replace(/^Category:/, '').replace(/["\\]/g, '\\$&');
+  const data = await request({
+    action: 'query',
+    list: 'search',
+    srsearch: `incategory:"${name}"`,
+    srnamespace: 0,
+    srlimit: limit,
+    srsort: 'random',
+    srprop: '',
+  });
+  const members = (data.query?.search ?? []).map((r) => ({ pageid: r.pageid, title: r.title, sortkey: null }));
+  return { members, total: data.query?.searchinfo?.totalhits ?? members.length };
+}
+
 // Call A2 (+ C): card data for members, returned in the members' order.
 // Members deleted since they were listed are skipped.
 export async function cardDetails(members) {
