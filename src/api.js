@@ -19,15 +19,17 @@ function setStatus(status) {
 let queue = Promise.resolve();
 
 // All calls go through one queue so requests are never sent in parallel.
-export function request(params) {
-  const run = () => send(params);
+// options.apiUrl: another MediaWiki-style API (Wikidata); it gets no Api-User-Agent header,
+// so the request stays a simple one with no CORS preflight.
+export function request(params, options = {}) {
+  const run = () => send(params, options);
   const result = queue.then(run, run);
   queue = result.catch(() => {});
   return result;
 }
 
-export function buildUrl(params) {
-  const url = new URL(CONFIG.apiUrl);
+export function buildUrl(params, apiUrl = CONFIG.apiUrl) {
+  const url = new URL(apiUrl);
   const all = {
     format: 'json',
     formatversion: '2',
@@ -42,9 +44,9 @@ export function buildUrl(params) {
   return url;
 }
 
-async function send(params) {
-  const url = buildUrl(params);
-  const headers = CONFIG.sendApiUserAgent ? { 'Api-User-Agent': CONFIG.apiUserAgent } : {};
+async function send(params, { apiUrl } = {}) {
+  const url = buildUrl(params, apiUrl);
+  const headers = CONFIG.sendApiUserAgent && !apiUrl ? { 'Api-User-Agent': CONFIG.apiUserAgent } : {};
   let delay = CONFIG.backoffStartMs;
 
   for (let attempt = 0; ; attempt++) {

@@ -2,6 +2,7 @@
 // Defaults accepted 2026-12-07; tune after measuring real 429s.
 export const CONFIG = {
   apiUrl: 'https://en.wikipedia.org/w/api.php',
+  wikidataUrl: 'https://www.wikidata.org/w/api.php',
 
   // Browsers can't set User-Agent, so Wikimedia asks browser code to send Api-User-Agent.
   // If the CORS preflight for this custom header fails in the browser checks, set sendApiUserAgent to false.

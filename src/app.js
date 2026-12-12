@@ -67,6 +67,7 @@ const randomFeed = () => Feed.startRandom(wiki, CONFIG);
 const categoryMenu = new CategoryMenu({
   stage,
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
+  onOpenPage: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
 });
 
 // The address bar follows the card on screen (replaceState: no history entries, no events).

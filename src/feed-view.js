@@ -496,11 +496,13 @@ export class FeedView {
 
   showCategoryCount(el, found) {
     const others = (found?.categories ?? []).filter((c) => c.title !== this.feed?.category).length;
-    el.catCount = others;
+    // The sheet also has the place and nearby pages, so a page with coordinates always opens it.
+    const hasPlace = Boolean(found?.coords);
+    el.catCount = others + (hasPlace ? 1 : 0);
     const button = el.catsButton;
     button.querySelector('.cats-badge')?.remove();
-    button.classList.toggle('empty', others === 0);
-    button.setAttribute('aria-disabled', others === 0 ? 'true' : 'false');
+    button.classList.toggle('empty', el.catCount === 0);
+    button.setAttribute('aria-disabled', el.catCount === 0 ? 'true' : 'false');
     if (others > 0) {
       const badge = document.createElement('span');
       badge.className = 'cats-badge';

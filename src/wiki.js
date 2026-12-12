@@ -89,8 +89,13 @@ async function fetchPageWithCategories(title) {
   const pages = await queryAll({
     titles: title,
     redirects: 1,
-    prop: 'pageimages|description|categories',
+    prop: 'pageimages|description|categories|coordinates|pageprops',
     ...imageParams(),
+    // The page's main coordinates (if any) and its Wikidata item, for the info sheet.
+    colimit: 1,
+    coprimary: 'primary',
+    coprop: 'type|dim|globe',
+    ppprop: 'wikibase_item',
     clshow: '!hidden',
     clprop: 'sortkey',
     cllimit: 'max',
@@ -100,7 +105,62 @@ async function fetchPageWithCategories(title) {
   const card = toCard(page);
   await addFallbackSummaries([card]);
   const categories = (page.categories ?? []).map((c) => ({ title: c.title, sortkey: c.sortkey }));
-  return { card, categories };
+  const c = page.coordinates?.[0];
+  const coords = c ? { lat: c.lat, lon: c.lon, globe: c.globe ?? 'earth', dim: c.dim ?? null } : null;
+  return { card, categories, coords, item: page.pageprops?.wikibase_item ?? null };
+}
+
+// The info sheet's place section: the region and country (from the page's Wikidata item) and
+// the Wikipedia pages around it. Earth only; { region, country, near } with near sorted by
+// distance and without the page itself. Cached. Three calls at most, all made only when the
+// sheet is opened: nearby pages, the item's parent region and country, and their names.
+const placeCache = new Map();
+const labelCache = new Map(); // Wikidata id -> English name
+
+export function placeDetails(found) {
+  const { card, coords, item } = found ?? {};
+  if (!coords || coords.globe !== 'earth') return Promise.resolve({ region: null, country: null, near: [] });
+  if (!placeCache.has(card.pageid)) placeCache.set(card.pageid, loadPlace(card, coords, item));
+  return placeCache.get(card.pageid);
+}
+
+async function loadPlace(card, coords, item) {
+  const [near, area] = await Promise.all([nearbyPages(card, coords), regionOf(item)]);
+  return { ...area, near };
+}
+
+const ABOUT_A_PLACE = /^(timeline|history|list|geography|demographics|economy|culture|transport|transportation|climate|politics|government|education|tourism|outline|index)\b/i;
+
+async function nearbyPages(card, coords) {
+  const data = await request({
+    action: 'query',
+    list: 'geosearch',
+    gscoord: `${coords.lat}|${coords.lon}`,
+    gsradius: 10000, // the API's maximum
+    gslimit: 50,
+    gsnamespace: 0,
+    gsprop: 'type',
+  });
+  return (data.query?.geosearch ?? [])
+    // Articles about a place's history, economy and so on carry the place's own coordinates: skip them.
+    .filter((p) => p.pageid !== card.pageid && !ABOUT_A_PLACE.test(p.title))
+    .map((p) => ({ pageid: p.pageid, title: p.title, lat: p.lat, lon: p.lon, dist: p.dist, type: p.type ?? null }));
+}
+
+// The item's parent region ("located in": P131) and country (P17), as English names.
+async function regionOf(item) {
+  if (!item) return { region: null, country: null };
+  const opts = { apiUrl: CONFIG.wikidataUrl };
+  const entity = (await request({ action: 'wbgetentities', ids: item, props: 'claims' }, opts)).entities?.[item];
+  const claim = (property) => entity?.claims?.[property]?.[0]?.mainsnak?.datavalue?.value?.id ?? null;
+  const regionId = claim('P131');
+  const countryId = claim('P17');
+  const wanted = [regionId, countryId].filter((id) => id && id !== item && !labelCache.has(id));
+  if (wanted.length) {
+    const labels = (await request({ action: 'wbgetentities', ids: [...new Set(wanted)].join('|'), props: 'labels', languages: 'en' }, opts)).entities ?? {};
+    for (const [id, e] of Object.entries(labels)) if (e.labels?.en) labelCache.set(id, e.labels.en.value);
+  }
+  return { region: labelCache.get(regionId) ?? null, country: labelCache.get(countryId) ?? null };
 }
 
 // Right panel: title search, results in relevance order (same shape as listMembers).
