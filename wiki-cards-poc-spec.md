@@ -1,6 +1,6 @@
 # Wiki Cards POC: spec
 
-Status: draft v9 (2026-12-09, end of session), synced to the build (the bottom category bar with its buttons, modals that dim and lock the page, caption styles and per-title looks are new since v8). Items marked **[verify]** are original-spec assumptions that were never separately written up as checked; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
+Status: draft v10 (2026-12-12, end of session), synced to the build (new since v9: sources and lists, typed URLs, the info sheet, text-only card styles, random-sample categories, floating page arrows and a shorter bar, the 44px / 4px-grid layout rules, the photo icon blocklist). Items marked **[verify]** are original-spec assumptions that were never separately written up as checked; **[default]** are tunable values chosen by the spec, not by research; **[open]** need a decision.
 
 ## 1. Summary
 A static web app (no backend) that shows English Wikipedia articles as full-screen cards. The user scrolls vertically (TikTok style) through the articles in one category. Tapping a card opens the full article as a sheet over the card; tapping an article link there opens that article as a card in a new feed (a new column). Pages can be saved. The browser calls the MediaWiki Action API directly.
@@ -90,11 +90,11 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Load at most 500 cards in each direction from the start card **[default]**. Past that, show "end of feed".
 - End of category in a direction: wrap around to the other end and keep loading (the same page can then appear again). This includes a one-page category, which repeats its one card.
 
-### 5.3 First load
-1. Pick a random category from the list in section 7 (uniform).
-2. Pick a random prefix S: one letter A–Z **[default]**.
-3. Call A with `cmstartsortkeyprefix=S&cmdir=asc`. If the result is empty (prefix past the end), call again with no start, from the beginning.
-4. Pick a random card from that batch as the current card. Cards before it in the batch are its previous cards; then load more in both directions as in 5.2.
+### 5.3 First load and the dice
+1. Pick a source from `data/sources.json` by weight (all 1 now), excluding the one the dice were rolled from. A source that fails or is empty means trying another, up to 10 times.
+2. A list source: shuffle it and start at a random item (`ListFeed`).
+3. A category source: **one random sample** (built 2026-12-12). `list=search&srsearch=incategory:"Name"&srsort=random&srlimit=500&srprop=` returns up to 500 pages in random order, and `totalhits` is the category size (the whole category when it is 500 or fewer). The sample is walked like a list (`RandomFeed`, which wraps at both ends); each direction stops at 500 cards anyway. Tested 2026-12-12: every call is an independent sample, so the random order cannot be paged (`sroffset` pages overlap by chance, heavily in small categories); hence one big sample and no paging. Only direct members count (`incategory:`), and very new pages may not be indexed yet.
+4. Fallback if the search call fails: the earlier method, a random letter A–Z as `cmstartsortkeyprefix` with `cmdir=asc`, a random card from that batch as the current card, more in both directions as in 5.2. Opening a link to a specific page (5.4) always uses sort-key order.
 
 ### 5.4 Open article P in feed (from a link in the article view)
 1. Call B for P. Resolve redirects; P becomes the target title.
@@ -131,8 +131,8 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
 - **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. No problems seen in testing (2026-12-09).
 
-## 7. Starting categories (replaced again 2026-12-12)
-The 991 starter categories built from Vital Articles (2026-12-09) are gone, with `data/starter-categories.json`, `src/starters.js` and `scripts/build-starters.mjs` (all in git history). First load and the dice now pick a source at random by weight from `data/sources.json`: the Featured articles, Good articles and Featured lists categories, and two editorial lists built by `scripts/build-lists.mjs` (Depths of Wikipedia, from the Bluesky account's links, and Unusual articles, from Wikipedia:Unusual articles). Lists are shuffled each time they open; categories keep Wikipedia's order from a random start. A source that fails or is empty means trying another, up to 10 times. `checks.html` tests the three categories.
+## 7. Sources for the first load and the dice (replaced again 2026-12-12)
+The 991 starter categories built from Vital Articles (2026-12-09) are gone, with `data/starter-categories.json`, `src/starters.js` and `scripts/build-starters.mjs` (all in git history). First load and the dice now pick a source at random by weight from `data/sources.json`: the Featured articles, Good articles and Featured lists categories, and two editorial lists built by `scripts/build-lists.mjs` (Depths of Wikipedia, from the Bluesky account's links, and Unusual articles, from Wikipedia:Unusual articles). Lists are shuffled each time they open; categories keep Wikipedia's order from a random start. A source that fails or is empty means trying another, up to 10 times. There are 26 sources as of 2026-12-12: the three featured and good categories, two lists, and themed categories (Fascist writers, Japanese inventions, Belgian folklore, Mnemonics, Instant foods and drinks, twelve strange-but-true and mind-and-language ones, four video-game ones). `data/category-ideas.md` keeps the checked candidates that are not added yet, with their sizes. `checks.html` tests the sources.
 
 ## 8. Licensing and attribution
 Decision: **deferred**. No attribution in the POC. It is required before any public release.
@@ -176,7 +176,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Because overlays have no history entries, forward can never reopen an article or the panel.
 
 **Explore panel (search button in the bottom bar)**
-- The category label is a full-width bar across the bottom (18 px text, wrapping to two lines, with previous/next-page arrows, the search button above the dice button, at its right end), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, in the bottom bar) or by pressing `/` (which also focuses the search box).
+- The category label is a full-width bar across the bottom (18 px text, wrapping to two lines, with search and the dice side by side at its right end; the previous/next-page arrows float over the photo, see 15.5), tinted by category (15.5). It is plain text, not a button, and has no dropdown. The panel opens from the search button (magnifier, in the bottom bar) or by pressing `/` (which also focuses the search box).
 - **Modals block the page.** While the article sheet, the search popover or the layers menu is up, the page behind is dimmed and can't be touched or scrolled (keys that move between cards are ignored too); a tap on the dimmed page only dismisses the modal (and is not passed on to the card). The layers menu works like the search popover: it and its dimming scrim go over the whole stage (so the bar's buttons are covered too), and a tap on the scrim closes it. The menu also closes whenever the column changes (new column, back or forward).
 - The panel is a popover over the card (rounded, blurred, styled like the category menu), 30% of the way down the screen (clear of the on-screen keyboard). Close: tap outside it or Esc. Hover styles on the bar and card buttons apply only to devices with a real pointer, so they don't stay lit after a tap. Taps get their own feedback: a pressed look while held and for 180 ms after, so a quick tap still shows. It has no history entry.
 - Contents: a search box and the saved items below. The page's other categories are no longer listed here: they live behind the layers button on each card (below).
@@ -226,7 +226,11 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 
 **15.4 Palette.** Five tones: Banana Cream `#FFE74C` (black text), Bubblegum Pink `#FF5964` (white), White `#FFFFFF` (black), Mint Glow `#6BF178` (black), Cool Sky `#35A7FF` (white). Each also has two deep shades for the category bar. A card's tone comes from its title. Every trait that varies per card (tone, caption tone, whole or word by word, caption height, zoom direction and style) is chosen from the title alone, each by its own hash (`src/look.js`: a 53-bit string hash of the trait's name plus the title), so the same page always looks the same and the traits are independent of one another (checked on 20,000 titles: tones even at 20% each; 60% word by word within every tone). The category bar's tone is chosen the same way from the category's label. Cards without an image get a diagonal blend of three palette colours that drifts slowly (18 s), with dark text. Captions use a different tone from the card's own.
 
-**15.5 Category bar.** A full-width bar at the bottom of the screen (112 px tall, 18 px text that wraps to two lines; at its right two columns: ▲ previous / ▼ next page in one outlined rounded square (12 px corners, like the other buttons' feedback shape, so they read as a pair), and the search button above the dice), always in place over the cards; the dice button sits at its right end. On cards with an image the title and description are at the top (over a dark gradient, clear of the buttons on the right); cards without an image keep theirs centred. Its tone is chosen from the category name only, so it is the same on every card and every visit (two categories can share a tone). Deep gradient background, white text, and a 3 px underline in the tone's bright colour. Search and saved feeds use their own label for the tone.
+**15.5 Category bar.** A full-width bar at the bottom of the screen: 55 px plus the larger of 8 px and the bottom safe-area inset (about 63 px on a desktop, taller with a home indicator), 18 px text that wraps to two lines (a longer name is clamped at two), always in place over the cards. At its right, search and the dice sit side by side, each a 44 px rounded square (12 px corners) with a light outline and a faint fill. The ▲ ▼ buttons (previous and next *page*, so they are not confused with the bar's category controls) float over the photo at the lower right, 12 px above the bar and 12 px from the edge, as one translucent dark pill with a blur and the same outline. On cards with an image the title and description are at the top (over a dark gradient, clear of the buttons on the right); cards without an image keep theirs centred. The bar's tone is chosen from the category name only, so it is the same on every card and every visit (two categories can share a tone). Deep gradient background, white text, and a 3 px underline in the tone's bright colour. Search and saved feeds use their own label for the tone. The arrows scroll to the neighbouring card's exact position (not a screen height from the current scroll, which would land off a card after a mid-swipe tap).
+
+**15.6 Layout rules (2026-12-12).** Every control (buttons, the search field, list rows, disclosure rows) is at least 44 × 44 px (`--hit`); spacing is in steps of 4 px; controls that float over a card keep a 12 px inset from the screen edge (`--inset`), so the star, layers button, page arrows and dice share one right edge, and the bar's name starts at the same 24 px as the card's text. Double-tap zoom is off: `touch-action: manipulation` on the page and the bar buttons, and a touch handler that swallows the second tap of a quick double tap anywhere but on a control (untested on a real iPhone).
+
+**15.7 Photos that are not photos.** Wikipedia's banner and portal icons (Question book, Ambox, padlocks, Nuvola, Crystal Clear, `Symbol … class` page coins, Foodlogo, sister-project logos and others) are listed by file name in `BOILERPLATE_FILES` (`src/wiki.js`) and never used as a lead image, a borrowed photo or a slide. The list is kept by hand: each new portal logo that slips through gets one more pattern. Counting how many pages use a file (a file on thousands of pages is an icon) was considered and declined (an extra call).
 
 ## 16. Saved pages (built 2026-12-09; saved categories removed)
 - Stored in this browser's `localStorage` (key `wiki-cards-saved`): saved pages (id, title, description, image, date), newest first. No account or sync.
@@ -242,7 +246,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.
 - Colours stay Wikipedia-like (white or dark page, blue links); the palette is deliberately not used in the article sheet. Collapsible sections are not planned.
 
-## 18. Open items and follow-ups (as of the end of 2026-12-09)
+## 18. Open items and follow-ups (as of the end of 2026-12-12)
 
 **TODO**
 1. **Keyboard review** (section 13): go through every binding. Open questions: Space and Page Up/Down to scroll cards; key behaviour while the search box or the article has focus; a key help overlay; a key for saving.
@@ -250,6 +254,13 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
 4. **Sticky hover on touch** remains in the article header buttons and the popover list rows (the bar and card buttons were fixed with `@media (hover: hover)`).
 5. **Cache-busting**: the page links `styles.css` and the modules without a version, so a phone can keep serving stale copies after a change. A `?v=` stamp or a visible version marker would help.
+6. **Verify on a real iPhone** (all built 2026-12-12 and tested only in headless Chrome and Node): the double-tap zoom fix (15.6), the floating arrows and shorter bar with the home-indicator inset, the arrows' mid-swipe scroll, 44 px controls, the dice guard, and random-sample categories end to end.
+7. **Pile-up guard for other feed starts**: only the dice are guarded (one roll at a time). Hammering a category in the layers menu, a search result or an article link can still start several loads and history entries.
+8. **Page-count signal for icons** was declined: keep adding to `BOILERPLATE_FILES` as new portal logos show up (the last two: `Symbol … class` coins and Foodlogo).
+9. **Source mix**: all 26 sources weigh 1, so each themed category is as likely as Good articles (45,590 pages); small ones repeat quickly. Consider weights (or a floor on category size) if the dice feel samey. More candidates are in `data/category-ideas.md`.
+10. **Caption quality** (from the UX consult): fragments such as "and The elevation range of the area." look like bugs; consider showing only captions that start and end on a sentence boundary.
+11. **UX consult leftovers** (not decided, mostly declined): a coach mark for the gestures, a "Now in: …" chip after a roll, friendlier loading and error states (the busy toast may sit behind the bar), a visible focus ring, caption text for VoiceOver, description contrast over bright photos.
+12. **Locked orientation**: not possible on iOS Safari (no lock API); decided to leave rotation alone.
 
 **Ideas and follow-ups, not started** (none is decided)
 - **A better starter set** (target 150–250 categories, a weighted pick, an area quota and a hand review of the top ~200). Two ways to score: by the pages' own properties (image share, median pageviews, stub share), and by editorial endorsement (lift of categories among Unusual articles, Did You Know hooks and featured pages). A starter-list note: the build's crime filter lets "Male murderers" through because it matches "murder" and "murders", not "murderers" (the user likes it).
@@ -263,7 +274,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
 - Captions: first 4 sentences, one colour per card, word by word on three cards in five, with length-proportional pauses and punctuation pauses.
 - Saved pages feed: unsaving removes the card, after confirmation. Saved categories were removed (for now).
-- Buttons: on the card (right column) ☆ save and layers (other categories, with a count badge); in the bottom category bar ▲ ▼ (previous and next card), search (magnifier) and the dice (random page, opens a new column; the cards go blank and the bar sweeps gray while it loads). The bar's name is plain text.
+- Buttons: on the card (right column) ☆ save and layers (other categories, with a count badge); in the bottom category bar ▲ ▼ (previous and next card), search (magnifier) and the dice (random page, opens a new column; the cards go blank and the bar sweeps gray while it loads). The bar's name is plain text. (Since 2026-12-12 the ▲ ▼ are no longer in the bar: they float over the photo, 15.5.)
 - Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
 - Starter list stays as built (991 categories from a sample of vital articles); no bigger run. Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.
@@ -275,7 +286,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Tab and history-menu titles are the column's name.
 
 **Housekeeping**
-- Everything is committed and on `origin/main` (checked at the end of the session: local and remote are at the same commit).
+- Everything is committed. **Not pushed**: at the end of 2026-12-12 local `main` is ahead of `origin/main` by the layout commit, the video-game sources commit and this docs update, so the live GitHub Pages site is slightly behind.
 - `README.md` describes the current behaviour and files.
 
 ## 19. Permanent links (built 2026-12-09)
