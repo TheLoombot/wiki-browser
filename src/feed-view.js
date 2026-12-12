@@ -30,6 +30,8 @@ const PALETTE_SIZE = 5; // tones in styles.css (--pal-N-bg / -fg / -deep-a / -de
 const DICE_SLOW = 20; // degrees a second (one turn in 18 s)
 const DICE_FAST = 110;
 const DICE_LOADING = 1000; // while a random page loads (almost three turns a second)
+const DICE_EASE_UP = 3.5; // how quickly the turn speeds up (per second; higher is quicker)
+const DICE_EASE_DOWN = 9; // and runs down: the roll stops about 0.25 s after the page is ready
 const DICE_ROLL = 1500; // degrees a second of roll at full loading speed (about four turns)
 const DICE_SPIN = { angle: Math.random() * 360, speed: DICE_SLOW, target: DICE_SLOW, last: 0, roll: 0 };
 
@@ -196,8 +198,9 @@ export class FeedView {
       if (this.root.hidden || document.hidden) return;
       const dt = Math.min(0.1, Math.max(0, (now - st.last) / 1000));
       st.last = now; // a second dice drawing in the same frame sees dt = 0
-      const target = this.root.classList.contains('loading-blank') ? DICE_LOADING : st.target;
-      st.speed += (target - st.speed) * (1 - Math.exp(-dt * 3.5));
+      const rolling = this.root.classList.contains('loading-blank') && !this.root.classList.contains('roll-done');
+      const target = rolling ? DICE_LOADING : st.target;
+      st.speed += (target - st.speed) * (1 - Math.exp(-dt * (target < st.speed ? DICE_EASE_DOWN : DICE_EASE_UP)));
       st.angle = (st.angle + Math.min(st.speed, DICE_FAST) * dt) % 360; // the roll takes over above this
       // The roll: the whole cube turns over and over about one fixed horizontal axis, the way a
       // die rolls along a table. Its rate follows the loading speed above the hover speed, so it

@@ -160,9 +160,10 @@ async function fadeIntoNew(previous, view, at) {
   previous?.root.classList.add('loading-blank');
   await view.ready;
   if (views[at] !== view || depth !== at) {
-    previous?.root.classList.remove('loading-blank'); // we went back meanwhile
+    previous?.root.classList.remove('loading-blank', 'roll-done'); // we went back meanwhile
     return;
   }
+  previous?.root.classList.add('roll-done'); // the dice stop rolling now, not after the fade-in
   view.root.classList.add('swap-in');
   view.show();
   let done = false;
@@ -171,7 +172,7 @@ async function fadeIntoNew(previous, view, at) {
     done = true;
     view.root.classList.remove('swap-in');
     if (views[depth] !== previous) previous?.hide();
-    previous?.root.classList.remove('loading-blank');
+    previous?.root.classList.remove('loading-blank', 'roll-done');
   };
   view.root.addEventListener('animationend', finish, { once: true });
   setTimeout(finish, SLIDE_MS * 2);
