@@ -97,7 +97,9 @@ body.modal-open { overflow: hidden; }
    edge and both feeds slide together. */
 #stage { --back: 0; --fwd: 0; }
 /* How far the page is dimmed behind a modal (article sheet, search, layers menu). */
-:root { --scrim: rgba(0, 0, 0, 0.6); --bar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); /* height of the category bar: border, padding and one row of 44px buttons; it grows only when the name needs more lines */ }
+:root { --scrim: rgba(0, 0, 0, 0.6); --hit: 44px; /* the smallest tap target; everything is spaced in steps of 4px */
+  --inset: 12px; /* gap from the screen edge for controls that float over a card */
+  --bar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); /* height of the category bar: border, padding and one row of 44px buttons; it grows only when the name needs more lines */ }
 .feed-wrap.back-out { transform: translateX(calc(var(--back) * 100%)); }
 .feed-wrap.back-in { transform: translateX(calc((var(--back) - 1) * 100%)); }
 .feed-wrap.fwd-out { transform: translateX(calc(var(--fwd) * -100%)); }
@@ -148,7 +150,7 @@ body.modal-open { overflow: hidden; }
   gap: 8px;
   min-height: var(--bar-h);
   box-sizing: border-box;
-  padding: 8px 8px 8px 20px;
+  padding: 8px var(--inset) 8px 24px; /* left edge lines up with the card's text */
   padding-bottom: max(8px, env(safe-area-inset-bottom));
   border: 0;
   border-top: 3px solid var(--tone-bg, transparent);
@@ -182,8 +184,8 @@ body.modal-open { overflow: hidden; }
 .bar-pager {
   position: absolute;
   z-index: 3;
-  right: 12px;
-  bottom: calc(var(--bar-h) + 12px);
+  right: var(--inset);
+  bottom: calc(var(--bar-h) + var(--inset));
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.35);
   -webkit-backdrop-filter: blur(10px);
@@ -192,8 +194,8 @@ body.modal-open { overflow: hidden; }
 }
 .bar-pager .bar-export {
   flex: none;
-  height: 36px;
-  padding: 0 14px;
+  height: var(--hit);
+  padding: 0 16px;
   border: 0;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.12);
@@ -214,8 +216,8 @@ body.modal-open { overflow: hidden; }
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -396,8 +398,10 @@ body.modal-open { overflow: hidden; }
 }
 
 button {
+  min-width: var(--hit);
+  min-height: var(--hit);
   font: inherit;
-  padding: 8px 18px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid currentColor;
   background: transparent;
@@ -411,7 +415,7 @@ button {
   bottom: max(24px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 20;
-  padding: 10px 16px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: rgba(32, 33, 34, 0.92);
   color: #fff;
@@ -461,13 +465,14 @@ button {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 18px 16px 10px;
+  padding: 16px 16px 8px;
 }
 .panel-search button { padding: 0 16px; }
 .panel-search input {
   flex: 1;
   min-width: 0;
-  padding: 9px 14px;
+  min-height: var(--hit);
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(0, 0, 0, 0.35);
@@ -480,10 +485,11 @@ button {
 .panel li button {
   display: flex;
   width: 100%;
-  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
+  min-height: var(--hit);
+  align-items: center;
+  padding: 12px;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -740,11 +746,11 @@ button {
 /* Saved items */
 .card-save {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: 12px;
+  top: max(var(--inset), env(safe-area-inset-top));
+  right: var(--inset);
   z-index: 3;
-  width: 40px;
-  height: 40px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   border: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -756,13 +762,13 @@ button {
 .article-save[aria-pressed="true"] { color: var(--accent); }
 .card-cats {
   position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 56px);
-  right: 12px;
+  top: calc(max(var(--inset), env(safe-area-inset-top)) + var(--hit) + 8px);
+  right: var(--inset);
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   border: 0;
   background: rgba(0, 0, 0, 0.45);
@@ -775,17 +781,17 @@ button {
 .card-cats.empty:hover, .card-cats.empty:active, .card-cats.empty.pressed { background: rgba(0, 0, 0, 0.45); transform: none; }
 .card-cats .cats-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 17px;
-  height: 17px;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.88);
   color: #111;
   font-size: 11px;
   font-weight: 700;
-  line-height: 17px;
+  line-height: 16px;
   text-align: center;
   pointer-events: none;
 }
@@ -828,7 +834,7 @@ button {
   top: 0;
   z-index: 1;
   margin: 0;
-  padding: 14px 18px 8px;
+  padding: 16px 16px 8px;
   background: rgba(24, 24, 30, 0.92);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -837,10 +843,10 @@ button {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.cat-menu p { margin: 8px 18px 12px; color: var(--panel-muted); }
+.cat-menu p { margin: 8px 16px 12px; color: var(--panel-muted); }
 .cat-menu h4 {
   margin: 10px 0 2px;
-  padding: 6px 18px 2px;
+  padding: 8px 16px 4px;
   color: var(--panel-muted);
   font-size: 11px;
   font-weight: 700;
@@ -848,7 +854,7 @@ button {
   text-transform: uppercase;
 }
 /* Place: region and country, the nearest town, and the degrees small underneath. */
-.cat-menu .place { padding: 2px 18px 6px; }
+.cat-menu .place { padding: 4px 16px 8px; }
 .cat-menu .place p { margin: 0; }
 .cat-menu .place-where { font-size: 18px; font-weight: 600; line-height: 1.25; color: #fff; }
 .cat-menu .place-near { margin-top: 2px; font-size: 15px; color: rgba(255, 255, 255, 0.85); }
@@ -857,10 +863,11 @@ button {
 .cat-menu li button {
   display: flex;
   width: 100%;
-  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
+  min-height: var(--hit);
+  align-items: center;
+  padding: 12px;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -874,8 +881,8 @@ button {
 .cat-menu .panel-category-count { flex: none; color: var(--panel-muted); font-size: 13px; }
 .article-save {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   font-size: 22px;
   line-height: 1;
@@ -886,8 +893,8 @@ button {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--hit);
+  height: var(--hit);
   border: 1px solid var(--article-border);
   border-radius: 999px;
   color: inherit;
@@ -940,7 +947,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 22px 16px 12px;
+  padding: 24px 16px 12px;
   background: var(--article-bg);
   border-bottom: 1px solid var(--article-border);
   touch-action: none; /* a drag on the header moves the sheet */
@@ -973,8 +980,8 @@ button {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   border-color: var(--article-border);
 }
@@ -1017,7 +1024,7 @@ button {
   font-family: var(--font);
 }
 .article-body .quick-facts summary {
-  padding: 10px 14px;
+  padding: 14px 16px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
