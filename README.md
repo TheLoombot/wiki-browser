@@ -19,7 +19,7 @@ Open http://localhost:8000.
 - The category bar along the bottom has the category's name, ▲ ▼ buttons (previous and next card), search and the dice. While the article, the search popover or the layers menu is up, the page behind is dimmed and can't be touched; a tap outside only closes it.
 - Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
 - The ↗ button in the article header opens the page on Wikipedia in a new tab.
-- The address bar follows the card (`#/{category}/{page}`); open or share it to land on the same page in the same category. `#/{category}/` starts that category at a random page.
+- The address bar follows the card (`#/_cat/{category}/{page}`); open or share it to land on the same page in the same category. `#/_cat/{category}` starts that category at a random page. `#/_page/{page}` opens a page with no category or list given, in one of its own categories. Older `#/{category}/{page}` and `#/_/{page}` links still work.
 - Tap a link in the article to open that page as a card in one of its categories, in a new column. The article stays open in the column you left; browser back returns to it as you left it.
 - Browser back and forward only move between columns. The article sheet and the search popover are not history entries: close them with ×, Esc, a tap outside or a drag down.
 - ☆/★ saves a page (on a card or in the article header). The panel opens your saved pages.
