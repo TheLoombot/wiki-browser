@@ -382,9 +382,11 @@ export class FeedView {
       el.classList.remove('has-image');
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
-      // Typographic treatment, chosen from the title (?text=0 or 1 forces one, to compare).
+      // Typographic treatment, chosen from the title (?text=0, 1, 2 or 3 forces one, to compare).
       const forced = new URLSearchParams(location.search).get('text');
-      el.dataset.type = forced ?? String(pick('text-type', 2));
+      el.dataset.type = forced ?? String(pick('text-type', 4));
+      if (el.dataset.type === '2') stackWords(el.querySelector('h2'), card.title);
+      if (el.dataset.type === '3') el.querySelector('h2').replaceChildren(textEl('span', card.title));
       el.dataset.long = card.title.length > 28 ? '1' : '';
       if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
@@ -700,6 +702,23 @@ export class FeedView {
     cancelAnimationFrame(this.diceFrame);
     this.root.remove();
   }
+}
+
+// The "stacked words" style: the title in at most four lines, one or two words each, each
+// line its own span (styled by position in styles.css). Short words (of, the, D.) join the next.
+function stackWords(h2, title) {
+  const words = title.split(/\s+/).filter(Boolean);
+  const joined = [];
+  for (let i = 0; i < words.length; i++) {
+    let line = words[i];
+    while (line.length <= 3 && i + 1 < words.length) line += ` ${words[++i]}`;
+    joined.push(line);
+  }
+  const lines = [];
+  const per = Math.ceil(joined.length / 4);
+  for (let i = 0; i < joined.length; i += per) lines.push(joined.slice(i, i + per).join(' '));
+  h2.replaceChildren(...lines.map((line) => textEl('span', line)));
+  h2.setAttribute('aria-label', title);
 }
 
 function textEl(tag, text) {

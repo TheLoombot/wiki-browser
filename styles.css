@@ -1035,3 +1035,48 @@ button {
   .card[data-outline="1"] .subtitle span.fill::after { animation: none; clip-path: none; }
   .feed-wrap.loading-blank .feed-label { animation: none; }
 }
+
+/* 2 · Stacked words: the title in lines of alternating weight and size, near the top (clear of
+   the captions), the description small beneath. (feed-view.js stackWords builds the lines.) */
+.card[data-type="2"]:not(.has-image) { justify-content: flex-start; padding-top: max(72px, env(safe-area-inset-top)); padding-right: 72px; gap: 20px; }
+.card[data-type="2"] h2 { font-size: clamp(28px, 8vw, 46px); line-height: 1; overflow-wrap: break-word; }
+.card[data-type="2"][data-long="1"] h2 { font-size: clamp(22px, 6vw, 32px); }
+.card[data-type="2"] h2 span { display: block; }
+.card[data-type="2"] h2 span:nth-child(odd) { font-weight: 800; letter-spacing: -0.02em; }
+.card[data-type="2"] h2 span:nth-child(even) {
+  font-weight: 300;
+  font-style: italic;
+  font-size: 0.78em;
+  padding-left: 1.1em;
+}
+.card[data-type="2"] h2 span:nth-child(3) { padding-left: 0.4em; }
+.card[data-type="2"] p { font-size: 17px; letter-spacing: 0.02em; }
+
+/* 3 · Highlighter: the title with a marker stripe under its lower half, the description on a
+   slightly tilted dark label. */
+.card[data-type="3"]:not(.has-image) { justify-content: flex-start; align-items: flex-start; padding-top: max(80px, env(safe-area-inset-top)); padding-right: 72px; gap: 26px; }
+.card[data-type="3"] h2 {
+  font-size: clamp(28px, 8vw, 44px);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.card[data-type="3"][data-long="1"] h2 { font-size: clamp(22px, 6vw, 32px); }
+.card[data-type="3"] h2 span {
+  background: linear-gradient(transparent 50%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0.9) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 6px;
+  margin-left: -6px;
+}
+.card[data-type="3"] p {
+  display: block;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  transform: rotate(-2deg);
+  transform-origin: left center;
+}
+
