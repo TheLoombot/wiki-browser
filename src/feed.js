@@ -4,7 +4,7 @@
 // `wiki` is injected (listMembers, cardDetails, pageWithCategories) so the
 // logic can be tested without the network.
 
-import { loadStarterCategories } from './starters.js';
+import { loadSources, loadList, pickSource } from './lists.js';
 
 // Direction states: idle | loading | end | limit | error
 // Category feeds always wrap, even a one-page category, which repeats its one
@@ -35,6 +35,12 @@ export class Feed {
 
   get current() {
     return this.cards[this.index];
+  }
+
+  // The id this feed has in data/sources.json (a category title or a list id), or null for
+  // feeds that are not a source (search, saved pages, a page alone).
+  get sourceId() {
+    return this.kind === 'category' ? this.category : null;
   }
 
   get label() {
@@ -162,15 +168,32 @@ export class Feed {
     this.fwd.count = after.length;
   }
 
-  // 5.3 First load: random category, random sort-key prefix, random card in the batch.
-  static async startRandom(wiki, config, rand = Math.random) {
-    const categories = await (config.loadStarters ?? loadStarterCategories)();
-    // Uniform over the whole list; an empty category just means trying another.
-    for (const category of shuffle(categories, rand).slice(0, MAX_START_TRIES)) {
-      const feed = await Feed.startIn(wiki, config, category, rand);
-      if (feed) return feed;
+  // 5.3 First load (and the dice): a source picked at random by weight from the registry
+  // (data/sources.json): a featured category, or a list. Anything that comes up empty or fails
+  // (a list that has not been built yet, say) just means trying another.
+  // `exclude`: the source the dice were rolled from, so a roll never lands where you already are.
+  static async startRandom(wiki, config, rand = Math.random, exclude = null) {
+    const all = await (config.loadSources ?? loadSources)();
+    const others = all.filter((s) => s.id !== exclude);
+    const sources = others.some((s) => s.weight > 0) ? others : all;
+    let lastError = null;
+    for (let attempt = 0; attempt < MAX_START_TRIES; attempt++) {
+      const source = pickSource(sources, rand);
+      if (!source) break;
+      try {
+        let feed = null;
+        if (source.type === 'list') {
+          feed = await ListFeed.start(wiki, config, await (config.loadList ?? loadList)(source.id), { rand });
+        } else {
+          feed = await Feed.startIn(wiki, config, source.id, rand);
+        }
+        if (feed) return feed;
+      } catch (err) {
+        lastError = err;
+        console.warn(`Could not start ${source.title}`, err);
+      }
     }
-    throw new Error('None of the starting categories has any pages');
+    throw lastError ?? new Error('None of the sources has any pages');
   }
 
   // A random start within one category; null if the category has no pages.
@@ -389,6 +412,78 @@ export class SavedFeed extends Feed {
     feed.fwd.wrapped = feed.back.wrapped = true; // repeats are the point
     feed.fwd.at = 0; // the start card is page 0; fwd continues from page 1
     feed.back.at = 0; // back continues from the oldest
+    feed.settle();
+    return feed;
+  }
+}
+
+// An editorial list (data/lists): a fixed set of pages, loaded in batches as you scroll.
+// Every list is shuffled afresh each time it is opened (categories, by contrast, keep Wikipedia's
+// own order). Past either end it wraps, like a category, so repeats are the point.
+export class ListFeed extends Feed {
+  constructor(wiki, config, list, items) {
+    super(wiki, config, null);
+    this.kind = 'list';
+    this.list = list;
+    this.items = items;
+  }
+
+  get sourceId() {
+    return this.list.id;
+  }
+
+  get label() {
+    return this.list.title;
+  }
+
+  async load(side) {
+    const d = this[side];
+    if (d.state !== 'idle' && d.state !== 'error') return;
+    const room = this.config.maxCardsPerDirection - d.count;
+    if (room <= 0) {
+      this.setState(side, 'limit');
+      return;
+    }
+    this.setState(side, 'loading');
+    try {
+      const n = this.items.length;
+      const want = Math.min(this.config.batchSize, room);
+      const members = [];
+      let at = d.at;
+      for (let i = 0; i < want; i++) {
+        // fwd walks down the list, back walks up it, both wrapping around.
+        at = (at + (side === 'fwd' ? 1 : n - 1)) % n;
+        members.push(this.items[at]);
+      }
+      const cards = await this.wiki.cardDetails(members);
+      d.at = at;
+      // add() expects backward batches nearest-first, which is how they were walked.
+      this.add(side, cards);
+      this.setState(side, d.count >= this.config.maxCardsPerDirection ? 'limit' : 'idle');
+    } catch (err) {
+      d.error = err;
+      this.setState(side, 'error');
+    }
+  }
+
+  // Opens the list at `page` (a title) if it is in the list, else at a random place.
+  static async start(wiki, config, list, { page = null, rand = Math.random } = {}) {
+    if (!list.items.length) return null;
+    const items = shuffle(list.items, rand);
+    let start = page ? items.findIndex((i) => i.title === page) : -1;
+    if (start === -1) start = Math.floor(rand() * items.length);
+    // The start card, and the first one that has details (pages deleted since the list was built are skipped).
+    let cards = [];
+    for (let k = 0; k < Math.min(items.length, 8) && !cards.length; k++) {
+      start = (start + (k ? 1 : 0)) % items.length;
+      cards = await wiki.cardDetails([items[start]]);
+    }
+    if (!cards.length) return null;
+    const feed = new ListFeed(wiki, config, list, items);
+    feed.seed([], cards[0], []);
+    feed.fwd.wrapped = feed.back.wrapped = true; // repeats are the point
+    feed.fwd.at = start;
+    feed.back.at = start;
     feed.settle();
     return feed;
   }

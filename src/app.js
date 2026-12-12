@@ -4,7 +4,8 @@ import { CONFIG } from './config.js';
 import * as wiki from './wiki.js';
 import { onStatus } from './api.js';
 import { CategoryMenu } from './category-menu.js';
-import { Feed, SearchFeed, SavedFeed } from './feed.js';
+import { Feed, SearchFeed, SavedFeed, ListFeed } from './feed.js';
+import { loadList } from './lists.js';
 import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
 import { PanelView } from './panel-view.js';
@@ -81,12 +82,16 @@ function syncUrl(view) {
 
 // The feed a route points at. Anything that can't be found falls back, as the spec says: a
 // page missing from its category opens in one of its own; a missing page opens the category
-// at a random page; a missing category is a random starter category.
+// at a random page; a missing category is a random source (the dice).
 async function feedForRoute(route) {
   try {
     if (route?.kind === 'saved') return SavedFeed.start(wiki, CONFIG, savedPages());
     if (route?.kind === 'search') return await SearchFeed.start(wiki, CONFIG, route.query);
-    if (route?.kind === 'alone') return await Feed.openAt(wiki, CONFIG, route.page);
+    if (route?.kind === 'list') {
+      const feed = await ListFeed.start(wiki, CONFIG, await loadList(route.id), { page: route.page });
+      if (feed) return feed;
+    }
+    if (route?.kind === 'page') return await Feed.openAt(wiki, CONFIG, route.page);
     if (route?.kind === 'category') {
       const title = `Category:${route.category}`;
       if (route.page) {
@@ -109,7 +114,11 @@ async function feedForRoute(route) {
 function makeView(load) {
   const view = new FeedView(stage, {
     load,
-    onRandom: () => openFeed(randomFeed, { inPlace: true }),
+    onRandom: () => {
+      // Never roll the source we are in (read now: by the time the feed loads, the view has changed).
+      const here = views[depth]?.feed?.sourceId ?? null;
+      openFeed(() => Feed.startRandom(wiki, CONFIG, Math.random, here), { inPlace: true });
+    },
     onCurrent: syncUrl,
     onCategories: (card) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null),
     onOpen: openArticle,

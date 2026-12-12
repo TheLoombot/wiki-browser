@@ -14,7 +14,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 - Card: title and short description (fallback: first sentence, for cards with neither image nor description), over the lead image, or over an animated palette gradient when there is no image. The whole card is one tap target; the other controls on it are the save button (section 16) and the layers button for other categories (section 11), the search button in the bar (section 11) and the dice button, which sits in the category bar rather than on the card (random page, section 19). Card presentation (Ken Burns, captions, palette) is section 15.
 - Article view: tapping a card opens the full article as a sheet over the card (5.5).
 - Vertical scroll to the next or previous member page of the current category.
-- First load: random category from the starter list (section 7), random start page.
+- First load: a source picked by weight from `data/sources.json` (section 7), random start page.
 - Operation "open article P in feed" (5.4), triggered by tapping an internal article link in the article view.
 - Back stack: return to the previous feed after following a link (5.6).
 - Search and the explore panel (section 11); saving pages (section 16); permanent links, the dice (random page) button and the open-on-Wikipedia link (sections 19 and 17).
@@ -131,14 +131,8 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Each article opened (call D): 1 call. Each link followed (5.4): call B + 2 neighbour calls, so 3 calls; up to about 15 in the worst fallback case.
 - **Changed since this was written:** a card that stays on screen for about 0.6 s now also costs 2 calls (E intro text and F extra photos, both cached per page). Scrolling past cards quickly costs none of these, but a slow scroll is now about 2 calls per card viewed, plus 1–2 per 20-card batch. No problems seen in testing (2026-12-09).
 
-## 7. Starting categories (replaced 2026-12-09)
-The original hand-picked list of 10 is gone. Starting categories now come from `data/starter-categories.json` (category title, number of pages, and how many of the sampled vital articles are in it), built offline by `scripts/build-starters.mjs`, which anyone can re-run:
-- Source: Wikipedia's Vital Articles, levels 4 and 5 (about 60,000 articles in 58 list pages). The committed file was built from a random sample of 1,500 of them, not the full set (by decision: no big run).
-- Each article's visible categories are collected (about 10 per article), then filtered: names with births, deaths, years, centuries, decades, stubs, lists, maintenance words, MPs, crime and victim words, "by country/year/…", alumni, expatriates and similar are dropped; a category must be in at least 2 of the sampled articles and hold 30–3,000 pages.
-- Result: 991 categories. The file is about 87 KB (a few KB gzipped) and is fetched once at startup (`src/starters.js`).
-- The app picks a category uniformly at random and tries up to 10 if it turns out empty. Awards, rosters and "people from X" categories are kept (decided).
-- To rebuild: `node scripts/build-starters.mjs --sample 1500` (or without `--sample` for everything: about 8,000 calls and 30–45 minutes; Level 4 only is `--levels 4`, about 1,400 calls).
-- `checks.html` tests a random 10 from the list.
+## 7. Starting categories (replaced again 2026-12-12)
+The 991 starter categories built from Vital Articles (2026-12-09) are gone, with `data/starter-categories.json`, `src/starters.js` and `scripts/build-starters.mjs` (all in git history). First load and the dice now pick a source at random by weight from `data/sources.json`: the Featured articles, Good articles and Featured lists categories, and two editorial lists built by `scripts/build-lists.mjs` (Depths of Wikipedia, from the Bluesky account's links, and Unusual articles, from Wikipedia:Unusual articles). Lists are shuffled each time they open; categories keep Wikipedia's order from a random start. A source that fails or is empty means trying another, up to 10 times. `checks.html` tests the three categories.
 
 ## 8. Licensing and attribution
 Decision: **deferred**. No attribution in the POC. It is required before any public release.

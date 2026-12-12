@@ -1,0 +1,13 @@
+{
+  "sources": [
+    { "type": "list", "id": "depths", "title": "Depths of Wikipedia", "weight": 1 },
+    { "type": "list", "id": "unusual", "title": "Unusual articles", "weight": 1 },
+    { "type": "category", "id": "Category:Featured articles", "title": "Featured articles", "weight": 1 },
+    { "type": "category", "id": "Category:Good articles", "title": "Good articles", "weight": 1 },
+    { "type": "category", "id": "Category:Featured lists", "title": "Featured lists", "weight": 1 },
+    { "type": "category", "id": "Category:Fascist writers", "title": "Fascist writers", "weight": 1 },
+    { "type": "category", "id": "Category:Japanese inventions", "title": "Japanese inventions", "weight": 1 },
+    { "type": "category", "id": "Category:Belgian folklore", "title": "Belgian folklore", "weight": 1 },
+    { "type": "category", "id": "Category:Mnemonics", "title": "Mnemonics", "weight": 1 }
+  ]
+}

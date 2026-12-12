@@ -16,6 +16,10 @@ const EDGE_TEXT = {
     fwd: { end: 'End of results', limit: 'End of feed' },
     back: { end: 'Start of results', limit: 'End of feed' },
   },
+  list: {
+    fwd: { end: 'End of list', limit: 'End of feed' },
+    back: { end: 'Start of list', limit: 'End of feed' },
+  },
   saved: {
     fwd: { end: 'End of saved pages' },
     back: { end: 'Start of saved pages' },

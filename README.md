@@ -25,18 +25,18 @@ Open http://localhost:8000.
 - ☆/★ saves a page (on a card or in the article header). The panel opens your saved pages.
 - The layers button on a card lists the page's other categories; picking one swaps the current column; search, saved pages and article links open a new column.
 - Cards zoom and pan slowly, cross-fade through more media from the page (video clips and GIFs first, then the largest photos; landscape photos sit over a blurred copy of themselves), and show captions from the page's first four intro sentences. Hold a finger or the mouse button to pause.
-- The dice button (in the bar) loads a random page: the cards go blank and the bar sweeps gray while it loads, then the new page fades in (a fresh start in a new column; back returns).
+- The dice button (in the bar) picks a source at random by weight from `data/sources.json` (the featured, good and featured-list categories, and the editorial lists below) and loads a random page from it: the cards go blank and the bar sweeps gray while it loads, then the new page fades in (a fresh start in a new column; back returns).
 - Tap the magnifier button in the bottom bar, or press `/`, to open the explore panel: search and your saved pages. Close it with Esc or a tap outside it.
 - Back and forward are the browser's own (buttons, edge swipe, two-finger trackpad swipe, Alt+arrows). The app animates the slide. The ← and → keys do nothing. Forward only works after going back.
 
 ## Files
 - `checks.html`: browser-side checks against the live API.
 - `src/config.js`: all tunable values and `Api-User-Agent`.
-- `data/starter-categories.json`, `src/starters.js`, `scripts/build-starters.mjs`: the starter categories, how the app loads them, and the script that builds them from Wikipedia's Vital Articles.
+- `data/sources.json`: what the dice can land on, with weights. `data/lists/*.json`, `src/lists.js`, `scripts/bsky.mjs`, `scripts/build-lists.mjs`: the editorial lists (Depths of Wikipedia and Unusual articles). Build them with `node scripts/build-lists.mjs` (about 110 Wikipedia calls and 30 Bluesky calls). A list that has not been built is skipped by the dice. To pick up new Depths posts, rebuild: `node scripts/build-lists.mjs depths`. Lists are shuffled each time they open (categories keep Wikipedia's own order, from a random start) and open at `#/_list/{id}/{page}`.
 - `src/api.js`: sequential request queue, cache params, 429 backoff.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
-- `src/route.js`: permanent links (the address bar follows the card, `#/{category}/{page}`). `src/look.js`: the per-title choice of a card's tone and caption style (same page, same look). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
+- `src/route.js`: permanent links (the address bar follows the card, `#/_cat/{category}/{page}`). `src/look.js`: the per-title choice of a card's tone and caption style (same page, same look). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
 - `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
 
 ## First run: browser checks (spec section 9)

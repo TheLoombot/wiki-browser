@@ -32,7 +32,7 @@
   <script type="module">
     import { CONFIG } from './src/config.js';
     import { buildUrl } from './src/api.js';
-    import { loadStarterCategories } from './src/starters.js';
+    import { loadSources } from './src/lists.js';
 
     const out = document.getElementById('out');
     const results = [];
@@ -103,9 +103,8 @@
           up[0].pageid === a[1].pageid && down[0].pageid === a[1].pageid ? 'Inclusive both ways (the app de-duplicates anyway).' : 'Not inclusive in at least one direction: check the feed for gaps next to the start card.');
       });
 
-      await step('Starting categories', async () => {
-        const all = await loadStarterCategories();
-        const titles = all.slice().sort(() => Math.random() - 0.5).slice(0, 10); // a random 10 of the list
+      await step('Dice categories', async () => {
+        const titles = (await loadSources()).filter((s) => s.type === 'category').map((s) => s.id); // the featured and good categories
         const data = await get({ action: 'query', titles: titles.join('|'), prop: 'categoryinfo' }).then(json);
         const byTitle = new Map(data.query.pages.map((p) => [p.title, p]));
         for (const t of titles) {
