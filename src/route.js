@@ -31,7 +31,7 @@ export function routeFor(feed, card) {
 
 // Parse a location hash into { kind: 'saved' | 'search' | 'alone' | 'category', ... } or null.
 export function parseRoute(hash) {
-  const path = (hash ?? '').replace(/^#\/?/, '');
+  const path = (hash ?? '').replace(/^#\/?/, '').replace(/[?&]text=\d$/, ''); // ?text=N picks a text style (feed-view.js)
   if (!path) return null;
   const slash = path.indexOf('/');
   const first = slash === -1 ? path : path.slice(0, slash);
