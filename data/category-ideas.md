@@ -35,6 +35,30 @@ Internet memes 245 (**added**) · Board games 103 · Party games 105 · Dice gam
 ## People
 Impostors 199 (**added**) · Outlaws 52
 
+## Video games
+Added: Video game mascots 111 · Handheld game consoles 80 · Video game clones 237 · Atari 2600 games 351
+
+Genres and forms: Walking simulators 87 · Video games about death 70 · Fishing video games 76 ·
+Cooking video games 60 · Train simulation video games 33 · Dating sims 103 · God games 56 ·
+Metroidvania games 271 · Roguelike video games 270 · Visual novels 659 · Interactive fiction 33 ·
+Video games set in prehistory 34
+
+Culture: Video game memes 160 · Video game bosses 232 · Video game controversies 96 ·
+Pac-Man clones 23 · Video game remakes 425 · Video game mods 56 · Video game censorship 20 (small)
+
+Hardware: Game controllers 79 · Home video game consoles 122 · Light guns 24 · Video game engines 145
+
+Retro catalogues: Commodore 64 games 1781 · Amiga games 1612 · ZX Spectrum games 1166 ·
+Apple II games 824 · MSX games 394 · Game Boy games 566
+
+Free and web: Browser games 509 · Flash games 224 · Freeware games 340 · Open-source video games 250
+
+Tabletop and puzzle: Mechanical puzzles 60 · Rubik's Cube 41 · Gamebooks 48 · Fighting Fantasy 32 ·
+Collectible card games 142 · Abstract strategy games 309 · Chess openings 170
+
+Rejected: Cancelled video games (15 pages, 60 subcategories), Video game characters (0 pages),
+Video game glitches 9, Lost video games 11, Video game franchises 731 (mostly bare franchise names).
+
 ## Checked and rejected
 Too few pages of their own (mostly subcategories): Lost films (1), Cocktails (2), Cheeses (0),
 Bioluminescent organisms (1), Hoaxes (36 pages but 31 subcategories), Knots (31 pages, 25

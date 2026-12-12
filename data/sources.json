@@ -21,6 +21,10 @@
     { "type": "category", "id": "Category:Constructed languages", "title": "Constructed languages", "weight": 1 },
     { "type": "category", "id": "Category:Last words", "title": "Last words", "weight": 1 },
     { "type": "category", "id": "Category:Impostors", "title": "Impostors", "weight": 1 },
-    { "type": "category", "id": "Category:Internet memes", "title": "Internet memes", "weight": 1 }
+    { "type": "category", "id": "Category:Internet memes", "title": "Internet memes", "weight": 1 },
+    { "type": "category", "id": "Category:Video game mascots", "title": "Video game mascots", "weight": 1 },
+    { "type": "category", "id": "Category:Handheld game consoles", "title": "Handheld game consoles", "weight": 1 },
+    { "type": "category", "id": "Category:Video game clones", "title": "Video game clones", "weight": 1 },
+    { "type": "category", "id": "Category:Atari 2600 games", "title": "Atari 2600 games", "weight": 1 }
   ]
 }
