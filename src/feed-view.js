@@ -385,6 +385,7 @@ export class FeedView {
       // Typographic treatment, chosen from the title (?text=0 or 1 forces one, to compare).
       const forced = new URLSearchParams(location.search).get('text');
       el.dataset.type = forced ?? String(pick('text-type', 2));
+      el.dataset.long = card.title.length > 28 ? '1' : '';
       if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
     };

@@ -318,8 +318,9 @@ body.modal-open { overflow: hidden; }
 }
 .card[data-type="0"] p { font-size: 20px; max-width: 24em; }
 
-/* 1 · Index: title low on the card in a stack of lines, description under a ruled line. */
-.card[data-type="1"]:not(.has-image) { justify-content: flex-end; padding-bottom: calc(var(--bar-h) + 28px); padding-right: 72px; }
+/* 1 · Index: title near the top in a stack of lines, description under a ruled line. Kept
+   high so it stays clear of the captions, which sit 10-30% up from the category bar. */
+.card[data-type="1"]:not(.has-image) { justify-content: flex-start; padding-top: max(72px, env(safe-area-inset-top)); padding-right: 72px; }
 .card[data-type="1"] h2 {
   font-size: clamp(32px, 8.5vw, 48px);
   overflow-wrap: break-word;
@@ -327,6 +328,8 @@ body.modal-open { overflow: hidden; }
   line-height: 1.05;
   text-wrap: balance;
 }
+/* Long titles are set smaller so the stack still ends above the captions. */
+.card[data-type="1"][data-long="1"] h2 { font-size: clamp(24px, 6.5vw, 34px); }
 .card[data-type="1"] p {
   padding-top: 14px;
   border-top: 3px solid var(--ink);
