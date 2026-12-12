@@ -4,6 +4,7 @@
 const FIT_RATIO = 0.9; // wider than this (landscape, square): show the whole photo over a blur
 const SMALL_WIDTH = 500; // photos narrower than this (real pixels) are shown small, not stretched
 const SMALL_SCALE = 1.5; // the most a small photo is enlarged (CSS px per image px)
+const MAY_HAVE_ALPHA = /\.(png|webp|gif|svg)(\?|$)|^data:image\/(png|webp|gif|svg)/i; // JPEGs never do
 const SLIDE_MS = 7000; // time per slide
 const FADE_MS = 900; // keep in sync with the .slide opacity transition in styles.css
 
@@ -68,12 +69,50 @@ export function makeSlide({ kind = 'image', src, poster = null, width, height, o
     };
     if (media.complete) checkSmall();
     else media.addEventListener('load', checkSmall, { once: true });
+    if (MAY_HAVE_ALPHA.test(src)) checkTransparent(src, slide);
   }
   media.classList.add('photo');
   media.addEventListener('error', () => onError?.(slide), { once: true });
   slide.append(media);
   slide.media = media;
   return slide;
+}
+
+// Logos and diagrams with a transparent background vanish on the dark card (a black logo
+// becomes invisible). Look at a small copy of the picture: if a fair part of it is see-through,
+// show it whole on a plain backdrop that contrasts with its own colours (light behind dark
+// artwork, dark behind light). Reading pixels needs a CORS-enabled load (Wikimedia allows it);
+// if that fails the picture is left as it was.
+function checkTransparent(src, slide) {
+  const probe = new Image();
+  probe.crossOrigin = 'anonymous';
+  probe.onload = () => {
+    try {
+      const size = 48;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(probe, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      let clear = 0;
+      let opaque = 0;
+      let light = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 200) clear++;
+        else {
+          opaque++;
+          light += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+        }
+      }
+      if (clear < size * size * 0.08) return;
+      const mean = opaque ? light / opaque : 0;
+      slide.classList.add('alpha');
+      slide.style.setProperty('--alpha-bg', mean > 150 ? '#1c1c1c' : '#ececec');
+    } catch {
+      // canvas tainted or unreadable: leave the picture alone
+    }
+  };
+  probe.src = src;
 }
 
 export class Slideshow {

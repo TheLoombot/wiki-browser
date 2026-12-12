@@ -534,6 +534,18 @@ button {
    would open a gap at the left or right. It only zooms in (never below 1) and drifts up and
    down, where the blurred backdrop shows anyway. */
 .slide.fit .photo { --lo: 1; --hi: 1.18; --kb-x: 0%; }
+/* Pictures with a transparent background (logos, diagrams; see slideshow.js): whole, with some
+   margin, on a plain backdrop that contrasts with their colours instead of the blurred copy. */
+.slide.alpha { background: var(--alpha-bg, #ececec); }
+.slide.alpha .backdrop { display: none; }
+.slide.alpha .photo {
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: 12%;
+  --lo: 1;
+  --hi: 1.06;
+  --kb-x: 0%;
+}
 /* Low-resolution photos (see slideshow.js): centered at no more than 1.5x their real size,
    never beyond the card, over the blurred backdrop. Gentler zoom, as they are already soft. */
 .slide.small .photo {
