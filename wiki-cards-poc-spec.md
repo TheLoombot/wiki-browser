@@ -199,14 +199,13 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 - Close: tap the strip, drag the sheet down, ×, or Esc. Dragging down only moves the sheet when the article is scrolled to the top, so scrolling up never closes it. A small handle in the header hints at the drag.
 - Following a link opens the new feed in a new column and leaves the sheet open in the old one (5.6).
 
-## 13. TODO: review all keyboard commands (noted 2026-12-08; still open)
-Review every key binding and make sure each works the way we want, together with the changes in section 12. Current bindings, as built:
-- Feed: ↓ or `j` next card, ↑ or `k` previous card (the ▲ ▼ buttons in the bar do the same); `/` opens the panel with the search box focused; ← and → do nothing. Enter or Space on a focused card opens the article.
+## 13. Keyboard commands (review dropped 2026-12-12)
+The bindings as built (a full review was planned and dropped; revisit only if something bothers):
+- Feed: ↓ or `j` next card, ↑ or `k` previous card (the floating ▲ ▼ buttons do the same); `/` opens the panel with the search box focused; ← and → do nothing. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
 - Panel: Esc closes it. While the article, the panel or the layers menu is up, the keys that move between cards or columns are ignored.
-- Open questions for the review: whether Space or Page Up/Down should scroll cards; how keys behave while the search box has focus and when focus is inside the article; and whether to show a key help overlay.
 
-## 14. TODO: landing on the wrong card while scrolling and loading (noted 2026-12-08; first fix applied, watch for recurrence)
+## 14. Landing on the wrong card while scrolling and loading (noted 2026-12-08; fixed in practice by 2026-12-12)
 Sometimes the feed jumps to the wrong card, seemingly when the user is scrolling while more pages are being loaded into the category (cards inserted above or below). Review the code for ways to land on the wrong card, covering at least:
 - Prepending cards above the visible one (`onFeedEvent` in `feed-view.js`): the scroll-position compensation versus smooth scrolling, scroll snapping and the browser's own anchoring.
 - How the current card is tracked (the IntersectionObserver at 0.6 threshold calling `setCurrent`) and how `scrollToCurrent` uses it when a feed is shown again (back, forward, sliding in).
@@ -249,26 +248,17 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 ## 18. Open items and follow-ups (as of the end of 2026-12-12)
 
 **TODO**
-1. **Keyboard review** (section 13): go through every binding. Open questions: Space and Page Up/Down to scroll cards; key behaviour while the search box or the article has focus; a key help overlay; a key for saving.
-2. **Wrong-card jank** (section 14): one cause found and fixed (back-loads mid-fling). Still unverified suspects: forward inserts while on the end marker, `scrollToCurrent` racing with loads or the slide-in, repeated smooth `step()`. Watch for recurrence; the `Card jump?` console warning prints an event trace if it happens.
-3. **Remove the `Card jump?` trace** from `feed-view.js` once the wrong-card bug has stayed away for a while.
-4. **Sticky hover on touch** remains in the article header buttons and the popover list rows (the bar and card buttons were fixed with `@media (hover: hover)`).
-5. **Cache-busting**: the page links `styles.css` and the modules without a version, so a phone can keep serving stale copies after a change. A `?v=` stamp or a visible version marker would help.
-6. **Verify on a real iPhone** (all built 2026-12-12 and tested only in headless Chrome and Node): the double-tap zoom fix (15.6), the floating arrows and shorter bar with the home-indicator inset, the arrows' mid-swipe scroll, 44 px controls, the dice guard, and random-sample categories end to end.
-7. **Pile-up guard for other feed starts**: only the dice are guarded (one roll at a time). Hammering a category in the layers menu, a search result or an article link can still start several loads and history entries.
-8. **Page-count signal for icons** was declined: keep adding to `BOILERPLATE_FILES` as new portal logos show up (the last two: `Symbol … class` coins and Foodlogo).
-9. **Source mix**: all 26 sources weigh 1, so each themed category is as likely as Good articles (45,590 pages); small ones repeat quickly. Consider weights (or a floor on category size) if the dice feel samey. More candidates are in `data/category-ideas.md`.
-10. **Caption quality** (from the UX consult): fragments such as "and The elevation range of the area." look like bugs; consider showing only captions that start and end on a sentence boundary.
-11. **UX consult leftovers** (not decided, mostly declined): a coach mark for the gestures, a "Now in: …" chip after a roll, friendlier loading and error states (the busy toast may sit behind the bar), a visible focus ring, caption text for VoiceOver, description contrast over bright photos.
-12. **Locked orientation**: not possible on iOS Safari (no lock API); decided to leave rotation alone.
+1. **Sticky hover on touch** remains in the article header buttons and the popover list rows (the bar and card buttons were fixed with `@media (hover: hover)`).
+2. **Pile-up guard for other feed starts**: only the dice are guarded (one roll at a time, section 19). Hammering a category in the layers menu, a search result or an article link can still start several loads and history entries.
+3. **Source mix**: all 26 sources weigh 1, so each themed category is as likely as Good articles (45,590 pages); small ones repeat quickly. Consider weights (or a floor on category size) if the dice feel samey. More candidates are in `data/category-ideas.md`.
 
 **Ideas and follow-ups, not started** (none is decided)
-- **A better starter set** (target 150–250 categories, a weighted pick, an area quota and a hand review of the top ~200). Two ways to score: by the pages' own properties (image share, median pageviews, stub share), and by editorial endorsement (lift of categories among Unusual articles, Did You Know hooks and featured pages). A starter-list note: the build's crime filter lets "Male murderers" through because it matches "murder" and "murders", not "murderers" (the user likes it).
-- **In-app lists that aren't categories** ("List of…" pages, Unusual articles, Did You Know archives, Vital articles by level, hand-made lists): a list feed shaped like the saved feed, a `data/lists.json` file with extraction recipes, a "Lists" row in the panel and `#/_list/{id}` routes.
-- **Bury everything behind a tap on the category name?** The name would open a menu holding the layers list, search and the dice, so the bar is just the name (and perhaps the ▲ ▼). (The name was a dropdown before and was removed.)
+- **More lists**: Did You Know archives, Vital articles by level and hand-made lists could be built with `scripts/build-lists.mjs` (a list is a `data/lists/<id>.json` file plus an entry in `data/sources.json`).
+- **Bury everything behind a tap on the category name?** The name would open a menu holding the layers list, search and the dice, so the bar is just the name. (The name was a dropdown before and was removed.)
 - **Small tuning knobs**: a minimum of 1.6 s for the "(tap to read more)" prompt (now about 1 s); word by word on 3 cards in 5 and outlined letters on 1 in 4; line-by-line sweep for the caption fill (now all lines at once); a roll animation when the dice is tapped; a spinner or message while the dice loads (the cards just go blank); the dice's starting angle is still random; matching the layers menu to the search popover's position (it sits under the layers button).
 
 **Decided, no longer open**
+- 2026-12-12: the app has been tested on a real iPhone throughout. Pushing is done by hand as needed. Cache-busting is not built: clear the browser cache after changes. Caption quality, the keyboard review, the UX-consult leftovers (coach mark, "Now in" chip, friendlier loading states, focus rings, VoiceOver captions) and a rotation lock (not possible on iOS Safari) are dropped. The `Card jump?` trace in `feed-view.js` stays for now. The icon blocklist (15.7) is kept up by hand, with no page-count signal.
 - **Palette use** is limited to cards, captions, the category bar and the save star; the article sheet stays Wikipedia-like on purpose.
 - Rate limit and call volume: not a concern (no problems in testing); the intro-text and extra-slide calls stay as they are. (Ad hoc scripts that call Wikipedia quickly do get 429s; the starter script backs off and retries.)
 - Licensing and attribution, including for extra slides: not a concern for the POC; no licence filter.
@@ -277,8 +267,8 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Buttons: on the card (right column) ☆ save and layers (other categories, with a count badge); in the bottom category bar ▲ ▼ (previous and next card), search (magnifier) and the dice (random page, opens a new column; the cards go blank and the bar sweeps gray while it loads). The bar's name is plain text. (Since 2026-12-12 the ▲ ▼ are no longer in the bar: they float over the photo, 15.5.)
 - Permanent links are hash routes (section 19); no server rewrites.
 - Category pick swaps the feed in place (back goes to the previous column); search, saved pages and article links open a new column.
-- Starter list stays as built (991 categories from a sample of vital articles); no bigger run. Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.
-- Not wanted: collapsible article sections; updating `checks.html` beyond using the starter list.
+- Slideshow ranking stays as it is. Video-feel ideas are parked for much later and are not tracked here.
+- Not wanted: collapsible article sections.
 - The category-swap flicker is fixed.
 - Modals (article sheet, search popover, layers menu) dim the page to 60% and lock it; a tap outside only dismisses.
 - Titles and descriptions sit at the top of image cards; captions sit 10–30% up from the top of the bar on every card.
@@ -286,7 +276,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Tab and history-menu titles are the column's name.
 
 **Housekeeping**
-- Everything is committed. **Not pushed**: at the end of 2026-12-12 local `main` is ahead of `origin/main` by the layout commit, the video-game sources commit and this docs update, so the live GitHub Pages site is slightly behind.
+- Everything is committed; pushing to `origin/main` (GitHub Pages) is done by hand as needed.
 - `README.md` describes the current behaviour and files.
 
 ## 19. Permanent links (built 2026-12-09)
