@@ -210,6 +210,7 @@ body.modal-open { overflow: hidden; }
 .bar-btn:focus-visible { background: rgba(255, 255, 255, 0.18); }
 @media (hover: hover) { .bar-pager .bar-btn:hover { background: rgba(255, 255, 255, 0.18); } }
 .bar-btn {
+  touch-action: manipulation; /* a quick second tap is a second tap, never a zoom */
   flex: none;
   display: grid;
   place-items: center;

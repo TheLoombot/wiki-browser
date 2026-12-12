@@ -111,13 +111,21 @@ async function feedForRoute(route) {
   return randomFeed();
 }
 
+let rolling = false; // a dice roll is in progress
+
 function makeView(load) {
   const view = new FeedView(stage, {
     load,
     onRandom: () => {
+      // One roll at a time: until the new feed has faded in, the dice are inert (a second roll
+      // would start from a feed that has not loaded, and pile up history entries and requests).
+      if (rolling) return;
+      rolling = true;
       // Never roll the source we are in (read now: by the time the feed loads, the view has changed).
       const here = views[depth]?.feed?.sourceId ?? null;
-      openFeed(() => Feed.startRandom(wiki, CONFIG, Math.random, here), { inPlace: true });
+      openFeed(() => Feed.startRandom(wiki, CONFIG, Math.random, here), { inPlace: true }).finally(() => {
+        rolling = false;
+      });
     },
     onCurrent: syncUrl,
     onCategories: (card) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null),
@@ -176,16 +184,19 @@ async function fadeIntoNew(previous, view, at) {
   previous?.root.classList.add('roll-done'); // the dice stop rolling now, not after the fade-in
   view.root.classList.add('swap-in');
   view.show();
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    view.root.classList.remove('swap-in');
-    if (views[depth] !== previous) previous?.hide();
-    previous?.root.classList.remove('loading-blank', 'roll-done');
-  };
-  view.root.addEventListener('animationend', finish, { once: true });
-  setTimeout(finish, SLIDE_MS * 2);
+  await new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      view.root.classList.remove('swap-in');
+      if (views[depth] !== previous) previous?.hide();
+      previous?.root.classList.remove('loading-blank', 'roll-done');
+      resolve();
+    };
+    view.root.addEventListener('animationend', finish, { once: true });
+    setTimeout(finish, SLIDE_MS * 2);
+  });
 }
 
 function finishEnter() {
@@ -220,7 +231,8 @@ function openFeed(load, { reuseEntry = false, inPlace = false } = {}) {
   if (reuseEntry) history.replaceState(state, '');
   else history.pushState(state, '');
   views[depth] = makeView(load);
-  if (inPlace) fadeIntoNew(previous, views[depth], depth);
+  let settled = Promise.resolve();
+  if (inPlace) settled = fadeIntoNew(previous, views[depth], depth);
   else slideIntoNew(previous, views[depth]);
   syncModal();
 
@@ -229,6 +241,7 @@ function openFeed(load, { reuseEntry = false, inPlace = false } = {}) {
     views[oldest].destroy();
     views[oldest] = null;
   }
+  return settled; // resolves when an in-place swap has finished fading in
 }
 
 // Picking another category replaces the feed in this column instead of adding one. The old
@@ -313,6 +326,20 @@ window.addEventListener('keydown', (e) => {
 history.replaceState({ depth: 0 }, '');
 views[0] = makeView(() => feedForRoute(parseRoute(location.hash)));
 views[0].show();
+
+// iOS Safari can still zoom on a quick second tap that lands on something that is not a
+// control, even with touch-action: manipulation (tapping the dice while it ignores taps, say).
+// Swallow the second tap of a double tap everywhere except on controls, which just click twice.
+let lastTouchEnd = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const now = e.timeStamp;
+    if (now - lastTouchEnd < 350 && !e.target.closest?.('button, a, input, textarea, select, [role="button"]')) e.preventDefault();
+    lastTouchEnd = now;
+  },
+  { passive: false },
+);
 
 // Touch feedback: a button lights while it is held and for a moment after, so even a quick tap
 // shows (:active alone is too brief, and iOS Safari doesn't always apply it).
