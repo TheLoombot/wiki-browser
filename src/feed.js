@@ -258,7 +258,31 @@ export class Feed {
     return feed;
   }
 
+  // Opens `category` on `card`. The rest of the category follows in random order, like every other
+  // way into a category (Wikipedia's own order is only the fallback). Null if the card is not in it.
   static async locate(wiki, config, card, category) {
+    // A category taken from the page's own list is one it is in (it has a sort key): no need to check.
+    const known = Boolean(category.sortkey);
+    const random = async () => {
+      if (!wiki.randomMembers) return null;
+      try {
+        return await RandomFeed.start(wiki, config, category.title, Math.random, card);
+      } catch (err) {
+        console.warn(`Random sample of ${category.title} failed, using sort-key order`, err);
+        return null;
+      }
+    };
+    if (known) {
+      const feed = await random();
+      if (feed) return feed;
+    }
+    const inOrder = await Feed.locateInOrder(wiki, config, card, category);
+    if (!inOrder || known) return inOrder;
+    return (await random()) ?? inOrder; // it is in the category, as the search just showed
+  }
+
+  // Wikipedia's own (sort-key) order, positioned at `card`; null if the card is not found.
+  static async locateInOrder(wiki, config, card, category) {
     const limit = config.batchSize;
     if (category.sortkey) {
       // Sort-key jump: P's own key for this category, then neighbours in both directions.
@@ -519,12 +543,15 @@ export class RandomFeed extends ListFeed {
     return this.category.replace(/^Category:/, '');
   }
 
-  static async start(wiki, config, category, rand = Math.random) {
+  // first: a card to start on (it is shown first, the rest follow in random order).
+  static async start(wiki, config, category, rand = Math.random, first = null) {
     const { members } = await wiki.randomMembers(category, { limit: RANDOM_SAMPLE });
     if (!members.length) return null;
-    const items = shuffle(members, rand); // already random; this keeps tests seedable
-    let start = Math.floor(rand() * items.length);
-    let cards = [];
+    // already random; this keeps tests seedable
+    const items = shuffle(members.filter((m) => !first || m.pageid !== first.pageid), rand);
+    if (first) items.unshift({ pageid: first.pageid, title: first.title, sortkey: null });
+    let start = first ? 0 : Math.floor(rand() * items.length);
+    let cards = first ? [{ ...first }] : [];
     for (let k = 0; k < Math.min(items.length, 8) && !cards.length; k++) {
       start = (start + (k ? 1 : 0)) % items.length;
       cards = await wiki.cardDetails([items[start]]);
