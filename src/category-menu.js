@@ -224,7 +224,7 @@ export class CategoryMenu {
       item.append(button);
       list.append(item);
     }
-    section.append(this.label('Other categories'), list);
+    section.append(this.label(`Other categories containing ${card.title}`), list);
     return { section, counts };
   }
 

@@ -475,8 +475,10 @@ export class FeedView {
     cats.innerHTML =
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
     cats.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (el.catCount === 0) return;
+      e.stopPropagation(); // never falls through to the card (which would open the article)
+      // Inactive until the count is known (or the lookup failed, when the menu can retry), and
+      // when there is nothing to show.
+      if (el.catCount === 0 || (el.catCount === undefined && !el.catsFailed)) return;
       this.onCategories(card, el);
     });
     cats.addEventListener('keydown', (e) => {
@@ -485,6 +487,8 @@ export class FeedView {
     el.append(save, cats, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
+    cats.classList.add('empty'); // dimmed and inert until the page's categories are known
+    cats.setAttribute('aria-disabled', 'true');
     // Pages we have looked up before (in another category, say) show their badge at once.
     const known = knownCategories(card.title);
     if (known !== undefined) this.showCategoryCount(el, known);
@@ -531,6 +535,10 @@ export class FeedView {
       this.showCategoryCount(el, await pageWithCategories(el.dataset.title));
     } catch (err) {
       console.warn('No category count', err);
+      // Let the button try again (the menu repeats the lookup and shows the error).
+      el.catsFailed = true;
+      el.catsButton.classList.remove('empty');
+      el.catsButton.setAttribute('aria-disabled', 'false');
     }
   }
 

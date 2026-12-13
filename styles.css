@@ -1181,8 +1181,10 @@ button {
   position: absolute;
   top: max(var(--inset), env(safe-area-inset-top));
   right: var(--inset);
-  min-width: var(--hit);
-  min-height: var(--hit);
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0; /* the browser's button padding would stretch it into an oval */
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   border: 0;
@@ -1245,3 +1247,7 @@ button {
 @keyframes cat-menu-up {
   from { opacity: 0; transform: translateY(6px) scale(0.98); }
 }
+
+/* A button's own children never take the tap: if one is replaced mid-tap (the count badge
+   arriving, say) the click would otherwise land on the card behind and open the article. */
+.card-save > *, .card-cats > * { pointer-events: none; }
