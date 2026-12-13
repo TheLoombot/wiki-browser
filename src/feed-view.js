@@ -333,8 +333,17 @@ export class FeedView {
   }
 
   insertFwd(els) {
-    this.edges.fwd.before(...els);
+    const edge = this.edges.fwd;
+    // If the reader has scrolled to the "Loading…" edge, the browser is snapped to that element,
+    // and when the cards arrive it re-snaps to the edge's new place at the end of them: a jump
+    // of a whole batch (logged 2026-12-13: card 1 to card 41). Land on the first new card instead.
+    const onEdge = this.visible && this.el.scrollTop > edge.offsetTop - edge.offsetHeight / 2;
+    edge.before(...els);
     for (const el of els) this.observer.observe(el);
+    if (onEdge && els.length) {
+      this.el.scrollTop = els[0].offsetTop;
+      this.log('landed', { side: 'fwd', uid: els[0].dataset.uid, scrollTop: this.el.scrollTop });
+    }
   }
 
   insertBack(els) {
@@ -343,8 +352,13 @@ export class FeedView {
     // browsers may also adjust (scroll anchoring, re-snapping) and the two would add up.
     const anchor = this.visibleItem();
     const offset = anchor ? this.el.scrollTop - anchor.offsetTop : 0;
-    this.edges.back.after(...els);
-    if (anchor) this.el.scrollTop = anchor.offsetTop + offset;
+    const edge = this.edges.back;
+    // Likewise at the top: a reader on the "Loading…" edge lands on the card just above the old
+    // first one (the last of the new cards), not back on the edge at the top of the whole batch.
+    const onEdge = this.visible && els.length > 0 && this.el.scrollTop < edge.offsetTop + edge.offsetHeight / 2;
+    edge.after(...els);
+    if (onEdge) this.el.scrollTop = els.at(-1).offsetTop;
+    else if (anchor) this.el.scrollTop = anchor.offsetTop + offset;
     this.log('compensated', { anchor: anchor?.dataset.uid ?? anchor?.dataset.edge, offset, scrollTop: this.el.scrollTop });
     for (const el of els) this.observer.observe(el);
   }
