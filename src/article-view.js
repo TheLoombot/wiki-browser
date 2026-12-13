@@ -1,13 +1,17 @@
 // Full-article sheet over the feed (spec sections 5.5, 12): a bottom sheet the width
 // of the card column, with a strip of the card still visible above it.
-import { articleHtml, pageWithCategories } from './wiki.js';
+import { articleHtml, pageWithCategories, isBoilerplateFile } from './wiki.js';
+import { PhotoViewer, describePhoto } from './photo-viewer.js';
 import { isPageSaved, togglePage, setSaveButton } from './saved.js';
 import { classifyLink } from './links.js';
 import { attachSheetDrag } from './sheet-drag.js';
 
 const WIKI_BASE = 'https://en.wikipedia.org/wiki/';
 const MAX_CACHED = 10;
+const MIN_ZOOMABLE = 90; // photos shown narrower than this (icons, flags, symbols) are not enlargeable
 const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
+
+const viewer = new PhotoViewer(); // one for the page: it covers every column's article
 
 export class ArticleView {
   // onFollow(title): an internal article link was tapped. onRequestClose(): close button,
@@ -224,6 +228,10 @@ export class ArticleView {
       if (src?.startsWith('//')) img.setAttribute('src', `https:${src}`);
       const srcset = img.getAttribute('srcset');
       if (srcset) img.setAttribute('srcset', srcset.replace(/(^|,\s*)\/\//g, '$1https://'));
+      // Photos (not icons or template art) open in the viewer when tapped.
+      const photo = describePhoto(img);
+      const shown = Number(img.getAttribute('width')) || 0;
+      if (photo && shown >= MIN_ZOOMABLE && !isBoilerplateFile(photo.filename)) img.classList.add('zoomable');
     }
 
     for (const a of frag.querySelectorAll('a')) {
@@ -246,6 +254,12 @@ export class ArticleView {
   }
 
   onClick(e) {
+    const img = e.target.closest('img.zoomable');
+    if (img && this.body.contains(img)) {
+      e.preventDefault();
+      this.openPhoto(img);
+      return;
+    }
     const a = e.target.closest('a');
     if (!a || !this.body.contains(a)) return;
     e.preventDefault();
@@ -254,6 +268,18 @@ export class ArticleView {
     } else if (a.dataset.anchor) {
       this.scrollToAnchor(a.dataset.anchor);
     }
+  }
+
+  openPhoto(img) {
+    const photos = [];
+    let index = 0;
+    for (const el of this.body.querySelectorAll('img.zoomable')) {
+      const photo = describePhoto(el);
+      if (!photo) continue;
+      if (el === img) index = photos.length;
+      photos.push(photo);
+    }
+    viewer.show(photos, index);
   }
 
   // The header is sticky, so scrollIntoView would park the target underneath it. Jump

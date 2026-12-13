@@ -1127,3 +1127,92 @@ button {
   transform-origin: left center;
 }
 
+
+/* Photo viewer: a full-screen black layer over everything, opened by tapping an article photo. */
+.article-body img.zoomable { cursor: zoom-in; }
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, calc(0.96 * var(--pv-dim, 1)));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.photo-viewer[hidden] { display: none; }
+.photo-viewer.open { opacity: 1; }
+.pv-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain; /* no browser back/forward swipe, no scrolling the page behind */
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pv-strip::-webkit-scrollbar { display: none; }
+.pv-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  display: flex;
+  overflow: auto; /* a zoomed photo is bigger than its slide: it pans by scrolling */
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overscroll-behavior: auto; /* at a zoomed photo's edge the scroll passes on to the strip */
+  scrollbar-width: none;
+  touch-action: pan-x pan-y; /* the browser scrolls; pinch is ours */
+}
+.pv-slide::-webkit-scrollbar { display: none; }
+.pv-img {
+  flex: none;
+  margin: auto; /* centred while it fits; once zoomed it starts at the edge and scrolls */
+  max-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.photo-viewer.pinching .pv-strip, .photo-viewer.pinching .pv-slide { overflow: hidden; }
+.pv-close {
+  position: absolute;
+  top: max(var(--inset), env(safe-area-inset-top));
+  right: var(--inset);
+  min-width: var(--hit);
+  min-height: var(--hit);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(40, 40, 40, 0.7);
+  color: #fff;
+  cursor: pointer;
+}
+.pv-counter {
+  position: absolute;
+  top: max(var(--inset), env(safe-area-inset-top));
+  left: var(--inset);
+  min-height: var(--hit);
+  display: flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.8);
+  font: 500 14px var(--font);
+  pointer-events: none;
+}
+.pv-counter[hidden], .pv-caption[hidden] { display: none; }
+.pv-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 24px var(--inset) max(var(--inset), env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  color: #fff;
+  font: 15px/1.4 var(--font);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .photo-viewer { transition: none; } }
