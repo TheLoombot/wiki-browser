@@ -359,7 +359,7 @@ export class SearchFeed extends Feed {
   static async start(wiki, config, query) {
     const { members, cont } = await wiki.searchTitles(query, { limit: config.batchSize });
     const cards = members.length ? await wiki.cardDetails(members) : [];
-    if (!cards.length) throw new Error(`No results for “${query}”`);
+    if (!cards.length) throw Object.assign(new Error(`No results for “${query}”`), { noRetry: true });
     const feed = new SearchFeed(wiki, config, query);
     feed.seed([], cards[0], cards.slice(1));
     feed.fwd.cont = cont;

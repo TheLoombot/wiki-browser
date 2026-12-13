@@ -1279,3 +1279,8 @@ html.pv-open, html.pv-open body { overscroll-behavior: none; }
   .photo-viewer:hover .pv-nav { opacity: 0.6; }
   .photo-viewer .pv-nav:hover, .photo-viewer .pv-nav:focus-visible { opacity: 1; }
 }
+
+.bar-pager[hidden] { display: none; }
+/* Under the search box: why a search found nothing. */
+.panel-note { margin: 4px 16px 12px; color: var(--panel-muted); font-size: 15px; }
+.panel-note[hidden] { display: none; }

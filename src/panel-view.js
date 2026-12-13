@@ -3,7 +3,7 @@
 import { savedPages } from './saved.js';
 
 export class PanelView {
-  // onSearch(query); onSavedPages();
+  // onSearch(query) may return a promise of { error } to show under the box; onSavedPages();
   // onRequestClose().
   constructor(stage, { onSearch, onSavedPages, onRequestClose }) {
     this.onSavedPages = onSavedPages;
@@ -43,10 +43,29 @@ export class PanelView {
     submit.type = 'submit';
     submit.textContent = 'Search';
     form.append(this.input, submit);
-    form.addEventListener('submit', (e) => {
+    // Why a search found nothing, shown under the box so the panel stays usable.
+    this.note = document.createElement('p');
+    this.note.className = 'panel-note';
+    this.note.hidden = true;
+    this.input.addEventListener('input', () => this.setNote(''));
+    let searching = false;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const query = this.input.value.trim();
-      if (query) onSearch(query);
+      if (!query || searching) return;
+      searching = true;
+      submit.disabled = true;
+      this.setNote('');
+      try {
+        const result = await onSearch(query);
+        if (result?.error) {
+          this.setNote(result.error);
+          this.focusSearch();
+        }
+      } finally {
+        searching = false;
+        submit.disabled = false;
+      }
     });
 
     const section = document.createElement('section');
@@ -55,8 +74,13 @@ export class PanelView {
     this.saved.className = 'panel-saved';
     section.append(this.saved);
 
-    this.el.append(form, section);
+    this.el.append(form, this.note, section);
     stage.append(this.scrim, this.el);
+  }
+
+  setNote(text) {
+    this.note.textContent = text;
+    this.note.hidden = !text;
   }
 
   focusSearch() {
@@ -78,6 +102,7 @@ export class PanelView {
   }
 
   hide() {
+    this.setNote('');
     this.isOpen = false;
     this.el.inert = true;
     this.scrim.classList.remove('open');

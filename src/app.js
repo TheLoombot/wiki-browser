@@ -37,7 +37,18 @@ function syncModal() {
 }
 
 const panel = new PanelView(stage, {
-  onSearch: (query) => openFeed(() => SearchFeed.start(wiki, CONFIG, query)),
+  // The search runs before the column opens: a search with no results says so under the box and
+  // leaves you where you were, instead of opening a dead page.
+  onSearch: async (query) => {
+    try {
+      const feed = await SearchFeed.start(wiki, CONFIG, query);
+      openFeed(async () => feed);
+      return null;
+    } catch (err) {
+      console.error(err);
+      return { error: err.noRetry ? err.message : 'Search failed. Check your connection and try again.' };
+    }
+  },
   onSavedPages: () => openFeed(async () => SavedFeed.start(wiki, CONFIG, savedPages())),
   onRequestClose: () => panel.hide(),
 });
@@ -222,7 +233,7 @@ function openArticle(title) {
 }
 
 function openPanel() {
-  if (panel.isOpen || article.isOpen || !views[depth]?.feed?.current) return;
+  if (panel.isOpen || article.isOpen || !(views[depth]?.feed?.current || views[depth]?.failed)) return;
   panel.show();
   panel.focusSearch(); // ready to type (the focus handler selects any previous query)
 }

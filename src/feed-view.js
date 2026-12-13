@@ -165,9 +165,14 @@ export class FeedView {
     this.showStatus('Loading…');
     try {
       this.mount(await load());
+      this.failed = false;
+      this.pager.hidden = false;
     } catch (err) {
       console.error(err);
-      this.showStatus(err.message || 'Something went wrong', () => this.start(load));
+      // Nothing to page through: the arrows go, and the search and dice in the bar still work.
+      this.failed = true;
+      this.pager.hidden = true;
+      this.showStatus(err.message || 'Something went wrong', err.noRetry ? null : () => this.start(load));
     }
   }
 
