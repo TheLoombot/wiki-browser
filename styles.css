@@ -1228,14 +1228,16 @@ button {
 .feed-label > span.has-subs::after {
   content: "";
   display: inline-block;
-  width: 8px;
+  width: 10px;
   height: 8px;
   margin-left: 10px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-3px) rotate(-135deg); /* points up: the list opens above the bar */
-  opacity: 0.75;
+  vertical-align: 1px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); /* a filled triangle, pointing up: the list opens above the bar */
+  opacity: 0.8;
+  transition: transform 160ms ease;
 }
+.feed-label > span.has-subs.subs-open::after { transform: rotate(180deg); } /* down while the list is open */
 .feed-label > span.has-subs:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
 /* The subcategory list opens from the bar, above it. */
 .cat-menu.from-bar {

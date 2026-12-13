@@ -251,6 +251,12 @@ export class FeedView {
     return dice;
   }
 
+  // Points the triangle after the name up (list closed) or down (list open).
+  setSubsOpen(open) {
+    this.labelText.classList.toggle('subs-open', open);
+    this.labelText.setAttribute('aria-expanded', String(open));
+  }
+
   // The bar's name becomes a button, with a chevron, once the category is known to have
   // subcategories with pages of their own (one cached call; nothing changes if it fails).
   offerSubcategories(feed) {

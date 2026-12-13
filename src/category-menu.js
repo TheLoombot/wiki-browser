@@ -6,9 +6,10 @@ import { formatDegrees, describeRegion, describeRelative, otherWorld, shortDista
 
 export class CategoryMenu {
   // onPick(card, category) is called when a category is chosen.
-  constructor({ stage, onPick, onOpenPage, onSubcategory }) {
+  constructor({ stage, onPick, onOpenPage, onSubcategory, onSubcategoriesOpen }) {
     this.stage = stage;
     this.onPick = onPick;
+    this.onSubcategoriesOpen = onSubcategoriesOpen; // (open): the subcategory list opened or closed
     this.onSubcategory = onSubcategory; // (category): a subcategory was chosen from the category bar
     this.onOpenPage = onOpenPage; // (title): open a nearby page
     this.el = null;
@@ -53,10 +54,12 @@ export class CategoryMenu {
     this.scrim.addEventListener('click', this.close);
     this.el = document.createElement('div');
     this.el.className = 'cat-menu from-bar';
+    this.subsOpen = true;
+    this.onSubcategoriesOpen?.(true);
     this.el.setAttribute('role', 'menu');
     this.el.addEventListener('keydown', (e) => e.stopPropagation());
     const title = document.createElement('h3');
-    title.textContent = `Within ${category.replace(/^Category:/, '')}`;
+    title.textContent = 'Sub-Categories';
     const list = document.createElement('ul');
     for (const sub of subs) {
       const item = document.createElement('li');
@@ -229,6 +232,10 @@ export class CategoryMenu {
   }
 
   close() {
+    if (this.subsOpen) {
+      this.subsOpen = false;
+      this.onSubcategoriesOpen?.(false);
+    }
     this.token++;
     this.el?.remove();
     this.scrim?.remove();

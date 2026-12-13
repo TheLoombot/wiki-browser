@@ -70,6 +70,7 @@ const categoryMenu = new CategoryMenu({
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onOpenPage: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
   // A subcategory chosen from the category bar opens as a category of its own, at a random page.
+  onSubcategoriesOpen: (open) => views[depth]?.setSubsOpen(open),
   onSubcategory: (sub) =>
     swapFeed(async () => {
       const feed = await Feed.startIn(wiki, CONFIG, sub.title);

@@ -212,7 +212,7 @@ export async function categoryCounts(titles) {
   return counts;
 }
 
-// The subcategories of a category that hold pages of their own, biggest first: the ones the
+// The subcategories of a category that hold pages of their own, in the category's own order: the ones the
 // category bar offers. Hidden (maintenance) categories and empty ones are left out. Cached;
 // [] when there are none. Each is { title, pages, subcats }.
 const subcategoryCache = new Map();
@@ -236,7 +236,8 @@ export function subcategories(category) {
           if (info && !info.hidden && info.pages > 0) out.push({ title: p.title, pages: info.pages, subcats: info.subcats });
         }
       }
-      return out.sort((a, b) => b.pages - a.pages || a.title.localeCompare(b.title));
+      // In the order the category lists them (its sort keys), not by size.
+      return out.sort((a, b) => titles.indexOf(a.title) - titles.indexOf(b.title));
     })();
     run.catch(() => subcategoryCache.delete(category)); // a failed lookup can be tried again
     subcategoryCache.set(category, run);
