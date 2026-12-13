@@ -21,7 +21,7 @@ All **[default]** values (batch 20, prefetch 5, 500 cards per direction, fallbac
 
 **Out of scope (POC)**
 - Backend, proxy, OAuth, accounts.
-- Subcategories (only pages are shown).
+- Browsing subcategories as part of a category's feed (a feed shows only the pages directly in its category). The category bar's name opens a list of the subcategories that hold pages of their own; picking one opens it as a category of its own.
 - Showing categories on the card itself (they sit behind the layers button, section 11).
 - Offline data, top-1M articles, pageviews ranking (see Appendix A).
 - Syncing saved items across devices (saves live in this browser only).

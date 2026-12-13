@@ -6,9 +6,10 @@ import { formatDegrees, describeRegion, describeRelative, otherWorld, shortDista
 
 export class CategoryMenu {
   // onPick(card, category) is called when a category is chosen.
-  constructor({ stage, onPick, onOpenPage }) {
+  constructor({ stage, onPick, onOpenPage, onSubcategory }) {
     this.stage = stage;
     this.onPick = onPick;
+    this.onSubcategory = onSubcategory; // (category): a subcategory was chosen from the category bar
     this.onOpenPage = onOpenPage; // (title): open a nearby page
     this.el = null;
     this.scrim = null;
@@ -40,6 +41,45 @@ export class CategoryMenu {
     this.stage.append(this.scrim, this.el);
     document.addEventListener('keydown', this.onKey);
     this.load(card, current, token);
+  }
+
+  // The subcategories of the category being browsed, opened from its name in the bar. The list
+  // is already loaded (the bar only offers it once there is something to show).
+  showSubcategories(category, subs) {
+    this.close();
+    ++this.token;
+    this.scrim = document.createElement('div');
+    this.scrim.className = 'menu-scrim';
+    this.scrim.addEventListener('click', this.close);
+    this.el = document.createElement('div');
+    this.el.className = 'cat-menu from-bar';
+    this.el.setAttribute('role', 'menu');
+    this.el.addEventListener('keydown', (e) => e.stopPropagation());
+    const title = document.createElement('h3');
+    title.textContent = `Within ${category.replace(/^Category:/, '')}`;
+    const list = document.createElement('ul');
+    for (const sub of subs) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'menuitem');
+      const name = document.createElement('span');
+      name.className = 'panel-category-name';
+      name.textContent = sub.title.replace(/^Category:/, '');
+      const count = document.createElement('span');
+      count.className = 'panel-category-count';
+      count.textContent = `${sub.pages.toLocaleString()} ${sub.pages === 1 ? 'page' : 'pages'}`;
+      button.append(name, count);
+      button.addEventListener('click', () => {
+        this.close();
+        this.onSubcategory?.(sub);
+      });
+      item.append(button);
+      list.append(item);
+    }
+    this.el.append(title, list);
+    this.stage.append(this.scrim, this.el);
+    document.addEventListener('keydown', this.onKey);
   }
 
   show(heading, status) {

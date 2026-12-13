@@ -69,6 +69,13 @@ const categoryMenu = new CategoryMenu({
   stage,
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onOpenPage: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
+  // A subcategory chosen from the category bar opens as a category of its own, at a random page.
+  onSubcategory: (sub) =>
+    swapFeed(async () => {
+      const feed = await Feed.startIn(wiki, CONFIG, sub.title);
+      if (!feed) throw new Error(`${sub.title.replace(/^Category:/, '')} has no pages`);
+      return feed;
+    }),
 });
 
 // The address bar follows the card on screen (replaceState: no history entries, no events).
@@ -129,6 +136,7 @@ function makeView(load) {
     },
     onCurrent: syncUrl,
     onCategories: (card) => categoryMenu.toggle(card, views[depth]?.feed?.category ?? null),
+    onSubcategories: (category, subs) => categoryMenu.showSubcategories(category, subs),
     onOpen: openArticle,
     onSearch: openPanel,
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),

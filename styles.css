@@ -1216,3 +1216,32 @@ button {
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) { .photo-viewer { transition: none; } }
+
+/* The category's name in the bar: a button, with a chevron, when it has subcategories. */
+.feed-label > span.has-subs {
+  cursor: pointer;
+  padding: 12px 0; /* a 44px-high target */
+  margin: -12px 0;
+}
+.feed-label > span.has-subs::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-3px) rotate(-135deg); /* points up: the list opens above the bar */
+  opacity: 0.75;
+}
+.feed-label > span.has-subs:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+/* The subcategory list opens from the bar, above it. */
+.cat-menu.from-bar {
+  top: auto;
+  bottom: calc(var(--bar-h) + 8px);
+  max-height: min(60%, 460px);
+  animation-name: cat-menu-up;
+}
+@keyframes cat-menu-up {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}

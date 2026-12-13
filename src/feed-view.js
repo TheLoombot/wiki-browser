@@ -1,7 +1,7 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage, setSaveButton, savedPages } from './saved.js';
 import { ArticleView } from './article-view.js';
-import { introText, extraImages, pageWithCategories, knownCategories } from './wiki.js';
+import { introText, extraImages, pageWithCategories, knownCategories, subcategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 import { trait } from './look.js';
@@ -63,12 +63,14 @@ export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on the bar's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onRandom, onCurrent, onCategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onRandom, onCurrent, onCategories, onSubcategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
     this.onRandom = onRandom;
     this.onCurrent = onCurrent;
     this.onSearch = onSearch;
     this.onCategories = onCategories;
+    this.onSubcategories = onSubcategories;
+    this.subs = null; // the subcategories offered by the bar, once known
     this.feed = null;
     this.cardEls = new Map();
     this.visible = false;
@@ -81,6 +83,15 @@ export class FeedView {
     this.label = document.createElement('div');
     this.label.className = 'feed-label';
     this.labelText = document.createElement('span');
+    // Tapping the category's name lists its subcategories (when it has any).
+    const openSubs = () => this.subs?.length && this.onSubcategories?.(this.feed.category, this.subs);
+    this.labelText.addEventListener('click', openSubs);
+    this.labelText.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openSubs();
+      }
+    });
     const column = (className, ...buttons) => {
       const div = document.createElement('div');
       div.className = `bar-col ${className}`;
@@ -240,6 +251,29 @@ export class FeedView {
     return dice;
   }
 
+  // The bar's name becomes a button, with a chevron, once the category is known to have
+  // subcategories with pages of their own (one cached call; nothing changes if it fails).
+  offerSubcategories(feed) {
+    this.subs = null;
+    this.labelText.classList.remove('has-subs');
+    this.labelText.removeAttribute('role');
+    this.labelText.removeAttribute('tabindex');
+    this.labelText.removeAttribute('aria-haspopup');
+    if (feed.kind !== 'category' || feed.alone || !feed.category) return;
+    subcategories(feed.category).then(
+      (subs) => {
+        if (this.feed !== feed || !subs.length) return;
+        this.subs = subs;
+        this.labelText.classList.add('has-subs');
+        this.labelText.setAttribute('role', 'button');
+        this.labelText.tabIndex = 0;
+        this.labelText.setAttribute('aria-haspopup', 'menu');
+        this.labelText.title = `${feed.label}: ${subs.length} ${subs.length === 1 ? 'subcategory' : 'subcategories'}`;
+      },
+      () => {},
+    );
+  }
+
   mount(feed) {
     this.feed = feed;
     if (feed.kind === 'saved') this.labelText.after(this.exportButton);
@@ -249,6 +283,7 @@ export class FeedView {
     this.root.dataset.pal = String(trait(feed.label ?? '', 'bar-tone', PALETTE_SIZE));
     this.labelText.textContent = feed.label ?? '';
     this.labelText.title = feed.label ?? ''; // the full name, when the bar cuts it off
+    this.offerSubcategories(feed);
 
     this.edges = { back: this.makeEdge('back'), fwd: this.makeEdge('fwd') };
     this.observer = new IntersectionObserver((entries) => this.onIntersect(entries), {

@@ -212,6 +212,38 @@ export async function categoryCounts(titles) {
   return counts;
 }
 
+// The subcategories of a category that hold pages of their own, biggest first: the ones the
+// category bar offers. Hidden (maintenance) categories and empty ones are left out. Cached;
+// [] when there are none. Each is { title, pages, subcats }.
+const subcategoryCache = new Map();
+
+export function subcategories(category) {
+  if (!subcategoryCache.has(category)) {
+    const run = (async () => {
+      const titles = [];
+      let cont = {};
+      for (let call = 0; call < 4; call++) {
+        const data = await request({ action: 'query', list: 'categorymembers', cmtitle: category, cmtype: 'subcat', cmlimit: 500, ...cont });
+        titles.push(...(data.query?.categorymembers ?? []).map((m) => m.title));
+        if (!data.continue) break;
+        cont = data.continue;
+      }
+      const out = [];
+      for (let i = 0; i < titles.length; i += PAGEIDS_LIMIT) {
+        const pages = await queryAll({ titles: titles.slice(i, i + PAGEIDS_LIMIT).join('|'), prop: 'categoryinfo' });
+        for (const p of pages) {
+          const info = p.categoryinfo;
+          if (info && !info.hidden && info.pages > 0) out.push({ title: p.title, pages: info.pages, subcats: info.subcats });
+        }
+      }
+      return out.sort((a, b) => b.pages - a.pages || a.title.localeCompare(b.title));
+    })();
+    run.catch(() => subcategoryCache.delete(category)); // a failed lookup can be tried again
+    subcategoryCache.set(category, run);
+  }
+  return subcategoryCache.get(category);
+}
+
 // Call D: article HTML for the modal.
 export async function articleHtml(title) {
   const data = await request({
