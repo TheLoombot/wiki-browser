@@ -80,10 +80,11 @@ const categoryMenu = new CategoryMenu({
   stage,
   onPick: (card, category) => swapFeed(() => Feed.openInCategory(wiki, CONFIG, card, category)),
   onOpenPage: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
-  // A subcategory chosen from the category bar opens as a category of its own, at a random page.
   onSubcategoriesOpen: (open) => views[depth]?.setSubsOpen(open),
+  // A subcategory opens as a new column (a category of its own, at a random page), so Back goes
+  // to the parent category, where you were.
   onSubcategory: (sub) =>
-    swapFeed(async () => {
+    openFeed(async () => {
       const feed = await Feed.startIn(wiki, CONFIG, sub.title);
       if (!feed) throw new Error(`${sub.title.replace(/^Category:/, '')} has no pages`);
       return feed;

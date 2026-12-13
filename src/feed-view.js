@@ -434,6 +434,7 @@ export class FeedView {
       el.lead = null;
       el.slideshow?.stop();
       el.classList.remove('has-image');
+      delete el.dataset.heading;
       el.replaceChildren(textEl('h2', card.title));
       if (card.description) el.append(textEl('p', card.description));
       // Typographic treatment, chosen from the title (?text=0, 1, 2 or 3 forces one, to compare).
@@ -452,8 +453,16 @@ export class FeedView {
       el.lead = lead;
       const caption = document.createElement('div');
       caption.className = 'card-caption';
-      caption.append(textEl('h2', card.title));
+      const heading = textEl('h2', card.title);
+      caption.append(heading);
       if (card.description) caption.append(textEl('p', card.description));
+      // The title's typography, chosen from the title like the text-only cards' (the original
+      // look is two of the six slots; ?heading=poster (or stacked, marker, index) forces one).
+      const style = FORCED_PHOTO_HEADING ?? PHOTO_HEADINGS[pick('photo-heading', PHOTO_HEADINGS.length)];
+      el.dataset.heading = style;
+      if (style === 'stacked') stackWords(heading, card.title);
+      if (style === 'marker') heading.replaceChildren(textEl('span', card.title));
+      el.dataset.long = card.title.length > 28 ? '1' : '';
       el.append(lead, caption);
     } else {
       textOnly();
@@ -780,6 +789,14 @@ export class FeedView {
 // Read once at load: the address bar is rewritten as the cards change.
 const FORCED_TEXT_STYLE =
   new URLSearchParams(location.search).get('text') ?? location.hash.match(/[?&]text=(\d)/)?.[1] ?? null;
+
+// How a photo card sets its title (data-heading; styles.css): the original, plus the text-only
+// cards' poster, stacked-words and highlighter looks, and a ruled index.
+const PHOTO_HEADINGS = ['classic', 'classic', 'poster', 'stacked', 'marker', 'index'];
+const FORCED_PHOTO_HEADING = (() => {
+  const wanted = new URLSearchParams(location.search).get('heading') ?? location.hash.match(/[?&]heading=(\w+)/)?.[1];
+  return PHOTO_HEADINGS.includes(wanted) ? wanted : null;
+})();
 
 // The "stacked words" style: the title in at most four lines, one or two words each, each
 // line its own span (styled by position in styles.css). Short words (of, the, D.) join the next.
