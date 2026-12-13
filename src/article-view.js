@@ -8,7 +8,7 @@ import { attachSheetDrag } from './sheet-drag.js';
 
 const WIKI_BASE = 'https://en.wikipedia.org/wiki/';
 const MAX_CACHED = 10;
-const MIN_ZOOMABLE = 90; // photos shown narrower than this (icons, flags, symbols) are not enlargeable
+const MIN_ZOOMABLE = 24; // photos shown narrower than this (the tiniest inline glyphs) are not enlargeable
 const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
 
 const viewer = new PhotoViewer(); // one for the page: it covers every column's article

@@ -212,7 +212,7 @@ export async function categoryCounts(titles) {
   return counts;
 }
 
-// The subcategories of a category that hold pages of their own, in the category's own order: the ones the
+// The subcategories of a category that hold pages of their own, alphabetical: the ones the
 // category bar offers. Hidden (maintenance) categories and empty ones are left out. Cached;
 // [] when there are none. Each is { title, pages, subcats }.
 const subcategoryCache = new Map();
@@ -236,8 +236,10 @@ export function subcategories(category) {
           if (info && !info.hidden && info.pages > 0) out.push({ title: p.title, pages: info.pages, subcats: info.subcats });
         }
       }
-      // In the order the category lists them (its sort keys), not by size.
-      return out.sort((a, b) => titles.indexOf(a.title) - titles.indexOf(b.title));
+      // Alphabetical by name. (The category's own order uses editors' sort keys, which put some first
+      // and file "Nintendo 3DS" under D, so it does not read as alphabetical.)
+      const name = (c) => c.title.replace(/^Category:/, '');
+      return out.sort((a, b) => name(a).localeCompare(name(b), 'en', { sensitivity: 'base', numeric: true }));
     })();
     run.catch(() => subcategoryCache.delete(category)); // a failed lookup can be tried again
     subcategoryCache.set(category, run);
