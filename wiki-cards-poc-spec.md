@@ -283,15 +283,16 @@ The address bar holds a hash route (hashes, so no server rewrites are needed on 
 
 | What | Route |
 |---|---|
-| A page in a category | `#/_cat/{category}/{page}` (changed 2026-12-12; the older `#/{category}/{page}` still opens) |
-| A category (random start) | `#/_cat/{category}` (older: `#/{category}/`) |
-| A page with no category or list given | `#/_page/{page}`: opens in one of the page's own categories and the address bar becomes `#/_cat/…`; if it has none it stays `#/_page/{page}` (older spelling: `#/_/{page}`) |
-| Search results | `#/_search/{query}` |
-| Saved pages (this browser only) | `#/_saved` |
+| A page in a category | `#/cat/{category}/{page}` (names changed 2026-12-13: the underscore forms and the bare `#/{category}/{page}` no longer open) |
+| A category (random start) | `#/cat/{category}` |
+| A page with no category or list given | `#/page/{page}`: opens in one of the page's own categories and the address bar becomes `#/cat/…`; if it has none it stays `#/page/{page}` |
+| Search results | `#/search/{query}` |
+| Saved pages (this browser only) | `#/saved` |
+| An editorial list | `#/list/{id}/{page}` (`{page}` optional) |
 
-- Names use underscores for spaces and drop the `Category:` prefix; other characters are percent-encoded (a `/` inside a title becomes `%2F`). Names starting with an underscore can't be Wikipedia titles, so the reserved words never clash with a category.
+- Names use underscores for spaces and drop the `Category:` prefix; other characters are percent-encoded (a `/` inside a title becomes `%2F`). The route words (`cat`, `page`, `search`, `list`, `saved`) are the first segment only, so they never clash with a category or page name. Anything that is not one of these forms opens a random source.
 - The URL follows the current card with `history.replaceState` (no extra history entries; new columns still push entries as before). The tab title is the column's name (the category, "Search: …", "Saved pages"; the page title for a page shown alone), which is also what the browser's back/forward menu lists. The article sheet and the panel are not in the URL.
-- Opening a link (first load, or editing the hash in the address bar): `_cat/{category}/{page}` opens that category positioned at the page (the locate step of 5.4); if the page isn't found there it opens in one of its own categories; if the page doesn't exist the category opens at a random page; if the category is unknown or empty, a random starter category opens. In every fallback the address bar is rewritten to the page actually shown. Search and saved links open as that feed; if they fail, a random starter opens.
+- Opening a link (first load, or editing the hash in the address bar): `cat/{category}/{page}` opens that category positioned at the page (the locate step of 5.4); if the page isn't found there it opens in one of its own categories; if the page doesn't exist the category opens at a random page; if the category is unknown or empty, a random starter category opens. In every fallback the address bar is rewritten to the page actually shown. Search and saved links open as that feed; if they fail, a random starter opens.
 - **Dice button** (at the right end of the category bar; an outline cube that turns slowly in 3D, three faces showing at a time, opposite faces adding up to 7; it speeds up smoothly while the mouse is over it (or it has keyboard focus) and eases back down when the mouse leaves, never jumping; still under reduced motion): opens a fresh random start as a new column, as if the app had loaded with no hash. It doesn't slide: the old cards, their captions and the category name go blank at once (the buttons in the bar stay) and the bar turns to a gray gradient that drifts like the cards' backgrounds, but faster (2.4 s a pass, gentle grays), until the new feed fades in while the new feed loads, then it fades in (the history entry is still a new column, so back returns). Back returns to the previous column.
 - Only the column on screen is in the URL: reloading or sharing restores that column, not the back stack. Category membership and order change over time, so a link means "this category, near this page".
 
