@@ -55,6 +55,8 @@ export class PanelView {
       if (!query || searching) return;
       searching = true;
       submit.disabled = true;
+      submit.classList.add('busy'); // a spinner in place of the label
+      submit.setAttribute('aria-busy', 'true');
       this.setNote('');
       try {
         const result = await onSearch(query);
@@ -65,6 +67,8 @@ export class PanelView {
       } finally {
         searching = false;
         submit.disabled = false;
+        submit.classList.remove('busy');
+        submit.removeAttribute('aria-busy');
       }
     });
 

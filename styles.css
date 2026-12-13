@@ -707,6 +707,10 @@ button {
   paint-order: stroke fill;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
+/* The roomy line height exists so boxed captions' lines touch; with no boxes it just looks loose. */
+.card[data-outline="1"] .subtitle > span,
+.card[data-outline="1"] .subtitle > span .ln,
+.card[data-outline="1"] .subtitle .w { line-height: 1.2; }
 /* A whole outlined caption: the letters start in a duller shade of the tone and the full tone
    is revealed over them from left to right (a second copy of the text, clipped), over the time
    the caption is shown. */
@@ -1284,3 +1288,21 @@ html.pv-open, html.pv-open body { overscroll-behavior: none; }
 /* Under the search box: why a search found nothing. */
 .panel-note { margin: 4px 16px 12px; color: var(--panel-muted); font-size: 15px; }
 .panel-note[hidden] { display: none; }
+.panel-search button { position: relative; }
+/* A running search: the label gives way to a spinner (the button keeps its width). */
+.panel-search button.busy { color: transparent; }
+.panel-search button.busy::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid #fff;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: panel-spin 0.7s linear infinite;
+}
+@keyframes panel-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .panel-search button.busy::after { animation-duration: 2s; } }
