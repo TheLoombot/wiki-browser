@@ -231,7 +231,7 @@ export class ArticleView {
       // Photos (not icons or template art) open in the viewer when tapped.
       const photo = describePhoto(img);
       const shown = Number(img.getAttribute('width')) || 0;
-      if (photo && shown >= MIN_ZOOMABLE && !isBoilerplateFile(photo.filename)) img.classList.add('zoomable');
+      if (photo && shown >= MIN_ZOOMABLE && !isBoilerplateFile(photo.filename, title)) img.classList.add('zoomable');
     }
 
     for (const a of frag.querySelectorAll('a')) {

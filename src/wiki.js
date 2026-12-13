@@ -283,12 +283,29 @@ const BOILERPLATE_FILES = [
   /^(cscr-|featured[ -]article|good[ -]article|increase2|decrease2|steady2|red[ -]pog|blue[ -]pog)/,
   /^(commons|wikibooks|wikinews|wikiquote|wikisource|wikispecies|wikiversity|wikivoyage|wikidata|wikimedia|wiktionary|wikipedia|meta-wiki|mediawiki)[- ]logo/, // sister-project logos (not a page's own logo, e.g. "Wikimedia Foundation logo")
   /^(speaker|loudspeaker|sound)[ -]?icon/,
+  // From scripts/icon-census.mjs (780 pages sampled from the default sources): files that turn up on
+  // many unrelated pages through templates.
+  /^(wpv[ga]|wp[ -]?[a-z]+) icon|^wpva-/, // WikiProject banner icons
+  /^p [a-z-]+\.svg$/, // Portal icons (P vip, P christianity ...)
+  /^(a coloured voting box|pd-icon|psi2|gclef|translation to english arrow|open access logo|codex icon|video-x-generic|global thinking|emblem-money|social sciences|people icon|blank television set|smirc-|noun-smartphone|status iucn|dodgerblue flag waving|soccerball shade|balance, by david)/,
+  /^kit (body|left arm|right arm|shorts|socks)/, // football-kit parts
+  /\((orthographic projection|globe)\)\.svg$/, // location-map continents
+  /^(cupsoupchicken|optical illustion-ambiguous patterns)/, // images repeated down a whole category's navbox
 ];
 
-export const isBoilerplateFile = (name) => {
+// National and regional flags are decoration in infoboxes and lists ("Flag of Japan.svg" on 12
+// pages of the census), but the point of an article about a flag. So they are only boilerplate
+// on a page whose title does not mention a flag.
+const FLAG_FILE = /^flag of /;
+const FLAG_TITLE = /\bflags?\b/i;
+
+export const isBoilerplateFile = (name, pageTitle = '') => {
   const clean = name.replace(/_/g, ' ').toLowerCase();
+  if (FLAG_FILE.test(clean) && !FLAG_TITLE.test(pageTitle)) return true;
   return BOILERPLATE_FILES.some((re) => re.test(clean));
 };
+// Titles of the pages we have seen, for the check above (the file lists don't carry them).
+const pageTitles = new Map();
 const extras = new Map();
 
 export const fileName = (url) => {
@@ -314,7 +331,7 @@ function pickVideoSource(info) {
 }
 
 // Turn a page's file records into its ordered slides: videos, then GIFs, then still images.
-function buildSlides(files) {
+function buildSlides(files, pageTitle = '') {
   const area = (f) => f.width * f.height;
   const bigFirst = (a, b) => area(b) - area(a);
   const toSlide = (f, kind, src) => ({ kind, src, poster: f.thumburl ?? null, width: f.width, height: f.height });
@@ -333,7 +350,7 @@ function buildSlides(files) {
     .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
     .sort(bigFirst)
     .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
-  return [...videos, ...gifs, ...images].filter((slide) => !isBoilerplateFile(fileName(slide.src)));
+  return [...videos, ...gifs, ...images].filter((slide) => !isBoilerplateFile(fileName(slide.src), pageTitle));
 }
 
 const fileRecord = (p) =>
@@ -377,9 +394,10 @@ async function loadExtras(pageids) {
       if (record) records.set(p.title, record);
     }
   }
+  for (const p of pages) pageTitles.set(p.pageid, p.title);
   for (const id of pageids) {
     const files = (namesByPage.get(id) ?? []).map((name) => records.get(name)).filter(Boolean);
-    extras.set(id, buildSlides(files));
+    extras.set(id, buildSlides(files, pageTitles.get(id)));
   }
 }
 
@@ -387,7 +405,7 @@ export async function extraImages(pageid, mainSrc) {
   if (pendingExtras.has(pageid)) await pendingExtras.get(pageid).catch(() => {});
   if (!extras.has(pageid)) {
     const pages = await queryAll({ pageids: pageid, generator: 'images', gimlimit: 50, ...fileParams() });
-    extras.set(pageid, buildSlides(pages.map(fileRecord).filter(Boolean)));
+    extras.set(pageid, buildSlides(pages.map(fileRecord).filter(Boolean), pageTitles.get(pageid)));
   }
   const main = mainSrc ? fileName(mainSrc) : null;
   return extras
@@ -418,6 +436,7 @@ async function givePhotos(cards) {
 }
 
 function toCard(page) {
+  pageTitles.set(page.pageid, page.title);
   return {
     pageid: page.pageid,
     title: page.title,
