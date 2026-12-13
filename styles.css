@@ -1251,3 +1251,29 @@ button {
 /* A button's own children never take the tap: if one is replaced mid-tap (the count badge
    arriving, say) the click would otherwise land on the card behind and open the article. */
 .card-save > *, .card-cats > * { pointer-events: none; }
+html.pv-open, html.pv-open body { overscroll-behavior: none; }
+.pv-strip { overscroll-behavior-x: none; }
+
+/* Previous / next photo: the pager's translucent arrows, at the middle of each side. Only for a
+   mouse, and only while it is over the viewer: touch has swiping. */
+.pv-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  margin-top: calc(var(--hit) / -2);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  opacity: 0;
+  transition: opacity 160ms ease, background 120ms, transform 120ms;
+}
+.pv-prev { left: var(--inset); }
+.pv-next { right: var(--inset); }
+.pv-nav[hidden] { display: none; }
+@media (hover: none) { .pv-nav { display: none; } }
+@media (hover: hover) {
+  .photo-viewer:hover .pv-nav { opacity: 0.6; }
+  .photo-viewer .pv-nav:hover, .photo-viewer .pv-nav:focus-visible { opacity: 1; }
+}

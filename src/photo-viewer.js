@@ -101,12 +101,26 @@ export class PhotoViewer {
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     this.close.addEventListener('click', () => this.hide());
 
+    // Previous / next, for a mouse: the same buttons as the arrows that move between cards.
+    const arrow = (cls, label, path, dir) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `bar-btn pv-nav ${cls}`;
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+      b.addEventListener('click', () => this.page(dir));
+      return b;
+    };
+    this.prevButton = arrow('pv-prev', 'Previous photo', 'm15 6-6 6 6 6', -1);
+    this.nextButton = arrow('pv-next', 'Next photo', 'm9 6 6 6-6 6', 1);
+
     this.counter = document.createElement('div');
     this.counter.className = 'pv-counter';
     this.caption = document.createElement('p');
     this.caption.className = 'pv-caption';
 
-    this.layer.append(this.strip, this.close, this.counter, this.caption);
+    this.layer.append(this.strip, this.prevButton, this.nextButton, this.close, this.counter, this.caption);
     document.body.append(this.layer);
 
     this.strip.addEventListener('scroll', () => this.onScroll(), { passive: true });
@@ -141,6 +155,7 @@ export class PhotoViewer {
     this.layer.classList.remove('closing');
     this.layer.getBoundingClientRect(); // so the fade-in starts from hidden
     this.layer.classList.add('open');
+    document.documentElement.classList.add('pv-open'); // no overscroll-driven back/forward while it is up
     this.relayout();
     this.updateChrome();
     this.prepare();
@@ -152,6 +167,7 @@ export class PhotoViewer {
     this.isOpen = false;
     this.pinch = this.dismiss = this.drag = null;
     this.layer.classList.remove('open', 'pinching');
+    document.documentElement.classList.remove('pv-open');
     this.layer.classList.add('closing');
     clearTimeout(this.hideTimer);
     this.hideTimer = setTimeout(() => {
@@ -216,6 +232,8 @@ export class PhotoViewer {
     this.caption.hidden = !photo.caption;
     this.counter.textContent = this.photos.length > 1 ? `${this.at + 1} / ${this.photos.length}` : '';
     this.counter.hidden = this.photos.length < 2;
+    this.prevButton.hidden = this.at === 0;
+    this.nextButton.hidden = this.at >= this.photos.length - 1;
   }
 
   // The strip was scrolled (a swipe, a flick, the arrow keys): which photo is in view now?
@@ -336,7 +354,6 @@ export class PhotoViewer {
     this.suppressClick = false;
     if (e.pointerType !== 'mouse' || e.button !== 0 || !slide || slide._scale <= 1.02) return;
     this.drag = { slide, x: e.clientX, y: e.clientY, moved: false };
-    this.strip.setPointerCapture?.(e.pointerId);
   }
 
   onPointerMove(e) {
@@ -345,6 +362,7 @@ export class PhotoViewer {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    if (!d.moved) this.strip.setPointerCapture?.(e.pointerId); // only once it is a drag: a captured pointer sends its click to the strip, which would read as a tap beside the photo
     d.moved = true;
     this.suppressClick = true;
     d.slide.scrollLeft -= dx;
@@ -427,7 +445,19 @@ export class PhotoViewer {
       this.zoomAt(slide, e.clientX, e.clientY, slide._scale * Math.exp(-e.deltaY * 0.01));
     } else if (slide && slide._scale <= 1.02 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       e.preventDefault();
+    } else if (slide && Math.abs(e.deltaX) > Math.abs(e.deltaY) && this.pastEnd(slide, e.deltaX)) {
+      // A two-finger swipe past the first or last photo would otherwise reach the browser as
+      // "go back" / "go forward". Nothing is left to scroll that way, so swallow it.
+      e.preventDefault();
     }
+  }
+
+  // Would a sideways scroll of dx (positive: rightward) have nowhere left to go: the zoomed photo
+  // is at its edge (or not zoomed) and the strip is at its first or last photo?
+  pastEnd(slide, dx) {
+    const room = (el) => (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+    if (slide._scale > 1.02 && room(slide)) return false;
+    return !room(this.strip);
   }
 
   page(dir) {
