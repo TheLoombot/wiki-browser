@@ -12,6 +12,8 @@
 // replaces it, and the original loads only once the reader zooms in far enough to need it.
 
 const THUMB_RE = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/([^/]+)\/thumb\/(.+?)\/(\d+px-[^/?]+)(?:\?.*)?$/;
+// A file shown at its own size (small, mostly non-free, images: "…thumbnail_unscaled") has no /thumb/ in its URL.
+const ORIGINAL_RE = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^/]+)\/([0-9a-f]\/[0-9a-f]{2}\/[^/?]+)(?:\?.*)?$/;
 const SHOWABLE = /\.(jpe?g|png|gif|webp|svg)$/i; // the original can be shown by an <img>
 const STEPS = [500, 960, 1280, 1920, 3840]; // widths Wikimedia serves thumbnails at
 const MAX_SCALE = 6;
@@ -25,7 +27,7 @@ const MAX_CAPTION = 280;
 // null when it is not one we can enlarge (math, icons, non-photo URLs).
 export function describePhoto(img) {
   const src = absolute(img.getAttribute('src'));
-  const match = THUMB_RE.exec(src ?? '');
+  const match = THUMB_RE.exec(src ?? '') ?? ORIGINAL_RE.exec(src ?? ''); // match[3]: the thumbnail's file name, none for an original
   if (!match) return null;
   // The file's real size when the HTML says so; else only the shown size is known (enough for
   // the aspect ratio), and the mid-size step is skipped for the original: a thumbnail wider
@@ -46,7 +48,7 @@ export function describePhoto(img) {
     // The thumbnail at a given width; never above the file's own width (then: the original).
     at: (width) => {
       if (!canShowOriginal) return src;
-      if (!known || /\.gif$/i.test(original)) return original; // a big GIF's thumbnail may be a still
+      if (!match[3] || !known || /\.gif$/i.test(original)) return original; // a big GIF's thumbnail may be a still
       if (width >= w) return original;
       const step = STEPS.find((s) => s >= width) ?? STEPS.at(-1);
       if (step >= w) return original;
