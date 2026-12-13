@@ -29,6 +29,11 @@ Extinct languages 27
 Obsolete occupations 191 (**added**) · Obsolete units of measurement 175 · Obsolete scientific theories 46 ·
 Calendars 114 · Sundials 59
 
+## Added 2026-12-13
+Paintings in the National Gallery, London · Paintings about painting · Icelandic folklore (a small sibling of Belgian folklore). Names not yet confirmed against the API.
+Folklore to check next (sizes unknown): Cornish, Breton, Basque, Manx, Faroese, Estonian, Finnish, Maltese, Sardinian, Filipino, Welsh, Scottish folklore.
+Removed: Fascist writers, Mnemonics, Cognitive biases.
+
 ## Games and internet
 Internet memes 245 (**added**) · Board games 103 · Party games 105 · Dice games 76 · Viral videos 154
 
