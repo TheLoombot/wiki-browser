@@ -350,13 +350,15 @@ views[0].show();
 
 // iOS Safari can still zoom on a quick second tap that lands on something that is not a
 // control, even with touch-action: manipulation (tapping the dice while it ignores taps, say).
-// Swallow the second tap of a double tap everywhere except on controls, which just click twice.
+// Swallow the second tap of a double tap everywhere except on controls, which just click twice,
+// and in the photo viewer, whose own double-tap zoom needs that second click (the viewer's
+// touch-action already stops the browser zooming).
 let lastTouchEnd = 0;
 document.addEventListener(
   'touchend',
   (e) => {
     const now = e.timeStamp;
-    if (now - lastTouchEnd < 350 && !e.target.closest?.('button, a, input, textarea, select, [role="button"]')) e.preventDefault();
+    if (now - lastTouchEnd < 350 && !e.target.closest?.('button, a, input, textarea, select, [role="button"], .photo-viewer')) e.preventDefault();
     lastTouchEnd = now;
   },
   { passive: false },
