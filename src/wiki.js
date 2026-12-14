@@ -326,6 +326,16 @@ const BOILERPLATE_FILES = [
   /^kit (body|left arm|right arm|shorts|socks)/, // football-kit parts
   /\((orthographic projection|globe)\)\.svg$/, // location-map continents
   /^(cupsoupchicken|optical illustion-ambiguous patterns)/, // images repeated down a whole category's navbox
+  /^ec1835/, // a Robotron PC photo that a video-game template pulled into "Streets of Rage"
+  // From the second census (869 pages, 29 sources): clip-art that navboxes and templates repeat.
+  /^(rubik's cube v3|arrowup|disc plain black|solid black|square root of x|goblet glass \(banquet\)|gameboy icon|applications-development|handcuffs|vampire smiley|star of david|skull & crossbones)\.\w+$/,
+  /^(draig|dragon-149393|phoenix badge of elizabeth i|azure, a bend or)\.svg$/, // heraldry and mythology drawings from navboxes
+  // Template-driven: one picture pushed onto many unrelated pages by a sidebar, stub or infobox
+  // template (usage checked with list=imageusage).
+  /^kasteroids\.svg$/, // the shoot-'em-up stub icon
+  /^pacific ocean laea location map\.svg$/, // island infobox map
+  /^(waves in pacifica 1|046cupolaspietro|blue ipod nano)\.jpg$/, // ocean, Christianity and 2000s sidebars
+  /^cyclone catarina from the iss/, // weather sidebar
 ];
 
 // National and regional flags are decoration in infoboxes and lists ("Flag of Japan.svg" on 12
