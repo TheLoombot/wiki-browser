@@ -31,22 +31,24 @@ export function chunkCaptions(text) {
 
 const RESTART_MS = 1200; // blank pause before the captions loop
 
-const PROMPT_MIN_MS = 2600; // the closing "(tap to read more)" stays up at least this long
-const WORD_HOLD_MS = 400; // how long a finished caption stays up in word-by-word mode
+// Every caption timing below is scaled by this (1.1 = 10% slower than the original pacing).
+const PACE = 1.1;
+const PROMPT_MIN_MS = Math.round(2600 * PACE); // the closing "(tap to read more)" stays up at least this long
+const WORD_HOLD_MS = Math.round(400 * PACE); // how long a finished caption stays up in word-by-word mode
 
 // Pause after a word, in ms: proportional to its length (letters and digits), with random
 // variation of about 20% either way, plus a slight extra pause after punctuation.
 export function wordDelayMs(word, rand = Math.random) {
   const length = word.replace(/[^\p{L}\p{N}]/gu, '').length;
-  const ms = Math.min(800, 70 + length * 48) + punctuationPauseMs(word);
+  const ms = Math.min(800, 70 + length * 48) * PACE + punctuationPauseMs(word);
   return Math.round(ms * (0.8 + rand() * 0.4));
 }
 
 // The extra pause after a word that ends in punctuation (0 if it doesn't).
 export function punctuationPauseMs(word) {
   const end = word.replace(/["”’')\]]+$/, '');
-  if (/[.!?…]$/.test(end)) return 250;
-  if (/[,;:\u2013\u2014-]$/.test(end)) return 150;
+  if (/[.!?…]$/.test(end)) return Math.round(250 * PACE);
+  if (/[,;:\u2013\u2014-]$/.test(end)) return Math.round(150 * PACE);
   return 0;
 }
 
