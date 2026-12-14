@@ -64,7 +64,7 @@ export class ArticleView {
     this.saveButton = document.createElement('button');
     this.saveButton.type = 'button';
     this.saveButton.className = 'article-save';
-    this.saveButton.hidden = true;
+    this.resetSaveButton();
     this.saveButton.addEventListener('click', () => this.toggleSave());
     this.wikiLink = document.createElement('a');
     this.wikiLink.className = 'article-wiki';
@@ -125,6 +125,17 @@ export class ArticleView {
     this.refreshSaved();
   }
 
+  // The star is always in the header (so nothing shifts when the article arrives); it is
+  // inactive until there is a page to save.
+  resetSaveButton() {
+    const b = this.saveButton;
+    b.disabled = true;
+    b.textContent = '☆';
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', 'Save');
+    b.title = 'Save this page';
+  }
+
   refreshSaved() {
     if (!this.page) return;
     setSaveButton(this.saveButton, isPageSaved(this.page.pageid), this.page.title);
@@ -154,7 +165,7 @@ export class ArticleView {
     this.heading.textContent = title;
     this.wikiLink.href = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
     this.page = null;
-    this.saveButton.hidden = true;
+    this.resetSaveButton();
     this.body.replaceChildren(message('Loading…'));
     this.el.scrollTop = 0;
 
@@ -203,14 +214,14 @@ export class ArticleView {
       this.layer.hidden = true;
       this.body.replaceChildren();
       this.page = null;
-      this.saveButton.hidden = true;
+      this.resetSaveButton();
       this.clearDrag();
     }, SLIDE_MS + 30);
   }
 
   render({ pageid, title, displaytitle, html }) {
     this.page = pageid ? { pageid, title } : null;
-    this.saveButton.hidden = !this.page;
+    this.saveButton.disabled = !this.page;
     this.refreshSaved();
     const purify = window.DOMPurify;
     // Never insert article HTML unsanitized.

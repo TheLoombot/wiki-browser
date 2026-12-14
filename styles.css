@@ -910,7 +910,6 @@ button {
   line-height: 1;
   border-color: var(--article-border);
 }
-.article-save[hidden] { display: none; }
 .article-wiki {
   flex: none;
   display: grid;
@@ -925,6 +924,8 @@ button {
 .article-wiki:hover, .article-wiki:focus-visible,
 .article-save:hover, .article-save:focus-visible,
 .article-close:hover, .article-close:focus-visible { background: rgba(127, 127, 127, 0.15); }
+/* Inactive while the article loads (or if it failed): in place, so the header doesn't shift. */
+.article-save:disabled { opacity: 0.35; cursor: default; background: none; }
 
 /* Article sheet: rises from the bottom, leaving a strip of the card visible above it. */
 .sheet-layer {

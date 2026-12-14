@@ -111,7 +111,7 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - **D. Article HTML**: `action=parse&page=P&redirects=1&prop=text|displaytitle&disableeditsection=1&disabletoc=1` (plus the standard params and `maxage`). One call per article. Response size is large for big articles (914 KB of HTML for "Albert Einstein", before compression), so expect a visible loading state on slow connections. CORS and the link format are verified.
 - Render the returned HTML in the sheet after sanitizing it (DOMPurify). No Wikipedia scripts. Reading layout is section 17.
 - Show a loading state while D runs; on error, show the message and a retry button inside the sheet.
-- The header has a save button (☆/★) for the page and the × close button.
+- The header has a save button (☆/★) for the page and the × close button. All three header buttons (open on Wikipedia, save, close) are in place from the moment the sheet opens, so nothing shifts when the article arrives; the star is dimmed and inactive until the page has loaded (and stays so if it fails).
 - Dismiss: ×, Esc, tap the card strip above the sheet, or drag the sheet down (touch); returns to the same card, feed unchanged.
 - The last 10 parsed articles and the scroll position of each are kept in memory, so reopening one is instant and, when coming back through history, at the same spot.
 - Link clicks are intercepted:
