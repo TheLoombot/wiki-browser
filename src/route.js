@@ -35,7 +35,7 @@ export function routeFor(feed, card) {
 
 // Parse a location hash into { kind: 'saved' | 'search' | 'list' | 'page' | 'category', ... } or null.
 export function parseRoute(hash) {
-  const path = (hash ?? '').replace(/^#\/?/, '').replace(/[?&](?:text=\d|heading=\w+)$/, ''); // debug suffixes that force a card look: ?text=N, ?heading=name (feed-view.js)
+  const path = (hash ?? '').replace(/^#\/?/, '').replace(/[?&](?:text=\d|heading=\w+|words=\w+)$/, ''); // debug suffixes that force a card look: ?text=N, ?heading=name, ?words=lines|boxes (feed-view.js)
   if (!path) return null;
   const slash = path.indexOf('/');
   const first = slash === -1 ? path : path.slice(0, slash);

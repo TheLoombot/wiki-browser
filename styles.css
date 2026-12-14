@@ -747,6 +747,24 @@ button {
 .subtitle .w:last-child { padding-right: 10px; }
 .subtitle .w.in { visibility: visible; }
 
+/* Word by word, "lines" look: the caption's boxes (one per line, as for a whole caption) are all
+   there from the start, and each word's text appears in them in turn. Outlined cards have no
+   boxes, so they keep their own one-word-at-a-time look. */
+.card[data-word-look="lines"]:not([data-outline="1"]) .subtitle.words > span {
+  padding: 4px 10px;
+  background: var(--cap-bg, #000);
+  color: var(--cap-fg, #fff);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.card[data-word-look="lines"]:not([data-outline="1"]) .subtitle .w {
+  visibility: visible;
+  padding: 0;
+  background: none;
+  color: transparent;
+}
+.card[data-word-look="lines"]:not([data-outline="1"]) .subtitle .w.in { color: var(--cap-fg, #fff); }
+
 /* Saved items */
 .card-save {
   position: absolute;

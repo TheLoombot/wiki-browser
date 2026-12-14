@@ -427,8 +427,11 @@ export class FeedView {
     // Captions get a different tone from the card's own, and sit higher or lower from
     // card to card, centred 10–30% of the way up from the top of the bar (all cards).
     el.dataset.cap = String((tone + 1 + pick('caption-tone', PALETTE_SIZE - 1)) % PALETTE_SIZE);
-    // Three cards in five show their captions word by word.
-    el.dataset.words = pick('words', 5) < 3 ? '1' : '';
+    // Three cards in five show their captions word by word. Half of those keep a box behind each
+    // word as it appears ("boxes"); the other half show every line's box up front and fill it
+    // word by word ("lines"). ?words=lines or ?words=boxes forces one on every card.
+    el.dataset.words = FORCED_WORD_LOOK || pick('words', 5) < 3 ? '1' : '';
+    el.dataset.wordLook = FORCED_WORD_LOOK ?? (pick('word-look', 2) ? 'lines' : 'boxes');
     // One card in four has outlined letters instead of a coloured box.
     el.dataset.outline = pick('outline', 4) === 0 ? '1' : '';
     // (percent of the space above the bar, from its top edge: nine steps from 10% to 30%)
@@ -803,6 +806,12 @@ export class FeedView {
 // Read once at load: the address bar is rewritten as the cards change.
 const FORCED_TEXT_STYLE =
   new URLSearchParams(location.search).get('text') ?? location.hash.match(/[?&]text=(\d)/)?.[1] ?? null;
+
+// ?words=lines|boxes (like ?text=) forces word-by-word captions in one look on every card.
+const FORCED_WORD_LOOK = (() => {
+  const wanted = new URLSearchParams(location.search).get('words') ?? location.hash.match(/[?&]words=(\w+)/)?.[1];
+  return wanted === 'lines' || wanted === 'boxes' ? wanted : null;
+})();
 
 // How a photo card sets its title (data-heading; styles.css): the original, plus the text-only
 // cards' poster, stacked-words and highlighter looks, and a ruled index.
