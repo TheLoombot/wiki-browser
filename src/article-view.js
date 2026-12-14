@@ -12,6 +12,7 @@ const MIN_ZOOMABLE = 24; // photos shown narrower than this (the tiniest inline 
 const SLIDE_MS = 320; // keep in sync with the transitions in styles.css
 
 const viewer = new PhotoViewer(); // one for the page: it covers every column's article
+export { viewer as photoViewer };
 
 export class ArticleView {
   // onFollow(title): an internal article link was tapped. onRequestClose(): close button,

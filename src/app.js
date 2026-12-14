@@ -8,6 +8,7 @@ import { Feed, SearchFeed, SavedFeed, ListFeed } from './feed.js';
 import { loadList } from './lists.js';
 import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
+import { photoViewer } from './article-view.js';
 import { PanelView } from './panel-view.js';
 import { routeFor, parseRoute } from './route.js';
 
@@ -302,12 +303,22 @@ async function swapFeed(load) {
 }
 
 window.addEventListener('popstate', (e) => {
+  // The photo viewer covers everything: back or forward (buttons, edge swipe, a touchpad swipe)
+  // only closes it, and the history position goes back to where it was, so the feed under it
+  // does not move. (The viewer has no history entry of its own, which would cut off the
+  // forward history.)
+  const viewerWasOpen = photoViewer.isOpen;
+  if (viewerWasOpen) photoViewer.hide();
   // An entry we didn't create: the address bar was edited, so open what it now points at.
   if (!e.state) {
     openFeed(() => feedForRoute(parseRoute(location.hash)), { reuseEntry: true });
     return;
   }
   const target = e.state.depth;
+  if (viewerWasOpen) {
+    if (target !== depth) history.go(depth - target);
+    return;
+  }
   if (target === depth) return;
   finishEnter();
   panel.hide();
