@@ -28,6 +28,17 @@
     { "type": "category", "id": "Category:Video game bosses", "title": "Video game bosses", "weight": 1 },
     { "type": "category", "id": "Category:Handheld game consoles", "title": "Handheld game consoles", "weight": 1 },
     { "type": "category", "id": "Category:Video game clones", "title": "Video game clones", "weight": 1 },
-    { "type": "category", "id": "Category:Atari 2600 games", "title": "Atari 2600 games", "weight": 1 }
+    { "type": "category", "id": "Category:Atari 2600 games", "title": "Atari 2600 games", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings about death", "title": "Paintings about death", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings of dogs", "title": "Paintings of dogs", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Metropolitan Museum of Art", "title": "Paintings in the Metropolitan Museum of Art", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the National Gallery of Art", "title": "Paintings in the National Gallery of Art", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Rijksmuseum", "title": "Paintings in the Rijksmuseum", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Uffizi", "title": "Paintings in the Uffizi", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Musée d'Orsay", "title": "Paintings in the Musée d'Orsay", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Hermitage Museum", "title": "Paintings in the Hermitage Museum", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Museum of Modern Art (New York City)", "title": "Paintings in the Museum of Modern Art (New York City)", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Art Institute of Chicago", "title": "Paintings in the Art Institute of Chicago", "weight": 1 },
+    { "type": "category", "id": "Category:Paintings in the Museum of Fine Arts, Boston", "title": "Paintings in the Museum of Fine Arts, Boston", "weight": 1 }
   ]
 }
