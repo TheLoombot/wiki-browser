@@ -242,7 +242,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 ## 17. Article reading layout (built 2026-12-09)
 - **Open on Wikipedia:** an ↗ button in the article header (before ☆ and ×) links to `en.wikipedia.org/wiki/<title>` for the article shown. It opens in a new tab (`noopener`) and follows the sheet when you follow links inside it.
 - Notices are removed: hatnotes, maintenance banners, short-description lines, the contents box.
-- The infobox and other side tables (infobox, sidebar, vertical navbox) are moved below the first paragraph and folded into a collapsed "Quick facts" box.
+- The infobox and other side tables (infobox, sidebar, vertical navbox) are moved below the first paragraph and put in a "Quick facts" box that starts expanded (the reader can fold it).
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.
 - Colours stay Wikipedia-like (white or dark page, blue links); the palette is deliberately not used in the article sheet. Collapsible sections are not planned.
 

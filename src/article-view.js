@@ -294,7 +294,7 @@ export class ArticleView {
 }
 
 // Reading layout: drop the notices that sit above the text, then move the infobox and
-// other side tables below the first paragraph, folded into a "Quick facts" disclosure.
+// other side tables below the first paragraph, in a "Quick facts" disclosure that starts open.
 const NOISE = '.hatnote, .dablink, .ambox, .shortdescription, .sistersitebox, .toc, #toc';
 const SIDE_TABLES = 'table.infobox, table.sidebar, table.vertical-navbox, table.infobox_v2';
 
@@ -306,6 +306,7 @@ function reformat(frag) {
   if (!tables.length) return;
   const facts = document.createElement('details');
   facts.className = 'quick-facts';
+  facts.open = true;
   facts.append(document.createElement('summary'), ...tables);
   facts.firstChild.textContent = 'Quick facts';
 
