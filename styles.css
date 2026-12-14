@@ -1004,6 +1004,19 @@ button {
 /* Minimal styling for parsed Wikipedia HTML. */
 .article-body a { color: var(--link); text-decoration: none; }
 .article-body a.dead-link { color: inherit; cursor: text; }
+/* Links that leave the app (new tab): Wikipedia's own "external link" mark, a box with an arrow
+   leaving its corner. A mask over currentColor, so it matches the link in light and dark. */
+.article-body a.ext-link::after {
+  content: '';
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.25em;
+  background: currentColor;
+  --ext-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 2H3a1.5 1.5 0 0 0-1.5 1.5v5.5A1.5 1.5 0 0 0 3 10.5h5.5A1.5 1.5 0 0 0 10 9V7'/%3E%3Cpath d='M7.5 1.5h3v3M10.5 1.5 5.5 6.5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ext-icon) center / contain no-repeat;
+  mask: var(--ext-icon) center / contain no-repeat;
+}
 .article-body img { max-width: 100%; height: auto; }
 .article-body h2, .article-body h3 {
   font-family: var(--serif);

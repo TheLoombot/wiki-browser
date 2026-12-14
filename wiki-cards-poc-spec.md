@@ -117,7 +117,8 @@ action=query&pageids=1|2|3&prop=pageimages|description
 - Link clicks are intercepted:
   - Internal article link (`href="/wiki/Title"`, no namespace prefix, not a red link with class `new`): run 5.4 for that title and slide to the new feed (a new column). The sheet is not closed: it stays open in the column we leave (5.6).
   - Same-page anchor (`#...`, e.g. footnotes): jump (instantly) so the target sits just below the sticky header.
-  - Red links, other namespaces (File:, Category:, Help:, etc.) and external links: do nothing. Style them as plain text.
+  - External links (any `http(s)` address off Wikipedia: references, "External links", Commons, Wikidata, other-language wikis) and other namespaces (File:, Category:, Help:, Wikipedia:, Special: etc., opened on en.wikipedia.org): a real link in the link colour with Wikipedia's own external-link mark after it (a box with an arrow, an SVG mask over the link colour), opening in a new tab with `rel="noopener noreferrer"` (so the destination does not see which article was being read). Not intercepted by the app. Class `ext-link`. Decided 2026-12-14: the mark is on every such link, references included.
+  - Red links and addresses that are not http(s) (`mailto:`, `tel:`): do nothing. Style them as plain text (class `dead-link`).
 
 ### 5.6 Back stack
 - Following a link pushes the current feed (category, loaded cards, current card) onto a stack and adds a browser history entry (`history.pushState`). The new feed slides in from the right (the old one slides out to the left).

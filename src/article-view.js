@@ -241,8 +241,15 @@ export class ArticleView {
         a.setAttribute('href', WIKI_BASE + encodeURIComponent(link.title.replace(/ /g, '_')));
       } else if (link.kind === 'anchor') {
         a.dataset.anchor = link.id ?? '';
+      } else if (link.kind === 'external' && !a.querySelector('img')) {
+        // (An image's own link to its File: page stays dead: a tap on a photo opens the viewer.)
+        // Leaves the app: a new tab, and no referrer so the site cannot see which article this was.
+        a.setAttribute('href', link.url);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.classList.add('ext-link');
       } else {
-        // Red links, other namespaces and external links do nothing.
+        // Red links, image wrappers and unusable addresses (mailto:, tel: ...) do nothing.
         a.removeAttribute('href');
         a.classList.add('dead-link');
       }
@@ -262,6 +269,7 @@ export class ArticleView {
     }
     const a = e.target.closest('a');
     if (!a || !this.body.contains(a)) return;
+    if (a.classList.contains('ext-link')) return; // the browser opens it in a new tab
     e.preventDefault();
     if (a.dataset.title) {
       this.onFollow(a.dataset.title);
