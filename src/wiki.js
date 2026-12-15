@@ -330,6 +330,7 @@ const BOILERPLATE_FILES = [
   // Template-driven: one picture pushed onto many unrelated pages by a sidebar, stub or infobox
   // template (usage checked with list=imageusage).
   /^kasteroids\.svg$/, // the shoot-'em-up stub icon
+  /^dab list/, // the set-index / "same common name" notice icon (Pigeonpea pod borer)
   /^pacific ocean laea location map\.svg$/, // island infobox map
   /^(waves in pacifica 1|046cupolaspietro|blue ipod nano)\.jpg$/, // ocean, Christianity and 2000s sidebars
   /^cyclone catarina from the iss/, // weather sidebar
