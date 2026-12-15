@@ -1,6 +1,7 @@
 // Wikipedia calls used by the app (spec section 5.1, calls A–D).
 import { CONFIG } from './config.js';
 import { request, queryAll } from './api.js';
+import { STUB_ICONS, STUB_PICTURES } from './stub-icons.js';
 
 const EXTRACT_LIMIT = 20; // exlimit max (verified)
 const PAGEIDS_LIMIT = 50; // pageids per call for anonymous users
@@ -347,8 +348,11 @@ const FLAG_TITLE = /\bflags?\b/i;
 export const isBoilerplateFile = (name, pageTitle = '') => {
   const clean = name.replace(/_/g, ' ').toLowerCase();
   if (FLAG_FILE.test(clean) && !FLAG_TITLE.test(pageTitle)) return true;
-  return BOILERPLATE_FILES.some((re) => re.test(clean));
+  return STUB_ICONS.has(clean) || BOILERPLATE_FILES.some((re) => re.test(clean));
 };
+// The painting each painting-stub box shows. A real picture (often the lead of its own article), so
+// only slideshows and borrowed photos skip it, never a card's own lead image.
+const isStubPicture = (name) => STUB_PICTURES.has(name.replace(/_/g, ' ').toLowerCase());
 // Titles of the pages we have seen, for the check above (the file lists don't carry them).
 const pageTitles = new Map();
 const extras = new Map();
@@ -395,7 +399,10 @@ function buildSlides(files, pageTitle = '') {
     .filter((f) => !isGif(f) && f.mime?.startsWith('image/') && f.width >= MIN_WIDTH && f.height >= MIN_HEIGHT)
     .sort(bigFirst)
     .map((f) => toSlide(f, 'image', f.thumburl ?? f.url));
-  return [...videos, ...gifs, ...images].filter((slide) => !isBoilerplateFile(fileName(slide.src), pageTitle));
+  return [...videos, ...gifs, ...images].filter((slide) => {
+    const name = fileName(slide.src);
+    return !isBoilerplateFile(name, pageTitle) && !isStubPicture(name);
+  });
 }
 
 const fileRecord = (p) =>
