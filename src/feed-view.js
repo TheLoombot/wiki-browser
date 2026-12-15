@@ -1,7 +1,7 @@
 // One vertical, snap-scrolling feed of cards (spec sections 4, 5.2).
 import { isPageSaved, togglePage, setSaveButton, savedPages } from './saved.js';
 import { ArticleView } from './article-view.js';
-import { introText, extraImages, pageWithCategories, knownCategories, subcategories } from './wiki.js';
+import { introText, extraImages, subcategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 import { trait } from './look.js';
@@ -517,15 +517,12 @@ export class FeedView {
     const cats = document.createElement('button');
     cats.type = 'button';
     cats.className = 'card-cats';
-    cats.setAttribute('aria-label', 'Other categories for this page');
-    cats.title = 'Other categories for this page';
+    cats.setAttribute('aria-label', 'Page details');
+    cats.title = 'Page details';
     cats.innerHTML =
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>';
     cats.addEventListener('click', (e) => {
       e.stopPropagation(); // never falls through to the card (which would open the article)
-      // Inactive until the count is known (or the lookup failed, when the menu can retry), and
-      // when there is nothing to show.
-      if (el.catCount === 0 || (el.catCount === undefined && !el.catsFailed)) return;
       this.onCategories(card, el);
     });
     cats.addEventListener('keydown', (e) => {
@@ -534,11 +531,6 @@ export class FeedView {
     el.append(save, cats, subtitle);
     el.saveButton = save;
     el.catsButton = cats;
-    cats.classList.add('empty'); // dimmed and inert until the page's categories are known
-    cats.setAttribute('aria-disabled', 'true');
-    // Pages we have looked up before (in another category, say) show their badge at once.
-    const known = knownCategories(card.title);
-    if (known !== undefined) this.showCategoryCount(el, known);
 
     el.addEventListener('click', () => this.onOpen(card.title));
     el.addEventListener('keydown', (e) => {
@@ -616,40 +608,7 @@ export class FeedView {
     this.captionTimer = setTimeout(() => {
       this.startCaptions(el);
       this.startSlides(el);
-      this.countCategories(el);
     }, 600);
-  }
-
-  // The layers button shows how many other categories the page is in, and is disabled when
-  // there are none. Looked up once the card has settled (the menu reuses the same cached call).
-  async countCategories(el) {
-    if (el.catCount !== undefined) return;
-    try {
-      this.showCategoryCount(el, await pageWithCategories(el.dataset.title));
-    } catch (err) {
-      console.warn('No category count', err);
-      // Let the button try again (the menu repeats the lookup and shows the error).
-      el.catsFailed = true;
-      el.catsButton.classList.remove('empty');
-      el.catsButton.setAttribute('aria-disabled', 'false');
-    }
-  }
-
-  showCategoryCount(el, found) {
-    const others = (found?.categories ?? []).filter((c) => c.title !== this.feed?.category).length;
-    // The sheet also has the place and nearby pages, so a page with coordinates always opens it.
-    const hasPlace = Boolean(found?.coords);
-    el.catCount = others + (hasPlace ? 1 : 0);
-    const button = el.catsButton;
-    button.querySelector('.cats-badge')?.remove();
-    button.classList.toggle('empty', el.catCount === 0);
-    button.setAttribute('aria-disabled', el.catCount === 0 ? 'true' : 'false');
-    if (others > 0) {
-      const badge = document.createElement('span');
-      badge.className = 'cats-badge';
-      badge.textContent = String(others);
-      button.append(badge);
-    }
   }
 
   // Cards with more slides available (photos, GIFs, short clips) cross-fade through them; see

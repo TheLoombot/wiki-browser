@@ -1,4 +1,4 @@
-// The "other categories for this page" menu: a small list that drops down near the layers
+// The "other categories for this page" menu: a small list that drops down near the details
 // button, over the page. Categories load when the menu opens (one call, cached by the caller's
 // wiki module), so cards that are never asked cost nothing.
 import { pageWithCategories, categoryCounts, placeDetails } from './wiki.js';

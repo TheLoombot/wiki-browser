@@ -91,15 +91,11 @@ export async function cardDetails(members) {
 
 // Call B: one page's card data plus its visible categories and sort keys.
 // Returns null when the page doesn't exist.
-const categoryCache = new Map(); // title -> promise, so the badge and the menu share one call
-const categoryResults = new Map(); // title -> result, once known (for instant, synchronous reads)
-
-export const knownCategories = (title) => categoryResults.get(title);
+const categoryCache = new Map(); // title -> promise, so repeat opens share one call
 
 export function pageWithCategories(title) {
   if (!categoryCache.has(title)) {
     const request = fetchPageWithCategories(title);
-    request.then((found) => categoryResults.set(title, found), () => {});
     categoryCache.set(title, request);
     request.catch(() => categoryCache.delete(title)); // retry after a failure
   }

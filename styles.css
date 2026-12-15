@@ -205,7 +205,7 @@ body.modal-open { overflow: hidden; }
 /* Moving between feeds (--back or --fwd: 0 to 1): the neighbouring feed sits just off one
    edge and both feeds slide together. */
 #stage { --back: 0; --fwd: 0; }
-/* How far the page is dimmed behind a modal (article sheet, search, layers menu). */
+/* How far the page is dimmed behind a modal (article sheet, search, details menu). */
 :root { --scrim: rgba(0, 0, 0, 0.6); --hit: 44px; /* the smallest tap target; everything is spaced in steps of 4px */
   --inset: 12px; /* gap from the screen edge for controls that float over a card */
   --bar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); /* height of the category bar: border, padding and one row of 44px buttons; it grows only when the name needs more lines */ }
@@ -874,26 +874,12 @@ button {
 }
 .card[data-word-look="lines"]:not([data-outline="1"]) .subtitle .w.in { color: var(--cap-fg, #fff); }
 
-/* Saved items */
-.card-save {
+/* Saved items: the star and the info button, two rounded squares like the bar's buttons
+   (same size, 12px corners, the outlined translucent fill and the same press feedback),
+   one above the other on the 4px grid. */
+.card-save, .card-cats {
+  touch-action: manipulation;
   position: absolute;
-  top: max(var(--inset), env(safe-area-inset-top));
-  right: var(--inset);
-  z-index: 3;
-  width: var(--hit);
-  height: var(--hit);
-  padding: 0;
-  border: 0;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-size: 22px;
-  line-height: 1;
-}
-.card-save[aria-pressed="true"],
-.article-save[aria-pressed="true"] { color: var(--accent); }
-.card-cats {
-  position: absolute;
-  top: calc(max(var(--inset), env(safe-area-inset-top)) + var(--hit) + 8px);
   right: var(--inset);
   z-index: 3;
   display: grid;
@@ -902,33 +888,23 @@ button {
   height: var(--hit);
   padding: 0;
   border: 0;
-  background: rgba(0, 0, 0, 0.45);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
   color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  transition: background 120ms, transform 120ms;
 }
-.card-save, .card-cats { transition: background 120ms, transform 120ms; }
-.card-save:focus-visible, .card-cats:focus-visible { background: rgba(0, 0, 0, 0.7); }
-@media (hover: hover) { .card-save:hover, .card-cats:hover { background: rgba(0, 0, 0, 0.7); } }
-.card-save:active, .card-cats:active, .card-save.pressed, .card-cats.pressed { background: rgba(0, 0, 0, 0.8); transform: scale(0.94); }
-.card-cats.empty:hover, .card-cats.empty:active, .card-cats.empty.pressed { background: rgba(0, 0, 0, 0.45); transform: none; }
-.card-cats .cats-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  color: #111;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-  pointer-events: none;
-}
-.card-cats.empty { opacity: 0.35; cursor: default; }
+.card-save { top: max(var(--inset), env(safe-area-inset-top)); }
+.card-cats { top: calc(max(var(--inset), env(safe-area-inset-top)) + var(--hit) + 8px); }
+.card-save[aria-pressed="true"],
+.article-save[aria-pressed="true"] { color: var(--accent); }
+.card-save:focus-visible, .card-cats:focus-visible { background: rgba(255, 255, 255, 0.2); }
+@media (hover: hover) { .card-save:hover, .card-cats:hover { background: rgba(255, 255, 255, 0.2); } }
+.card-save:active, .card-cats:active, .card-save.pressed, .card-cats.pressed { background: rgba(255, 255, 255, 0.28); transform: scale(0.94); }
 .panel-saved ul { margin-bottom: 8px; }
-/* Other categories for a page: drops down from the layers button, over the card. */
+/* Other categories for a page: drops down from the details button, over the card. */
 .cat-menu {
   position: absolute;
   top: calc(max(12px, env(safe-area-inset-top)) + 168px);
@@ -1450,8 +1426,8 @@ button {
 html[data-motion="still"] .card.active .slide:not(.motion).show .photo,
 html[data-motion="still"] .card.active .slide:not(.motion).leaving .photo { animation: none; }
 
-/* A button's own children never take the tap: if one is replaced mid-tap (the count badge
-   arriving, say) the click would otherwise land on the card behind and open the article. */
+/* A button's own children never take the tap: if one is replaced mid-tap (an icon
+   swapped mid-tap, say) the click would otherwise land on the card behind and open the article. */
 .card-save > *, .card-cats > * { pointer-events: none; }
 html.pv-open, html.pv-open body { overscroll-behavior: none; }
 .pv-strip { overscroll-behavior-x: none; }

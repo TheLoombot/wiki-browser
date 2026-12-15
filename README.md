@@ -16,14 +16,14 @@ Open http://localhost:8000.
 
 ## Use
 - Scroll (or swipe, or arrow keys / j k) to move through the category.
-- The category bar along the bottom has the category's name, search and the dice, side by side. The ▲ ▼ buttons (previous and next page) float over the photo at the lower right, above the bar. While the article, the search popover or the layers menu is up, the page behind is dimmed and can't be touched; a tap outside only closes it.
+- The category bar along the bottom has the category's name, search and the dice, side by side. The ▲ ▼ buttons (previous and next page) float over the photo at the lower right, above the bar. While the article, the search popover or the details menu is up, the page behind is dimmed and can't be touched; a tap outside only closes it.
 - Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
 - The ↗ button in the article header opens the page on Wikipedia in a new tab.
 - The address bar follows the card (`#/cat/{category}/{page}`); open or share it to land on the same page in the same category. `#/cat/{category}` starts that category at a random page. `#/page/{page}` opens a page with no category or list given, in one of its own categories.
 - Tap a link in the article to open that page as a card in one of its categories, in a new column. The article stays open in the column you left; browser back returns to it as you left it.
 - Browser back and forward only move between columns. The article sheet and the search popover are not history entries: close them with ×, Esc, a tap outside or a drag down.
 - ☆/★ saves a page (on a card or in the article header). The panel opens your saved pages.
-- The layers button on a card lists the page's other categories (while it is greyed out the page's categories are still loading and a tap does nothing); picking one swaps the current column, opened on that page with the rest of the category after it in random order. Search, saved pages and article links open a new column.
+- The details button (a bulleted list icon) on a card opens a sheet with the page's other categories (and its place and nearby pages, when it has coordinates). Nothing is fetched until it is tapped, so the card carries no count; picking a category swaps the current column, opened on that page with the rest of the category after it in random order. Search, saved pages and article links open a new column.
 - Tap the category's name in the bar (when it has a small triangle after it) for a list of its subcategories that hold pages of their own, alphabetical; picking one opens it as a new column at a random page, so Back returns to the parent. The triangle points down while the list is open.
 - Tap a photo in the article (any Wikimedia photo wider than 24 px that is not on the icon blocklist) for the full-screen viewer: swipe sideways (or two-finger swipe on a touchpad, arrow keys, or the hover arrows with a mouse) between the article's photos, pinch, double-tap or ctrl+wheel to zoom, drag to pan, swipe down or tap beside the photo to close. Sharper versions load as you go (no extra API calls: they are URL rewrites of the article's own thumbnails).
 - A search with no results says so under the search box and stays there, so you can search again; the button shows a spinner while it runs.
@@ -43,7 +43,7 @@ Open http://localhost:8000.
 - `src/route.js`: permanent links (the address bar follows the card, `#/cat/{category}/{page}`). `src/look.js`: the per-title choice of a card's tone and caption style (same page, same look). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
 - `src/look-menu.js` and `src/look-settings.js`: the sliders button in the category bar opens a panel to try colour palettes, the card's caption and title styles, caption speed and photo motion (kept in this browser).
 - `src/photo-viewer.js`: the article's full-screen photo viewer. `scripts/icon-census.mjs`, `scripts/stub-icon-census.mjs` (with `scripts/make-stub-icons.mjs`, which writes `src/stub-icons.js`: the pictures Wikipedia's stub boxes show) and `scripts/subcategory-census.mjs`: one-off analyses (which files repeat across pages; how much sits in subcategories), run by hand.
-- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
+- `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the details menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
 
 ## First run: browser checks (spec section 9)
 Open `checks.html` (e.g. http://localhost:8000/checks.html) and click Run checks; it tests CORS, the `Api-User-Agent` header, caching, image widths, the starting categories and more. Or by hand in devtools Network and Console:
