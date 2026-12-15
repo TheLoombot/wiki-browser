@@ -41,6 +41,7 @@ Open http://localhost:8000.
 - `src/wiki.js`: Wikipedia calls (members, card details, categories, article HTML).
 - `src/feed.js`: feed model (random start, open-at-article, loading both ways).
 - `src/route.js`: permanent links (the address bar follows the card, `#/cat/{category}/{page}`). `src/look.js`: the per-title choice of a card's tone and caption style (same page, same look). `src/saved.js`: saved pages (localStorage). `src/captions.js`: caption splitting and playback. `src/slideshow.js`: the media slideshow behind a card.
+- `src/look-menu.js` and `src/look-settings.js`: the sliders button in the category bar opens a panel to try colour palettes, the card's caption and title styles, caption speed and photo motion (kept in this browser).
 - `src/photo-viewer.js`: the article's full-screen photo viewer. `scripts/icon-census.mjs`, `scripts/stub-icon-census.mjs` (with `scripts/make-stub-icons.mjs`, which writes `src/stub-icons.js`: the pictures Wikipedia's stub boxes show) and `scripts/subcategory-census.mjs`: one-off analyses (which files repeat across pages; how much sits in subcategories), run by hand.
 - `src/feed-view.js`, `src/article-view.js`, `src/panel-view.js`, `src/category-menu.js` (the layers menu), `src/sheet-drag.js`, `src/app.js`: UI, sheets and back stack.
 

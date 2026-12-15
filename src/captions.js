@@ -31,24 +31,28 @@ export function chunkCaptions(text) {
 
 const RESTART_MS = 1200; // blank pause before the captions loop
 
-// Every caption timing below is scaled by this (1.1 = 10% slower than the original pacing).
-const PACE = 1.1;
-const PROMPT_MIN_MS = Math.round(2600 * PACE); // the closing "(tap to read more)" stays up at least this long
-const WORD_HOLD_MS = Math.round(400 * PACE); // how long a finished caption stays up in word-by-word mode
+// Every caption timing below is scaled by this (1.1 = 10% slower than the original pacing). The
+// look menu changes it (look-settings.js); it takes effect from the next caption.
+let pace = 1.1;
+export function setPace(value) {
+  pace = value;
+}
+const promptMinMs = () => Math.round(2600 * pace); // the closing "(tap to read more)" stays up at least this long
+const wordHoldMs = () => Math.round(400 * pace); // how long a finished caption stays up in word-by-word mode
 
 // Pause after a word, in ms: proportional to its length (letters and digits), with random
 // variation of about 20% either way, plus a slight extra pause after punctuation.
 export function wordDelayMs(word, rand = Math.random) {
   const length = word.replace(/[^\p{L}\p{N}]/gu, '').length;
-  const ms = Math.min(800, 70 + length * 48) * PACE + punctuationPauseMs(word);
+  const ms = Math.min(800, 70 + length * 48) * pace + punctuationPauseMs(word);
   return Math.round(ms * (0.8 + rand() * 0.4));
 }
 
 // The extra pause after a word that ends in punctuation (0 if it doesn't).
 export function punctuationPauseMs(word) {
   const end = word.replace(/["”’')\]]+$/, '');
-  if (/[.!?…]$/.test(end)) return Math.round(250 * PACE);
-  if (/[,;:\u2013\u2014-]$/.test(end)) return Math.round(150 * PACE);
+  if (/[.!?…]$/.test(end)) return Math.round(250 * pace);
+  if (/[,;:\u2013\u2014-]$/.test(end)) return Math.round(150 * pace);
   return 0;
 }
 
@@ -57,7 +61,7 @@ export function punctuationPauseMs(word) {
 // and punctuation pause after the last word. So a line takes as long either way.
 export function captionMs(caption) {
   const words = caption.split(' ');
-  let ms = WORD_HOLD_MS + punctuationPauseMs(words[words.length - 1]);
+  let ms = wordHoldMs() + punctuationPauseMs(words[words.length - 1]);
   for (const word of words.slice(0, -1)) ms += wordDelayMs(word, () => 0.5);
   return Math.round(ms);
 }
@@ -114,7 +118,7 @@ export class CaptionPlayer {
       this.revealWords(token, chunks, i);
       return;
     }
-    const ms = i === chunks.length - 1 ? Math.max(captionMs(chunks[i]), PROMPT_MIN_MS) : captionMs(chunks[i]);
+    const ms = i === chunks.length - 1 ? Math.max(captionMs(chunks[i]), promptMinMs()) : captionMs(chunks[i]);
     this.show(chunks[i], ms);
     this.timer = setTimeout(() => this.step(token, chunks, i + 1), ms);
   }
@@ -142,7 +146,7 @@ export class CaptionPlayer {
       // in punctuation (but not the length-based pause, which would stack on the hold).
       this.timer =
         j === spans.length - 1
-          ? setTimeout(() => this.step(token, chunks, i + 1), WORD_HOLD_MS + punctuationPauseMs(words[j]))
+          ? setTimeout(() => this.step(token, chunks, i + 1), wordHoldMs() + punctuationPauseMs(words[j]))
           : setTimeout(
               () => next(j + 1),
               wordDelayMs(words[j], () => trait(this.seed, `delay:${chunks[i]}:${j}`, 1000) / 1000),

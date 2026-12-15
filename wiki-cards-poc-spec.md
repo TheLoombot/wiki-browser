@@ -309,6 +309,14 @@ The address bar holds a hash route (hashes, so no server rewrites are needed on 
 
 **20.4 Search.** The search runs before the new column opens. No results (or a failed lookup) is shown under the search box and the panel stays open; while it runs the Search button shows a spinner. A column that fails to load for another reason hides the page arrows and leaves search and the dice working; Retry is shown only for errors worth retrying.
 
+## 21. The look menu (built 2026-12-15)
+
+A sliders button in the category bar (left of search and the dice) opens a compact panel in the middle band of the screen (`src/look-menu.js`), between the title at the top and the captions low down, so both stay visible. Its scrim is clear, every choice applies at once, and one tab shows at a time (Look, Captions, Title, More). Chips sit on a fixed grid with fixed labels, so nothing resizes or moves when one is chosen. A tap outside or Esc closes it, and it closes on any navigation. Settings are kept in this browser (`localStorage`, key `wiki-cards-look`, `src/look-settings.js`) and applied on load.
+
+- **Look** (colours, ink and fonts together; each button shows its name in its own font, and the five colour dots): Default (banana, bubblegum, white, mint, sky), Cabinet (dark academia: oxblood, bronze, forest, indigo, plum, light ink, a book serif), View-Master (saturated 1950s tones, geometric sans), Split-flap (near-black and amber, monospace) and Polaroid (soft pastels, handwriting). A look redefines the five `--pal-N-*` tones under `html[data-theme="…"]` in styles.css (text colour by contrast, at least 4.5:1), sets `--ink` for text-only cards (light on the dark looks) and the card-title and caption fonts `--look-title` and `--look-caption`. The article sheet keeps its own fonts and colours.
+- **Captions** and **Title** (the card on screen, remembered by page title until the page is closed): Captions are Auto, Whole, Words, Word lines or Outlined; Title is Auto, Classic (photo cards only), Poster, Index, Stacked or Marker (text-only cards map these to their four numbered styles). The note above the chips says what Auto currently is.
+- **More:** caption speed (Faster 0.9, Normal 1.1, Slower 1.4; `pace` in `src/captions.js`), photos Moving or Still (`html[data-motion]`), captions On or Off.
+
 ## Appendix A: later (not POC)
 Kept from the original brief for the offline / top-1M phase; unverified:
 - Popularity: pageviews top endpoint gives only 1,000 per day or month. For 1M, use monthly `pageview_complete` dumps; credit redirect views to the target via the `redirect` table.

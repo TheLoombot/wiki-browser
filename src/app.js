@@ -9,6 +9,8 @@ import { loadList } from './lists.js';
 import { savedPages, onSavedChange } from './saved.js';
 import { FeedView } from './feed-view.js';
 import { photoViewer } from './article-view.js';
+import { LookMenu } from './look-menu.js';
+import { onLookChange } from './look-settings.js';
 import { PanelView } from './panel-view.js';
 import { routeFor, parseRoute } from './route.js';
 
@@ -92,6 +94,13 @@ const categoryMenu = new CategoryMenu({
     }),
 });
 
+// The look menu (palette, caption and title styles) opens from the bar and acts on the column on screen.
+const lookMenu = new LookMenu({ stage, getView: () => views[depth] });
+// Caption speed or on/off changed: the caption on screen starts again with it.
+onLookChange((patch) => {
+  if ('pace' in patch || 'captions' in patch) views[depth]?.applyLookSettings();
+});
+
 // The address bar follows the card on screen (replaceState: no history entries, no events).
 function syncUrl(view) {
   if (view !== views[depth] || !view.feed?.current) return;
@@ -153,6 +162,7 @@ function makeView(load) {
     onSubcategories: (category, subs) => categoryMenu.showSubcategories(category, subs),
     onOpen: openArticle,
     onSearch: openPanel,
+    onLook: () => lookMenu.toggle(),
     onFollow: (title) => openFeed(() => Feed.openAt(wiki, CONFIG, title)),
     onRequestClose: () => view.article.close(),
     onArticleChange: syncModal,
@@ -246,6 +256,7 @@ function openPanel() {
 function openFeed(load, { reuseEntry = false, inPlace = false } = {}) {
   panel.hide();
   categoryMenu.close();
+  lookMenu.close();
   const previous = views[depth];
   dropForwardViews();
   depth += 1;
@@ -323,6 +334,7 @@ window.addEventListener('popstate', (e) => {
   finishEnter();
   panel.hide();
   categoryMenu.close();
+  lookMenu.close();
   const from = views[depth];
   const dir = target > depth ? 'fwd' : 'back';
   depth = target;
@@ -341,7 +353,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') panel.hide();
     return;
   }
-  if (categoryMenu.isOpen) return; // Esc closes it (the menu listens itself)
+  if (categoryMenu.isOpen || lookMenu.isOpen) return; // Esc closes it (the menu listens itself)
   if (e.key === 'ArrowDown' || e.key === 'j') {
     e.preventDefault();
     views[depth]?.step(1);

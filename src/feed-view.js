@@ -5,6 +5,7 @@ import { introText, extraImages, pageWithCategories, knownCategories, subcategor
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 import { trait } from './look.js';
+import { look } from './look-settings.js';
 
 // 'end' is only reached before the first search result; category feeds wrap (see feed.js).
 const EDGE_TEXT = {
@@ -63,8 +64,9 @@ export class FeedView {
   // load: () => Promise<Feed>; onOpen(title) opens the article view;
   // onSearch() is the tap on the bar's search button (opens the explore panel).
   // onFollow(title), onRequestClose(), onArticleChange(): from this column's article sheet.
-  constructor(container, { load, onRandom, onCurrent, onCategories, onSubcategories, onOpen, onSearch, onFollow, onRequestClose, onArticleChange }) {
+  constructor(container, { load, onRandom, onCurrent, onCategories, onSubcategories, onOpen, onSearch, onLook, onFollow, onRequestClose, onArticleChange }) {
     this.onOpen = onOpen;
+    this.onLook = onLook;
     this.onRandom = onRandom;
     this.onCurrent = onCurrent;
     this.onSearch = onSearch;
@@ -110,6 +112,11 @@ export class FeedView {
       this.labelText,
       column(
         'bar-tools',
+        this.makeBarButton(
+          'bar-look', 'Look: palette and text styles',
+          '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+          () => this.onLook?.(),
+        ),
         this.makeBarButton(
           'bar-search', 'Search and saved pages',
           '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
@@ -434,6 +441,7 @@ export class FeedView {
     el.dataset.wordLook = FORCED_WORD_LOOK ?? (pick('word-look', 2) ? 'lines' : 'boxes');
     // One card in four has outlined letters instead of a coloured box.
     el.dataset.outline = pick('outline', 4) === 0 ? '1' : '';
+    el.autoCaption = { words: el.dataset.words, wordLook: el.dataset.wordLook, outline: el.dataset.outline };
     // (percent of the space above the bar, from its top edge: nine steps from 10% to 30%)
     const up = (10 + pick('caption-height', 9) * 2.5) / 100;
     el.style.setProperty('--sub-top', `calc((100% - var(--bar-h)) * ${1 - up})`);
@@ -459,6 +467,7 @@ export class FeedView {
       if (el.dataset.type === '2') stackWords(el.querySelector('h2'), card.title);
       if (el.dataset.type === '3') el.querySelector('h2').replaceChildren(textEl('span', card.title));
       el.dataset.long = card.title.length > 28 ? '1' : '';
+      el.autoTitle = titleStyleOf(el);
       if (el.saveButton) el.append(el.saveButton, el.catsButton);
       el.append(subtitle);
     };
@@ -480,6 +489,7 @@ export class FeedView {
       if (style === 'stacked') stackWords(heading, card.title);
       if (style === 'marker') heading.replaceChildren(textEl('span', card.title));
       el.dataset.long = card.title.length > 28 ? '1' : '';
+      el.autoTitle = titleStyleOf(el);
       el.append(lead, caption);
     } else {
       textOnly();
@@ -537,8 +547,54 @@ export class FeedView {
         this.onOpen(card.title);
       }
     });
+    // A look picked for this page in the look menu stays picked while the app is open.
+    const picked = CARD_LOOK.get(card.title);
+    if (picked?.caption) setCaptionLook(el, picked.caption);
+    if (picked?.title) setTitleLook(el, picked.title);
     this.cardEls.set(card.uid, el);
     return el;
+  }
+
+  // What the look menu shows for the card on screen, or null when there is none.
+  lookInfo() {
+    const el = this.activeEl;
+    if (!el?.card) return null;
+    const picked = CARD_LOOK.get(el.card.title) ?? {};
+    return {
+      title: el.card.title,
+      hasImage: el.classList.contains('has-image'),
+      caption: picked.caption ?? 'auto',
+      titleStyle: picked.title ?? 'auto',
+      // What Auto means for this page (its own pick from the title), whatever is shown now.
+      autoCaption: captionModeOf(el.autoCaption),
+      autoTitle: el.autoTitle,
+    };
+  }
+
+  // patch: { caption?, title? }, each a style name or 'auto' (back to the title's own choice).
+  setCardLook(patch) {
+    const el = this.activeEl;
+    if (!el?.card) return;
+    const picked = { ...CARD_LOOK.get(el.card.title) };
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === 'auto') delete picked[key];
+      else picked[key] = value;
+    }
+    if (Object.keys(picked).length) CARD_LOOK.set(el.card.title, picked);
+    else CARD_LOOK.delete(el.card.title);
+    setCaptionLook(el, picked.caption ?? 'auto');
+    setTitleLook(el, picked.title ?? 'auto');
+    if (patch.caption !== undefined) this.restartCaptions();
+  }
+
+  // The look menu changed a setting: captions pick up the new speed, or stop and start.
+  applyLookSettings() {
+    this.restartCaptions();
+  }
+
+  restartCaptions() {
+    this.captions.stop();
+    if (this.activeEl) this.startCaptions(this.activeEl);
   }
 
   // The card settled on screen: start its Ken Burns zoom (CSS, via .active) and, after a
@@ -666,6 +722,7 @@ export class FeedView {
   }
 
   async startCaptions(el) {
+    if (look.captions === 'off') return;
     const pageid = Number(el.dataset.pageid);
     try {
       const chunks = chunkCaptions(await introText(pageid));
@@ -820,6 +877,50 @@ const FORCED_PHOTO_HEADING = (() => {
   const wanted = new URLSearchParams(location.search).get('heading') ?? location.hash.match(/[?&]heading=(\w+)/)?.[1];
   return PHOTO_HEADINGS.includes(wanted) ? wanted : null;
 })();
+
+// Looks picked in the look menu, by page title (kept until the page is closed).
+const CARD_LOOK = new Map();
+
+// A caption look ({ outline, words, wordLook }, as on a card's dataset) as one name: whole,
+// boxes, lines or outline.
+function captionModeOf({ outline, words, wordLook }) {
+  if (outline === '1') return 'outline';
+  return words === '1' ? wordLook : 'whole';
+}
+
+// mode: whole, boxes, lines, outline, or auto (what the title picked).
+function setCaptionLook(el, mode) {
+  const auto = el.autoCaption;
+  if (mode === 'auto') {
+    Object.assign(el.dataset, auto);
+    return;
+  }
+  el.dataset.outline = mode === 'outline' ? '1' : '';
+  el.dataset.words = mode === 'boxes' || mode === 'lines' ? '1' : mode === 'outline' ? auto.words : '';
+  if (mode === 'boxes' || mode === 'lines') el.dataset.wordLook = mode;
+}
+
+// Photo cards name their title look in data-heading; text-only cards number theirs in data-type.
+const TEXT_TYPES = { poster: '0', index: '1', stacked: '2', marker: '3' };
+const titleStyleOf = (el) =>
+  el.classList.contains('has-image') ? el.dataset.heading : (Object.keys(TEXT_TYPES).find((k) => TEXT_TYPES[k] === el.dataset.type) ?? 'poster');
+
+// style: classic (photo cards only), poster, index, stacked, marker, or auto.
+function setTitleLook(el, style) {
+  const wanted = style === 'auto' ? el.autoTitle : style;
+  if (!wanted || wanted === titleStyleOf(el)) return;
+  const photo = el.classList.contains('has-image');
+  if (!photo && !(wanted in TEXT_TYPES)) return;
+  const h2 = el.querySelector('h2');
+  if (!h2) return;
+  const title = el.card.title;
+  h2.replaceChildren(title);
+  h2.removeAttribute('aria-label');
+  if (photo) el.dataset.heading = wanted;
+  else el.dataset.type = TEXT_TYPES[wanted];
+  if (wanted === 'stacked') stackWords(h2, title);
+  if (wanted === 'marker') h2.replaceChildren(textEl('span', title));
+}
 
 // The "stacked words" style: the title in at most four lines, one or two words each, each
 // line its own span (styled by position in styles.css). Short words (of, the, D.) join the next.
