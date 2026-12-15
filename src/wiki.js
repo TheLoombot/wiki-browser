@@ -489,10 +489,13 @@ async function givePhotos(cards) {
 
 function toCard(page) {
   pageTitles.set(page.pageid, page.title);
+  // The page's main image, unless it is one of the blocklisted icons (then the card is bare, and
+  // borrows a real photo from the page's files like any card with no image).
+  const usable = page.thumbnail && !(page.pageimage && isBoilerplateFile(page.pageimage, page.title));
   return {
     pageid: page.pageid,
     title: page.title,
-    image: page.thumbnail
+    image: usable
       ? { src: page.thumbnail.source, width: page.thumbnail.width, height: page.thumbnail.height }
       : null,
     description: page.description ?? null,
