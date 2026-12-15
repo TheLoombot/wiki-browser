@@ -1100,6 +1100,7 @@ button {
 .article-body blockquote p { margin: 0 0 0.6em; }
 .article-body figure, .article-body .thumb { margin: 16px 0; float: none !important; }
 .article-body figcaption, .article-body .thumbcaption { color: var(--article-muted); font-size: 14px; }
+/* (article-view.js removes these before they are shown: keep HIDDEN_BOXES in step) */
 .article-body .navbox,
 .article-body .mw-editsection,
 .article-body .mw-empty-elt,

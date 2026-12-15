@@ -234,6 +234,10 @@ export class ArticleView {
       FORBID_TAGS: ['style', 'link', 'form', 'input', 'button', 'textarea', 'select'],
     });
 
+    // What the stylesheet hides (stub and message boxes, navboxes) is removed outright: hidden
+    // images would still be found by the photo viewer, and would load for nothing.
+    for (const el of frag.querySelectorAll(HIDDEN_BOXES)) el.remove();
+
     for (const img of frag.querySelectorAll('img')) {
       img.loading = 'lazy';
       const src = img.getAttribute('src');
@@ -315,6 +319,8 @@ export class ArticleView {
 
 // Reading layout: drop the notices that sit above the text, then move the infobox and
 // other side tables below the first paragraph, in a "Quick facts" disclosure that starts open.
+// Keep in step with the `display: none` rule in styles.css (".article-body .metadata" ...).
+const HIDDEN_BOXES = '.metadata, .navbox, .noprint, .mw-empty-elt, .mw-editsection';
 const NOISE = '.hatnote, .dablink, .ambox, .shortdescription, .sistersitebox, .toc, #toc';
 const SIDE_TABLES = 'table.infobox, table.sidebar, table.vertical-navbox, table.infobox_v2';
 
