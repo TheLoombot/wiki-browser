@@ -249,13 +249,17 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 - Body text is serif, 18 px, line height 1.7, in a column about 38 rem wide, with tables and the Quick facts box in the sans-serif UI font.
 - Colours stay Wikipedia-like (white or dark page, blue links); the palette is deliberately not used in the article sheet. Collapsible sections are not planned.
 
-## 18. Open items and follow-ups (as of the end of 2026-12-13)
+## 18. Open items and follow-ups (as of the end of 2026-12-15)
 
 **TODO**
 1. **Pile-up guard for other feed starts**: only the dice are guarded (one roll at a time, section 19). Hammering a category in the details menu, a subcategory in the bar, a search result or an article link can still start several loads and history entries.
 2. **Source mix**: all 39 sources weigh 1, so each themed category is as likely as Good articles (45,590 pages); small ones repeat quickly. Consider weights (or a floor on category size) if the dice feel samey. More candidates are in `data/category-ideas.md`.
 3. **hole.wiki**: DNS and HTTPS are done. Pull before the next push (GitHub may have added a `CNAME` file on the branch).
 4. **"Card jump?" (diagnosed 2026-12-13, fix written, not yet confirmed on a device).** The log showed the reader scrolled down to the fwd "Loading…" edge (scrollTop 1420, the edge's top), a batch of 20 arrived deferred until the scroll stopped, and the view then sat at 29820: exactly the edge's new position after 20 cards were inserted before it. The browser is scroll-snapped to the edge element and re-snaps to it when the layout changes, so the reader jumps a whole batch (card 1 to card 41) instead of moving to the next card. The same can happen at the back edge. Fix in `insertFwd` and `insertBack` (`src/feed-view.js`): if the reader is past the halfway point of the edge, set `scrollTop` to the first new card (fwd) or the card just above the old first one (back); a `landed` entry shows in the trace. To confirm: open a category from the details button, scroll to "Loading…" and wait; you should land on the next card, and "Card jump?" should not appear.
+5. **Written 2026-12-15, not yet confirmed on a device:** the double-tap fix in the photo viewer; back/forward closing the viewer; the stub icon on the Subtrade card and in its slideshow (`d82ede1`); the look menu's looks and fonts; the card's star and details buttons (outlined squares, bulleted-list icon, no badge).
+6. **Stub templates created after the crawl** are not covered: rerun `scripts/stub-icon-census.mjs` then `scripts/make-stub-icons.mjs` now and then.
+7. **Section links** like `/wiki/Foo#History` open at the top of the article instead of the section.
+8. **Tried and dropped 2026-12-15:** a slot-machine dial for the dice roll (not kept; no code remains).
 
 **Decided, no longer open**
 - 2026-12-13: everything built on 2026-12-12 and 2026-12-13 (photo viewer, subcategory list, photo-card titles, search changes) has been tested on a device, and the six new categories load. Search results stay in relevance order (not shuffled). The triangle after the category name is the cue for subcategories (the pill, chips and sheet ideas are dropped). No subcategories are added as sources for now. Sticky hover on touch is fine as it is. The Beats of Rage scales icon no longer shows, so no further file names are needed for it.
