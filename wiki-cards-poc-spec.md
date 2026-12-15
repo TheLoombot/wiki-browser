@@ -254,9 +254,7 @@ Everything here runs on the card that is "active": at least 60% on screen (the s
 **TODO**
 1. **Pile-up guard for other feed starts**: only the dice are guarded (one roll at a time, section 19). Hammering a category in the details menu, a subcategory in the bar, a search result or an article link can still start several loads and history entries.
 2. **Source mix**: all 39 sources weigh 1, so each themed category is as likely as Good articles (45,590 pages); small ones repeat quickly. Consider weights (or a floor on category size) if the dice feel samey. More candidates are in `data/category-ideas.md`.
-3. **hole.wiki**: DNS and HTTPS are done. Pull before the next push (GitHub may have added a `CNAME` file on the branch).
-4. **Stub templates created after the crawl** are not covered: rerun `scripts/stub-icon-census.mjs` then `scripts/make-stub-icons.mjs` now and then.
-5. **Section links** like `/wiki/Foo#History` open at the top of the article instead of the section.
+3. **Stub templates created after the crawl** are not covered: rerun `scripts/stub-icon-census.mjs` then `scripts/make-stub-icons.mjs` now and then.
 
 **Decided, no longer open**
 - **Tried and dropped 2026-12-15:** a slot-machine dial for the dice roll (not kept; no code remains).
