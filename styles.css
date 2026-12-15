@@ -1312,6 +1312,7 @@ button {
   flex: none;
   margin: auto; /* centred while it fits; once zoomed it starts at the edge and scrolls */
   max-width: none;
+  background: #f4f4f4; /* shows only through transparent pixels (a black signature or diagram would vanish on the black layer) */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
