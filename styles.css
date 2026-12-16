@@ -641,6 +641,9 @@ button {
   height: 3px;
   overflow: hidden;
   pointer-events: none;
+  /* The border's tone can be white or pale (the white and yellow palettes), which a white fill
+     would vanish into: a dark veil over the track keeps the fill visible on every tone. */
+  background: rgba(0, 0, 0, 0.45);
 }
 .loop-progress > i {
   display: block;
