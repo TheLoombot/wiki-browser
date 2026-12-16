@@ -6,7 +6,7 @@
 // plays muted from the start, and the speaker button unmutes it (that tap is the gesture).
 import { trait } from './look.js';
 
-const MUSIC_FILES = ['viral-hits.json'];
+const MUSIC_FILES = ['viral-hits.json', 'classical-bangers.json'];
 const COUNTRY = 'us';
 const MAX_ELEMENTS = 5; // tracks kept loaded: the playing one and a few around it
 const CACHE_KEY = 'wiki-cards-music';
@@ -52,20 +52,21 @@ function remember(infos) {
   }
 }
 
-// iTunes' lookup takes up to 200 ids in one call: look up the whole list at once (those not
-// already cached) so the per-card lookup below is a cache hit.
+// iTunes' lookup takes up to 200 ids in one call: look up the whole list at once, 200 at a time
+// (those not already cached) so the per-card lookup below is a cache hit.
 async function lookupAll(ids) {
   const cache = readCache();
-  const missing = ids.filter((id) => !(cache[id] && Date.now() - cache[id][0] < CACHE_MS) && !memory.has(id)).slice(0, 200);
-  if (!missing.length) return;
-  try {
-    const res = await fetch(`https://itunes.apple.com/lookup?id=${missing.join(',')}&country=${COUNTRY}`);
-    if (!res.ok) return;
-    const found = (await res.json()).results.filter((t) => t.previewUrl).map((t) => [t.trackId, toInfo(t)]);
-    for (const [id, info] of found) memory.set(id, info);
-    remember(found);
-  } catch {
-    // the per-card lookup will try again
+  const missing = ids.filter((id) => !(cache[id] && Date.now() - cache[id][0] < CACHE_MS) && !memory.has(id));
+  for (let i = 0; i < missing.length; i += 200) {
+    try {
+      const res = await fetch(`https://itunes.apple.com/lookup?id=${missing.slice(i, i + 200).join(',')}&country=${COUNTRY}`);
+      if (!res.ok) continue;
+      const found = (await res.json()).results.filter((t) => t.previewUrl).map((t) => [t.trackId, toInfo(t)]);
+      for (const [id, info] of found) memory.set(id, info);
+      remember(found);
+    } catch {
+      // the per-card lookup will try again
+    }
   }
 }
 
