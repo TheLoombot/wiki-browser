@@ -5,6 +5,7 @@ import { introText, extraImages, subcategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
 import { CardLoop, loopMs, slideMsFor } from './card-loop.js';
+import { music } from './music.js';
 import { trait } from './look.js';
 import { look } from './look-settings.js';
 
@@ -109,6 +110,12 @@ export class FeedView {
     this.exportButton.textContent = 'Export';
     this.exportButton.title = 'Download the saved pages as a JSON file';
     this.exportButton.addEventListener('click', () => exportSaved());
+    this.musicButton = this.makeBarButton(
+      'music-btn',
+      'Unmute music',
+      '<path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m16 9 5 6M21 9l-5 6"/>',
+      () => music.toggleMute(),
+    );
     this.label.append(
       this.labelText,
       column(
@@ -118,6 +125,7 @@ export class FeedView {
           '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
           () => this.onLook?.(),
         ),
+        this.musicButton,
         this.makeBarButton(
           'bar-search', 'Search and saved pages',
           '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
@@ -141,6 +149,7 @@ export class FeedView {
     this.captions = new CaptionPlayer(() => this.captionsMayRun());
     this.captionTimer = null;
     this.activeEl = null;
+    this.cardTicket = 0;
     // The active card plays as a loop (card-loop.js): the bar over the category bar shows how far
     // through it is; at the end the slides, the captions and the bar all start over.
     this.progress = document.createElement('div');
@@ -158,7 +167,30 @@ export class FeedView {
         this.captions.sync(this.loop.duration - ms);
       },
       onWrap: () => this.restartLoop(),
+      onRun: (running) => music.setPlaying(this, running),
     });
+    // The soundtrack (music.js): the speaker button in the bar (built above), and the track's name
+    // as a small link to Apple Music at the bottom of the card it plays for (so it scrolls away
+    // with that card), which shows once a track is playing.
+    this.syncMusic = () => {
+      const mine = music.owner === this && music.track;
+      // The speaker always works, even while the next track loads: muting now means the next
+      // track starts silent. Only the credit waits for a track.
+      this.musicButton.classList.toggle('muted', music.muted);
+      const label = music.muted ? 'Unmute music' : 'Mute music';
+      this.musicButton.setAttribute('aria-label', label);
+      this.musicButton.title = label;
+      const card = this.activeEl;
+      if (mine && card) {
+        if (!card.musicCredit) card.musicCredit = makeCredit();
+        const link = card.musicCredit;
+        link.href = music.track.url;
+        link.textContent = `♫ ${music.track.title} — ${music.track.artist}`;
+        if (!link.isConnected) card.append(link);
+      }
+    };
+    music.onChange(this.syncMusic);
+    this.syncMusic();
     // Holding a finger or the mouse button pauses captions, the slideshow and the zoom.
     const hold = (held) => {
       this.captions.hold(held);
@@ -618,6 +650,7 @@ export class FeedView {
     if (!el) return;
     this.captions.stop();
     this.playCaptions(el);
+    music.restart(this);
     if (el.lead && !el.slideshow?.running) {
       el.lead.classList.remove('show');
       void el.lead.offsetWidth;
@@ -636,11 +669,14 @@ export class FeedView {
     setTimeout(() => {
       if (previous === this.activeEl) return;
       previous?.classList.remove('active');
+      previous?.musicCredit?.remove(); // it stays with its card while the card scrolls out
       this.stopSlides(previous);
     }, 700);
     el.classList.add('active');
     this.captions.stop();
     this.loop.stop();
+    music.stop(this);
+    this.cardTicket++; // a beginCard still waiting for an earlier card must not start anything
     clearTimeout(this.captionTimer);
     this.captionTimer = setTimeout(() => this.beginCard(el), 600);
   }
@@ -648,10 +684,23 @@ export class FeedView {
   // Once the card's slides and captions are known, its loop starts: as long as its slides
   // need, or about 15 seconds when there is nothing to cross-fade between.
   async beginCard(el) {
+    const ticket = ++this.cardTicket;
     await Promise.all([this.loadCaptions(el), this.startSlides(el)]);
-    if (el !== this.activeEl) return;
+    // Another card took over, or the feed was quieted (the dice) or hidden, while we waited.
+    if (ticket !== this.cardTicket || el !== this.activeEl) return;
     this.loop.start(this.loopLength(el));
     this.playCaptions(el);
+    music.start(this, el.dataset.title, () => ticket === this.cardTicket);
+    // The next cards' tracks start loading now, so swiping on has no wait.
+    const near = [el.nextElementSibling, el.nextElementSibling?.nextElementSibling, el.previousElementSibling];
+    music.prefetch(near.filter((n) => n?.classList.contains('card')).map((n) => n.dataset.title));
+  }
+
+  // Sound is only allowed while the loop runs: not while a finger is down, an article or panel
+  // is open, or the feed is off screen (music.js starts a track paused otherwise; the loop's
+  // clock resumes it).
+  musicMayPlay() {
+    return this.captionsMayRun() && !this.captions.held;
   }
 
   loopLength(el) {
@@ -769,6 +818,7 @@ export class FeedView {
     if (el === this.activeEl) {
       this.captions.stop();
       this.loop.stop();
+      music.stop(this);
       this.activeEl = null;
     }
     this.observer.unobserve(el);
@@ -847,25 +897,62 @@ export class FeedView {
     if (target) this.el.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
   }
 
+  // Another feed is about to replace this one (the dice, a new category): the soundtrack and its
+  // credit go now, not when the old feed is finally removed.
+  quiet() {
+    this.stopCard();
+  }
+
+  // Everything the active card is playing stops, including a start that is still being prepared.
+  stopCard() {
+    this.cardTicket++;
+    clearTimeout(this.captionTimer);
+    this.loop.stop();
+    this.captions.stop();
+    music.stop(this);
+    this.activeEl?.musicCredit?.remove();
+  }
+
+  // Back on screen (or the replacement was cancelled): the active card plays again from its start.
+  resumeMusic() {
+    if (this.activeEl && this.visible) this.beginCard(this.activeEl);
+  }
+
   show() {
     this.visible = true;
     this.root.hidden = false;
+    this.resumeMusic();
     this.article.restoreScroll();
     requestAnimationFrame(() => this.scrollToCurrent());
   }
 
   hide() {
     this.visible = false;
+    this.stopCard();
     this.article.saveScroll();
     this.root.hidden = true;
   }
 
   destroy() {
+    music.stop(this);
+    music.offChange(this.syncMusic);
     for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, this.release);
     this.observer?.disconnect();
     cancelAnimationFrame(this.diceFrame);
     this.root.remove();
   }
+}
+
+// The small link to the track in Apple Music at the bottom of a card (see syncMusic). A tap on it
+// must not fall through to the card, which would open the article.
+function makeCredit() {
+  const link = document.createElement('a');
+  link.className = 'music-credit';
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = 'Open in Apple Music';
+  for (const type of ['click', 'keydown']) link.addEventListener(type, (e) => e.stopPropagation());
+  return link;
 }
 
 // ?text=N (before the #, or tacked onto the end of a permanent link) forces one text-only style.

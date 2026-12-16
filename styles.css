@@ -611,6 +611,26 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .panel-category-count { flex: none; color: rgba(255, 255, 255, 0.6); font-size: 13px; }
 
+/* The soundtrack (music.js): the speaker button sits in the category bar, right of the look button;
+   the track's name is a small link at the bottom of the card, just above the bar. */
+.music-btn.muted .on, .music-btn:not(.muted) .off { display: none; }
+.music-credit {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  bottom: calc(var(--bar-h) + 4px);
+  max-width: calc(100% - 24px - var(--hit) - var(--inset) * 2); /* clear of the page arrows */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  line-height: 18px;
+  text-decoration: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.music-credit:hover, .music-credit:focus-visible { color: #fff; text-decoration: underline; }
+
 /* Loop progress: fills the category bar's top border (the track), left to right, over the card's
    whole loop (see card-loop.js). */
 .loop-progress {

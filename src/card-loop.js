@@ -14,9 +14,12 @@ export function loopMs(slideCount, title) {
 
 // The loop's clock. It only advances while canRun() is true (not while a finger is down, or an
 // article or panel covers the card), so the bar, the slides and the captions pause together.
-// onProgress(0..1) draws the bar, onTick(elapsedMs) moves the slides, onWrap() starts the loop over.
+// onProgress(0..1) draws the bar, onTick(elapsedMs) moves the slides, onWrap() starts the loop over,
+// onRun(running) says when the clock stops or starts again (the music pauses with it).
 export class CardLoop {
-  constructor({ canRun, onProgress, onTick, onWrap }) {
+  constructor({ canRun, onProgress, onTick, onWrap, onRun }) {
+    this.onRun = onRun;
+    this.ran = null;
     this.canRun = canRun;
     this.onProgress = onProgress;
     this.onTick = onTick;
@@ -28,7 +31,12 @@ export class CardLoop {
     this.frame = (now) => {
       const dt = this.last === null ? 0 : Math.min(now - this.last, 250); // a hidden tab doesn't count
       this.last = now;
-      if (this.canRun()) {
+      const run = this.canRun();
+      if (run !== this.ran) {
+        this.ran = run;
+        this.onRun?.(run);
+      }
+      if (run) {
         this.elapsed += dt;
         if (this.elapsed >= this.duration) {
           this.elapsed = 0;
@@ -46,6 +54,7 @@ export class CardLoop {
     this.duration = durationMs;
     this.elapsed = 0;
     this.last = null;
+    this.ran = null;
     this.raf = requestAnimationFrame(this.frame);
   }
 

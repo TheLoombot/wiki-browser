@@ -208,9 +208,11 @@ async function fadeIntoNew(previous, view, at) {
   finishEnter();
   resetSlide();
   previous?.root.classList.add('loading-blank');
+  previous?.quiet();
   await view.ready;
   if (views[at] !== view || depth !== at) {
     previous?.root.classList.remove('loading-blank', 'roll-done'); // we went back meanwhile
+    previous?.resumeMusic();
     return;
   }
   previous?.root.classList.add('roll-done'); // the dice stop rolling now, not after the fade-in
@@ -289,10 +291,12 @@ async function swapFeed(load) {
   panel.hide();
   history.replaceState({ depth }, '');
   old.root.classList.add('loading-swap');
+  old.quiet();
   const view = makeView(load);
   await view.ready;
   if (token !== swapToken || depth !== at || views[at] !== old) {
     old.root.classList.remove('loading-swap');
+    if (views[at] === old) old.resumeMusic();
     view.destroy();
     return;
   }

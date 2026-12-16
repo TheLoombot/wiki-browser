@@ -1,0 +1,239 @@
+{
+ "source": "Apple Music playlist \"Viral Hits\" (US)",
+ "url": "https://music.apple.com/us/playlist/viral-hits/pl.3de89e62aa3340038e08fa325c3f3f01",
+ "listed": "2026-12-16",
+ "country": "us",
+ "note": "iTunes track ids (itunes.apple.com/lookup?id=...&country=us returns previewUrl, trackViewUrl, artwork). Not found in the iTunes catalogue: oh yeah? — Steve Lacy; STORM II — GENER8ION, Yung Lean; iloveitiloveitiloveit — Bella Kay; No Broke Boys — Disco Lines, Tinashe",
+ "tracks": [
+  {
+   "id": 6794168373,
+   "title": "Babydoll",
+   "artist": "Jamie Miller"
+  },
+  {
+   "id": 6822497774,
+   "title": "Housewife",
+   "artist": "Tate McRae"
+  },
+  {
+   "id": 1828036635,
+   "title": "12 to 12",
+   "artist": "sombr"
+  },
+  {
+   "id": 1442810074,
+   "title": "Run Away with Me",
+   "artist": "Carly Rae Jepsen"
+  },
+  {
+   "id": 585972803,
+   "title": "All I Want for Christmas Is You",
+   "artist": "Mariah Carey"
+  },
+  {
+   "id": 1817609509,
+   "title": "Man I Need",
+   "artist": "Olivia Dean"
+  },
+  {
+   "id": 1880180463,
+   "title": "Babydoll",
+   "artist": "Dominic Fike"
+  },
+  {
+   "id": 6807192825,
+   "title": "Nicole Kidman",
+   "artist": "ADÉLA"
+  },
+  {
+   "id": 6844987233,
+   "title": "Flower In A Hurricane",
+   "artist": "Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard"
+  },
+  {
+   "id": 1870984045,
+   "title": "Coming Up Roses",
+   "artist": "Harry Styles"
+  },
+  {
+   "id": 6795697687,
+   "title": "Stop The Wedding!",
+   "artist": "Ashe"
+  },
+  {
+   "id": 1889992116,
+   "title": "honeybee",
+   "artist": "Olivia Rodrigo"
+  },
+  {
+   "id": 6816228072,
+   "title": "BbY WOW",
+   "artist": "KAROL G, Judeline & rusowsky"
+  },
+  {
+   "id": 6814997425,
+   "title": "Patient Zero",
+   "artist": "Taylor Swift"
+  },
+  {
+   "id": 6807192838,
+   "title": "Ain't In LA",
+   "artist": "ADÉLA"
+  },
+  {
+   "id": 6793209964,
+   "title": "Animal",
+   "artist": "KATSEYE"
+  },
+  {
+   "id": 1445949267,
+   "title": "Sunflower (Spider-Man: Into the Spider-Verse)",
+   "artist": "Post Malone & Swae Lee"
+  },
+  {
+   "id": 6836975962,
+   "title": "My Moon My Man",
+   "artist": "FINNEAS"
+  },
+  {
+   "id": 269573364,
+   "title": "Billie Jean",
+   "artist": "Michael Jackson"
+  },
+  {
+   "id": 6783576167,
+   "title": "bloodstream",
+   "artist": "Alyssa Grace"
+  },
+  {
+   "id": 1889992115,
+   "title": "stupid song",
+   "artist": "Olivia Rodrigo"
+  },
+  {
+   "id": 1820918844,
+   "title": "Rein Me In",
+   "artist": "Sam Fender & Olivia Dean"
+  },
+  {
+   "id": 6804864950,
+   "title": "Ghetto Love Story",
+   "artist": "BabyChiefDoit"
+  },
+  {
+   "id": 1877803360,
+   "title": "Self Aware",
+   "artist": "Temper City"
+  },
+  {
+   "id": 1843595808,
+   "title": "Stateside (with Zara Larsson)",
+   "artist": "PinkPantheress"
+  },
+  {
+   "id": 1517447333,
+   "title": "Wonderwall",
+   "artist": "Oasis"
+  },
+  {
+   "id": 1889992113,
+   "title": "drop dead",
+   "artist": "Olivia Rodrigo"
+  },
+  {
+   "id": 1810796703,
+   "title": "Just Keep Watching",
+   "artist": "Tate McRae"
+  },
+  {
+   "id": 1884403093,
+   "title": "Boston",
+   "artist": "STELLA LEFTY"
+  },
+  {
+   "id": 1838737598,
+   "title": "WHERE IS MY HUSBAND!",
+   "artist": "RAYE"
+  },
+  {
+   "id": 1743852427,
+   "title": "Love Me Not",
+   "artist": "Ravyn Lenae"
+  },
+  {
+   "id": 1793663645,
+   "title": "Ordinary",
+   "artist": "Alex Warren"
+  },
+  {
+   "id": 1831598182,
+   "title": "Sue me",
+   "artist": "Audrey Hobert"
+  },
+  {
+   "id": 6763656725,
+   "title": "hate that i made you love me",
+   "artist": "Ariana Grande"
+  },
+  {
+   "id": 1779319634,
+   "title": "Sports car",
+   "artist": "Tate McRae"
+  },
+  {
+   "id": 1842444457,
+   "title": "Dracula",
+   "artist": "Tame Impala"
+  },
+  {
+   "id": 1842957386,
+   "title": "Loser",
+   "artist": "Tame Impala"
+  },
+  {
+   "id": 1894058258,
+   "title": "Midnight Sun (Girls Trip)",
+   "artist": "Zara Larsson & PinkPantheress"
+  },
+  {
+   "id": 1837867201,
+   "title": "SPEED DEMON",
+   "artist": "Justin Bieber"
+  },
+  {
+   "id": 6820201970,
+   "title": "IMPULSIVE",
+   "artist": "Thekidszn"
+  },
+  {
+   "id": 1632448108,
+   "title": "End of Beginning",
+   "artist": "Djo"
+  },
+  {
+   "id": 1727526894,
+   "title": "Training Season",
+   "artist": "Dua Lipa"
+  },
+  {
+   "id": 6769649578,
+   "title": "Shabang",
+   "artist": "Drake"
+  },
+  {
+   "id": 6791695695,
+   "title": "Dead Fresh",
+   "artist": "Lil Baby"
+  },
+  {
+   "id": 1852536738,
+   "title": "White Keys",
+   "artist": "Dominic Fike"
+  },
+  {
+   "id": 1787023936,
+   "title": "DtMF",
+   "artist": "Bad Bunny"
+  }
+ ]
+}
