@@ -4,6 +4,7 @@ import { ArticleView } from './article-view.js';
 import { introText, extraImages, subcategories } from './wiki.js';
 import { chunkCaptions, CaptionPlayer } from './captions.js';
 import { makeSlide, Slideshow } from './slideshow.js';
+import { CardLoop, loopMs, slideMsFor } from './card-loop.js';
 import { trait } from './look.js';
 import { look } from './look-settings.js';
 
@@ -140,6 +141,24 @@ export class FeedView {
     this.captions = new CaptionPlayer(() => this.captionsMayRun());
     this.captionTimer = null;
     this.activeEl = null;
+    // The active card plays as a loop (card-loop.js): the bar over the category bar shows how far
+    // through it is; at the end the slides, the captions and the bar all start over.
+    this.progress = document.createElement('div');
+    this.progress.className = 'loop-progress';
+    this.progress.setAttribute('aria-hidden', 'true');
+    this.progress.append(document.createElement('i'));
+    this.label.append(this.progress);
+    this.loop = new CardLoop({
+      canRun: () => this.captionsMayRun() && !this.captions.held,
+      onProgress: (fraction) => {
+        this.progress.firstChild.style.transform = `scaleX(${fraction})`;
+      },
+      onTick: (ms) => {
+        this.activeEl?.slideshow?.sync(ms);
+        this.captions.sync(this.loop.duration - ms);
+      },
+      onWrap: () => this.restartLoop(),
+    });
     // Holding a finger or the mouse button pauses captions, the slideshow and the zoom.
     const hold = (held) => {
       this.captions.hold(held);
@@ -584,9 +603,26 @@ export class FeedView {
     this.restartCaptions();
   }
 
-  restartCaptions() {
+  async restartCaptions() {
     this.captions.stop();
-    if (this.activeEl) this.startCaptions(this.activeEl);
+    const el = this.activeEl;
+    if (!el) return;
+    if (!el.chunks) await this.loadCaptions(el);
+    if (el === this.activeEl) this.playCaptions(el);
+  }
+
+  // The loop reached its end: captions begin again, and a card with a single picture starts its
+  // zoom over (slideshows go back to their first slide by themselves, from the clock).
+  restartLoop() {
+    const el = this.activeEl;
+    if (!el) return;
+    this.captions.stop();
+    this.playCaptions(el);
+    if (el.lead && !el.slideshow?.running) {
+      el.lead.classList.remove('show');
+      void el.lead.offsetWidth;
+      el.lead.classList.add('show');
+    }
   }
 
   // The card settled on screen: start its Ken Burns zoom (CSS, via .active) and, after a
@@ -604,11 +640,22 @@ export class FeedView {
     }, 700);
     el.classList.add('active');
     this.captions.stop();
+    this.loop.stop();
     clearTimeout(this.captionTimer);
-    this.captionTimer = setTimeout(() => {
-      this.startCaptions(el);
-      this.startSlides(el);
-    }, 600);
+    this.captionTimer = setTimeout(() => this.beginCard(el), 600);
+  }
+
+  // Once the card's slides and captions are known, its loop starts: as long as its slides
+  // need, or about 15 seconds when there is nothing to cross-fade between.
+  async beginCard(el) {
+    await Promise.all([this.loadCaptions(el), this.startSlides(el)]);
+    if (el !== this.activeEl) return;
+    this.loop.start(this.loopLength(el));
+    this.playCaptions(el);
+  }
+
+  loopLength(el) {
+    return loopMs(el.slideshow ? el.slideshow.slides.length : 1, el.dataset.title);
   }
 
   // Cards with more slides available (photos, GIFs, short clips) cross-fade through them; see
@@ -628,6 +675,10 @@ export class FeedView {
         el.slideshow = new Slideshow(el, lead, {
           canRun: () => this.captionsMayRun(),
           isHeld: () => this.captions.held,
+          slideMs: slideMsFor(el.dataset.title),
+          onChange: () => {
+            if (el === this.activeEl) this.loop.setDuration(this.loopLength(el));
+          },
         });
         const found = await extraImages(Number(el.dataset.pageid), lead.media.getAttribute('src'));
         if (found.length) {
@@ -636,16 +687,7 @@ export class FeedView {
           el.slideshow.add(slides);
         }
       }
-      if (el === this.activeEl) {
-        el.slideshow.start();
-        // A real clip beats a still lead: move on to it as soon as we know it exists (and its
-        // poster has loaded, so it cross-fades instead of cutting).
-        const clip = el.slideshow.slides[1];
-        if (clip?.media.tagName === 'VIDEO') {
-          await clip.posterWait;
-          if (el === this.activeEl && el.slideshow.at === 0) el.slideshow.next();
-        }
-      }
+      if (el === this.activeEl) el.slideshow.start();
     } catch (err) {
       console.warn('No extra slides', err);
     }
@@ -680,15 +722,22 @@ export class FeedView {
     el?.slideshow?.stop();
   }
 
-  async startCaptions(el) {
-    if (look.captions === 'off') return;
-    const pageid = Number(el.dataset.pageid);
+  // Fetch the card's caption lines (once). Nothing is fetched while captions are off.
+  async loadCaptions(el) {
+    if (look.captions === 'off') return [];
+    if (el.chunks) return el.chunks;
     try {
-      const chunks = chunkCaptions(await introText(pageid));
-      if (el === this.activeEl && this.visible) this.captions.play(el.subtitle, chunks, el.dataset.words === '1', el.dataset.title);
+      el.chunks = chunkCaptions(await introText(Number(el.dataset.pageid)));
     } catch (err) {
       console.warn('No captions', err);
+      el.chunks = [];
     }
+    return el.chunks;
+  }
+
+  playCaptions(el) {
+    if (look.captions === 'off' || !el.chunks) return;
+    this.captions.play(el.subtitle, el.chunks, el.dataset.words === '1', el.dataset.title, this.loop.duration - this.loop.elapsed);
   }
 
   // Captions only advance while this feed is showing and nothing covers the card.
@@ -719,6 +768,7 @@ export class FeedView {
     if (!el) return;
     if (el === this.activeEl) {
       this.captions.stop();
+      this.loop.stop();
       this.activeEl = null;
     }
     this.observer.unobserve(el);

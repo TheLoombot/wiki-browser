@@ -29,8 +29,6 @@ export function chunkCaptions(text) {
   return chunks;
 }
 
-const RESTART_MS = 1200; // blank pause before the captions loop
-
 // Every caption timing below is scaled by this (1.1 = 10% slower than the original pacing). The
 // look menu changes it (look-settings.js); it takes effect from the next caption.
 let pace = 1.1;
@@ -66,6 +64,30 @@ export function captionMs(caption) {
   return Math.round(ms);
 }
 
+// The captions stretch to fill the card's loop, but never more than this many times slower than
+// their usual pace (a page with two short sentences shouldn't crawl for a minute).
+const MAX_STRETCH = 2.5;
+
+// "...text" cut short: the closing punctuation goes, an ellipsis takes its place.
+export const ellipsize = (text) => `${text.replace(/[\s.,;:!?\u2026\u2013\u2014-]+$/, '')}\u2026`;
+
+// Fit the captions to totalMs: the last promptMinMs (at least) belong to the closing "tap to read
+// more" prompt. When the intro is longer than what fits, the lines that fit are kept and the last
+// of them ends with an ellipsis; when it is shorter, they are stretched (up to MAX_STRETCH) and the
+// prompt gets the rest. Returns { chunks, scale, promptMs }: scale multiplies every caption timing.
+export function planCaptions(chunks, totalMs) {
+  const times = chunks.map(captionMs);
+  const reserve = promptMinMs();
+  const avail = Math.max(totalMs - reserve, 0);
+  let kept = 0;
+  let sum = 0;
+  while (kept < chunks.length && (kept === 0 || sum + times[kept] <= avail)) sum += times[kept++];
+  const shown = chunks.slice(0, kept);
+  if (kept < chunks.length) shown[kept - 1] = ellipsize(shown[kept - 1]);
+  const scale = Math.max(0.5, Math.min(MAX_STRETCH, avail / sum));
+  return { chunks: shown, scale, promptMs: Math.max(reserve, totalMs - sum * scale) };
+}
+
 // Plays captions into one element at a time. canRun() says whether to advance (false while
 // an article or the panel covers the card); hold(true) pauses, e.g. while a finger is down.
 export class CaptionPlayer {
@@ -80,14 +102,30 @@ export class CaptionPlayer {
   // wordByWord: reveal each caption a word at a time instead of all at once.
   // seed: the page's title; it fixes the random-looking variation in word timing, so the same
   // page always reads at the same pace.
-  play(el, chunks, wordByWord = false, seed = '') {
+  // totalMs: how long the card's loop has left; the captions are fitted to it (planCaptions) and
+  // the card calls sync() as the loop runs, which puts the closing prompt up at the very end.
+  play(el, chunks, wordByWord = false, seed = '', totalMs = 30000) {
     this.stop();
     this.seed = seed;
     if (!chunks.length) return;
     this.el = el;
     this.wordByWord = wordByWord;
+    const plan = planCaptions(chunks, totalMs);
+    this.scale = plan.scale;
+    this.promptMs = plan.promptMs;
+    this.atPrompt = false;
+    this.step(this.token, plan.chunks, 0);
+  }
+
+  // remainingMs: what is left of the loop. When only the prompt's share is left, it replaces
+  // whatever caption is up.
+  sync(remainingMs) {
+    if (!this.el || this.atPrompt || remainingMs > this.promptMs) return;
+    this.atPrompt = true;
+    this.token++; // the caption chain stops here
+    clearTimeout(this.timer);
     const verb = window.matchMedia?.('(pointer: coarse)').matches ? 'tap' : 'click';
-    this.step(this.token, [...chunks, `(${verb} to read more)`], 0);
+    this.show(`(${verb} to read more)`, Math.max(remainingMs, 1));
   }
 
   hold(held) {
@@ -107,18 +145,13 @@ export class CaptionPlayer {
       this.timer = setTimeout(() => this.step(token, chunks, i), 250);
       return;
     }
-    if (i >= chunks.length) {
-      // Start over after a short blank, until the card changes.
-      this.show('');
-      this.timer = setTimeout(() => this.step(token, chunks, 0), RESTART_MS);
-      return;
-    }
-    // The closing "read more" prompt always appears whole.
-    if (this.wordByWord && i < chunks.length - 1) {
+    // The last caption stays up until sync() brings in the prompt (or the loop starts over).
+    if (i >= chunks.length) return;
+    if (this.wordByWord) {
       this.revealWords(token, chunks, i);
       return;
     }
-    const ms = i === chunks.length - 1 ? Math.max(captionMs(chunks[i]), promptMinMs()) : captionMs(chunks[i]);
+    const ms = Math.round(captionMs(chunks[i]) * this.scale);
     this.show(chunks[i], ms);
     this.timer = setTimeout(() => this.step(token, chunks, i + 1), ms);
   }
@@ -146,10 +179,10 @@ export class CaptionPlayer {
       // in punctuation (but not the length-based pause, which would stack on the hold).
       this.timer =
         j === spans.length - 1
-          ? setTimeout(() => this.step(token, chunks, i + 1), wordHoldMs() + punctuationPauseMs(words[j]))
+          ? setTimeout(() => this.step(token, chunks, i + 1), (wordHoldMs() + punctuationPauseMs(words[j])) * this.scale)
           : setTimeout(
               () => next(j + 1),
-              wordDelayMs(words[j], () => trait(this.seed, `delay:${chunks[i]}:${j}`, 1000) / 1000),
+              wordDelayMs(words[j], () => trait(this.seed, `delay:${chunks[i]}:${j}`, 1000) / 1000) * this.scale,
             );
     };
     next(0);

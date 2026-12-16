@@ -5,7 +5,7 @@ const FIT_RATIO = 0.9; // wider than this (landscape, square): show the whole ph
 const SMALL_WIDTH = 500; // photos narrower than this (real pixels) are shown small, not stretched
 const SMALL_SCALE = 1.5; // the most a small photo is enlarged (CSS px per image px)
 const MAY_HAVE_ALPHA = /\.(png|webp|gif|svg)(\?|$)|^data:image\/(png|webp|gif|svg)/i; // JPEGs never do
-const SLIDE_MS = 7000; // time per slide
+export const SLIDE_MS = 7000; // time per slide, give or take 2 s for each card (card-loop.js)
 const FADE_MS = 900; // keep in sync with the .slide opacity transition in styles.css
 
 // kind: 'image' | 'video'. onError(slide) if the media fails to load.
@@ -117,15 +117,18 @@ function checkTransparent(src, slide) {
 
 export class Slideshow {
   // card: the card element. lead: its first slide (already shown). canRun() says whether to
-  // keep cycling (false while an article or the panel covers the card); isHeld() whether a
-  // finger or the mouse button is down.
-  constructor(card, lead, { canRun, isHeld }) {
+  // play clips (false while an article or the panel covers the card); isHeld() whether a finger
+  // or the mouse button is down. onChange() is called when a slide that failed to load is dropped.
+  // The slideshow has no clock of its own: the card's loop (card-loop.js) tells it how far into
+  // the loop we are (sync), and it shows the slide that belongs to that time.
+  constructor(card, lead, { canRun, isHeld, onChange, slideMs = SLIDE_MS }) {
+    this.slideMs = slideMs;
     this.card = card;
     this.slides = [lead];
     this.at = 0;
     this.canRun = canRun;
     this.isHeld = isHeld;
-    this.timer = null;
+    this.onChange = onChange;
     this.running = false;
   }
 
@@ -144,18 +147,17 @@ export class Slideshow {
     this.slides.splice(i, 1);
     slide.remove();
     this.at = Math.max(0, this.slides.indexOf(current));
+    this.onChange?.();
   }
 
   start() {
     if (this.running || this.slides.length < 2) return;
     this.running = true;
     this.syncMedia();
-    this.schedule();
   }
 
   stop() {
     this.running = false;
-    clearTimeout(this.timer);
     for (const slide of this.slides) {
       slide.classList.remove('show', 'leaving');
       if (slide.media.tagName === 'VIDEO') slide.media.pause();
@@ -169,32 +171,25 @@ export class Slideshow {
     this.syncMedia();
   }
 
-  schedule() {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.next(), SLIDE_MS);
+  // elapsedMs into the loop: every slide gets this.slideMs, in order.
+  sync(elapsedMs) {
+    if (!this.running) return;
+    const index = Math.min(this.slides.length - 1, Math.floor(elapsedMs / this.slideMs));
+    if (index !== this.at) this.goTo(index);
   }
 
-  // Cross-fade to the next slide. The outgoing one keeps zooming while it fades out
-  // (.leaving), instead of snapping back to its start the moment it stops being shown.
-  next() {
-    if (!this.running) return;
-    if (!this.canRun() || this.isHeld()) {
-      this.timer = setTimeout(() => this.next(), 250);
-      return;
-    }
-    const upcoming = this.slides[(this.at + 1) % this.slides.length];
-    if (upcoming.posterReady === false) {
-      this.timer = setTimeout(() => this.next(), 250);
-      return;
-    }
+  // Cross-fade to a slide. The outgoing one keeps zooming while it fades out (.leaving),
+  // instead of snapping back to its start the moment it stops being shown.
+  goTo(index) {
     const outgoing = this.slides[this.at];
     outgoing.classList.remove('show');
     outgoing.classList.add('leaving');
     setTimeout(() => outgoing.classList.remove('leaving'), FADE_MS + 100);
-    this.at = (this.at + 1) % this.slides.length;
-    this.slides[this.at].classList.add('show');
+    this.at = index;
+    const incoming = this.slides[index];
+    if (incoming.media.tagName === 'VIDEO') incoming.media.currentTime = 0; // a clip starts from its beginning each loop
+    incoming.classList.add('show');
     this.syncMedia();
-    this.schedule();
   }
 
   syncMedia() {

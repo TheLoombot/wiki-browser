@@ -611,6 +611,25 @@ button {
 .panel li button:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .panel-category-count { flex: none; color: rgba(255, 255, 255, 0.6); font-size: 13px; }
 
+/* Loop progress: fills the category bar's top border (the track), left to right, over the card's
+   whole loop (see card-loop.js). */
+.loop-progress {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.loop-progress > i {
+  display: block;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
 /* The slideshow behind a card: .slide elements (a photo, GIF or video clip each), one .show at
    a time, cross-faded (see slideshow.js). */
 .slide {
