@@ -6,7 +6,7 @@
 // plays muted from the start, and the speaker button unmutes it (that tap is the gesture).
 import { trait } from './look.js';
 
-const MUSIC_FILES = ['viral-hits.json', 'classical-bangers.json'];
+const MUSIC_FILES = ['viral-hits.json', 'classical-bangers.json', 'pop-classical.json'];
 const COUNTRY = 'us';
 const MAX_ELEMENTS = 5; // tracks kept loaded: the playing one and a few around it
 const CACHE_KEY = 'wiki-cards-music';
@@ -19,7 +19,9 @@ function loadPool() {
     MUSIC_FILES.map((file) =>
       fetch(new URL(`../data/music/${file}`, import.meta.url))
         .then((res) => (res.ok ? res.json() : { tracks: [] }))
-        .then((data) => data.tracks)
+        // Each track carries the categories it belongs to: its file's (the playlist or list it came
+        // from) and any of its own `tags`, so a set can be addressed later (tracksIn).
+        .then((data) => data.tracks.map((t) => ({ ...t, categories: [data.category, ...(t.tags ?? [])].filter(Boolean) })))
         .catch(() => []),
     ),
   ).then((lists) => {
@@ -28,6 +30,11 @@ function loadPool() {
     return tracks;
   });
   return pool;
+}
+
+// The tracks in a category ('viral hits', 'classical bangers', 'pop classical' ...).
+export async function tracksIn(category) {
+  return (await loadPool()).filter((t) => t.categories.includes(category));
 }
 
 const memory = new Map();

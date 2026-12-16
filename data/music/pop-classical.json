@@ -1,0 +1,68 @@
+{
+ "category": "pop classical",
+ "source": "The 30 best-known classical pieces (list pasted 2026-12-16). 18 of them were already in classical-bangers.json and carry the tag \"pop classical\" there; the 12 below are the rest.",
+ "country": "us",
+ "listed": "2026-12-16",
+ "tracks": [
+  {
+   "id": 1454416795,
+   "title": "Ode to Joy (Excerpts from Symphony No. 9: IV. Presto - Allegro assai)",
+   "artist": "The Tabernacle Choir at Temple Square & Orchestra"
+  },
+  {
+   "id": 1452387346,
+   "title": "William Tell: Overture - Finale",
+   "artist": "Berlin Philharmonic Orchestra & Herbert von Karajan"
+  },
+  {
+   "id": 214644646,
+   "title": "Also Sprach Zarathustra: Sunrise (Theme to \"2001: A Space Odyssey\")",
+   "artist": "Charles Gerhardt & The Philharmonic Symphony Orchestra"
+  },
+  {
+   "id": 693574243,
+   "title": "In the Hall of the Mountain King",
+   "artist": "Paavo Berglund & Bournemouth Symphony Orchestra"
+  },
+  {
+   "id": 294579654,
+   "title": "Dance of the Sugar Plum Fairy",
+   "artist": "London Symphony Orchestra & Don Jackson"
+  },
+  {
+   "id": 1452508233,
+   "title": "Lohengrin: Bridal Chorus",
+   "artist": "Sir Stephen Cleobury"
+  },
+  {
+   "id": 152494046,
+   "title": "Wedding March",
+   "artist": "Barrymoore Chamber Orchestra"
+  },
+  {
+   "id": 933670557,
+   "title": "Flight of the Bumblebee",
+   "artist": "Classical Pops Orchestra"
+  },
+  {
+   "id": 714299480,
+   "title": "Gayane: \"Sabre Dance\"",
+   "artist": "Filharmonie Brno & Jiří Bělohlávek"
+  },
+  {
+   "id": 82596923,
+   "title": "Piano Sonata No. 11: Rondo alla turca",
+   "artist": "Jenő Jandó"
+  },
+  {
+   "id": 1452673027,
+   "title": "Boléro",
+   "artist": "Chicago Symphony Orchestra & Sir Georg Solti"
+  },
+  {
+   "id": 1494520440,
+   "title": "The Sorcerer's Apprentice",
+   "artist": "Leopold Stokowski & The Philadelphia Orchestra"
+  }
+ ]
+}
