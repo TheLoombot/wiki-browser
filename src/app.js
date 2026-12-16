@@ -364,6 +364,9 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowUp' || e.key === 'k') {
     e.preventDefault();
     views[depth]?.step(-1);
+  } else if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+    e.preventDefault();
+    views[depth]?.onRandom(); // the dice (it ignores a second roll while one is under way)
   } else if (e.key === '/' && views[depth]?.feed?.current) {
     e.preventDefault();
     openPanel();

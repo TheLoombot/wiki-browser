@@ -15,7 +15,7 @@ python3 -m http.server 8000
 Open http://localhost:8000.
 
 ## Use
-- Scroll (or swipe, or arrow keys / j k) to move through the category.
+- Scroll (or swipe, or arrow keys / j k) to move through the category. `r` rolls the dice.
 - The category bar along the bottom has the category's name, search and the dice, side by side. The ▲ ▼ buttons (previous and next page) float over the photo at the lower right, above the bar. While the article, the search popover or the details menu is up, the page behind is dimmed and can't be touched; a tap outside only closes it.
 - Tap a card to open the article as a sheet over the card. Close it with ×, Esc, a tap on the card strip above it, or a drag down.
 - The ↗ button in the article header opens the page on Wikipedia in a new tab.

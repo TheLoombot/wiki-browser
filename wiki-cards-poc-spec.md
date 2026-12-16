@@ -203,7 +203,7 @@ To verify **in a browser**: open `checks.html` on the running app (it runs most 
 
 ## 13. Keyboard commands (review dropped 2026-12-12)
 The bindings as built (a full review was planned and dropped; revisit only if something bothers):
-- Feed: ↓ or `j` next card, ↑ or `k` previous card (the floating ▲ ▼ buttons do the same); `/` opens the panel with the search box focused; ← and → do nothing. Enter or Space on a focused card opens the article.
+- Feed: ↓ or `j` next card, ↑ or `k` previous card (the floating ▲ ▼ buttons do the same); `r` rolls the dice (ignored with Ctrl, Cmd or Alt held, and while a roll is under way); `/` opens the panel with the search box focused; ← and → do nothing. Enter or Space on a focused card opens the article.
 - Article: Esc closes it.
 - Panel: Esc closes it. While the article, the panel or the details menu is up, the keys that move between cards or columns are ignored.
 
